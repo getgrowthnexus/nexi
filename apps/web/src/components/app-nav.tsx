@@ -35,7 +35,7 @@ export function SideNav({ pending }: { pending: number }) {
               <span className="flex-1">{label}</span>
               {href === "/" && pending > 0 && (
                 <span
-                  className={`min-w-5 rounded-full px-1.5 text-center text-[11px] font-bold ${active ? "bg-rust text-on-rust" : "bg-rust text-on-rust"}`}
+                  className={`min-w-5 rounded-full px-2 text-center text-[11px] font-bold ${active ? "bg-rust text-on-rust" : "bg-rust text-on-rust"}`}
                   aria-label={`${pending} waiting for approval`}
                 >
                   {pending}
@@ -62,12 +62,12 @@ export function TabBar({ pending }: { pending: number }) {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold ${active ? "text-rust" : "text-ink-soft"}`}
+                className={`relative flex flex-col items-center gap-1 py-3 text-[11px] font-semibold ${active ? "text-rust" : "text-ink-soft"}`}
               >
                 <Icon size={21} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
                 {label}
                 {href === "/" && pending > 0 && (
-                  <span className="absolute right-[calc(50%-20px)] top-1.5 h-2 w-2 rounded-full bg-rust" aria-hidden="true" />
+                  <span className="absolute right-[calc(50%-20px)] top-2 h-2 w-2 rounded-full bg-rust" aria-hidden="true" />
                 )}
               </Link>
             </li>

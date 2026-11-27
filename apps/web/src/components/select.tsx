@@ -76,7 +76,7 @@ export function Select(props: {
 
   return (
     <div ref={rootRef} className="relative">
-      <span id={`${id}-label`} className="mb-1.5 block text-[14px] font-semibold">
+      <span id={`${id}-label`} className="mb-2 block text-[14px] font-semibold">
         {label}
       </span>
       <button
@@ -91,7 +91,7 @@ export function Select(props: {
             setOpen(true);
           }
         }}
-        className={`flex w-full items-center gap-3 rounded-md border bg-cream px-3 py-2.5 text-left text-[14px] ${open ? "border-rust" : "border-line hover:border-ink-soft"}`}
+        className={`flex w-full items-center gap-3 rounded-md border bg-cream px-3 py-3 text-left text-[14px] ${open ? "border-rust" : "border-line hover:border-ink-soft"}`}
       >
         <span id={`${id}-value`} className="min-w-0 flex-1 truncate">
           {selected ? (
@@ -107,7 +107,7 @@ export function Select(props: {
       </button>
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-line bg-paper shadow-pop">
+        <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-lg border border-line bg-paper shadow-pop">
           <div className="flex items-center gap-2 border-b border-line px-3">
             <Search size={15} aria-hidden="true" className="text-ink-soft" />
             <input
@@ -125,11 +125,11 @@ export function Select(props: {
               }}
               onKeyDown={onKey}
               placeholder={props.searchPlaceholder ?? "Search"}
-              className="w-full bg-transparent py-2.5 text-[14px] outline-none placeholder:text-ink-soft/70 focus-visible:outline-none"
+              className="w-full bg-transparent py-3 text-[14px] outline-none placeholder:text-ink-soft/70 focus-visible:outline-none"
             />
           </div>
           <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="max-h-64 overflow-y-auto p-1">
-            {filtered.length === 0 && <li className="px-3 py-2.5 text-[13px] text-ink-soft">Nothing matches “{query}”.</li>}
+            {filtered.length === 0 && <li className="px-3 py-3 text-[13px] text-ink-soft">Nothing matches “{query}”.</li>}
             {filtered.map((o, i) => {
               const isSel = o.value === value;
               return (

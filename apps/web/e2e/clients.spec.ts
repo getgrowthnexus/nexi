@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 test("client page shows chat, projects, tasks, invoices and files", async ({ page }) => {
   await page.goto("/clients");
   await page.getByRole("link", { name: "Ali Khan" }).click();
-  await expect(page).toHaveURL(new RegExp(`/clients/${clientId}$`));
+  await expect(page).toHaveURL(new RegExp(`/clients/${clientId}$`), { timeout: 15_000 }); // first dev compile can be slow
   await expect(page.getByText("logo kab tak?")).toBeVisible();
   await expect(page.getByText("Website redesign")).toBeVisible();
   await expect(page.getByText("Homepage mockup")).toBeVisible();

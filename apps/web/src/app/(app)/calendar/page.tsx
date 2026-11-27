@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { ListTodo, Receipt } from "lucide-react";
+import { Sprout } from "@/components/illustrations";
 import { Empty, PageHeader } from "@/components/page-header";
 import { day, OWNER_TZ, upcomingDeadlines } from "@/lib/crm-data";
 
@@ -20,7 +21,7 @@ export default async function CalendarPage() {
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader title="Calendar" subtitle="Open tasks and unpaid invoices, soonest first." />
       {items.length === 0 ? (
-        <Empty>No upcoming deadlines.</Empty>
+        <Empty art={<Sprout size={60} />}>No upcoming deadlines. A calm week ahead.</Empty>
       ) : (
         <ol className="space-y-4">
           {[...byDay.entries()].map(([label, list]) => {
@@ -38,7 +39,7 @@ export default async function CalendarPage() {
                     {list.map((it, i) => {
                       const Icon = it.kind === "task" ? ListTodo : Receipt;
                       return (
-                        <li key={i} className="flex items-center gap-3 rounded-lg border border-line bg-paper px-3.5 py-3">
+                        <li key={i} className="flex items-center gap-3 rounded-lg border border-line bg-paper px-4 py-3">
                           <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${it.kind === "task" ? "bg-sand text-rust" : "bg-warn-tint text-warn"}`}>
                             <Icon size={16} aria-hidden="true" />
                           </span>
@@ -60,5 +61,3 @@ export default async function CalendarPage() {
   );
 }
 
-// Private, per-request page: render on each request instead of prerendering.
-export const instant = false;

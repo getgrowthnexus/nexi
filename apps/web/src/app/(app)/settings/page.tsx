@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader title="Settings" />
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_300px]">
         <section aria-labelledby="general">
           <SectionTitle id="general">General</SectionTitle>
           <Panel>
@@ -54,5 +54,3 @@ export default async function SettingsPage() {
   );
 }
 
-// Private, per-request page: render on each request instead of prerendering.
-export const instant = false;

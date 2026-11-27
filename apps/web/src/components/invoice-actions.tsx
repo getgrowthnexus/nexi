@@ -9,7 +9,7 @@ export function InvoiceActions({ invoiceId, status }: { invoiceId: number; statu
   if (!next) return null;
   if (state === "done")
     return (
-      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
+      <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-soft">
         <Hourglass size={14} aria-hidden="true" /> Sent for approval
       </span>
     );
@@ -31,7 +31,7 @@ export function InvoiceActions({ invoiceId, status }: { invoiceId: number; statu
         type="button"
         onClick={request}
         disabled={state === "busy"}
-        className="rounded-md border border-line bg-cream px-3 py-1.5 text-[13px] font-semibold hover:border-ink-soft disabled:opacity-50"
+        className="rounded-md border border-line bg-cream px-3 py-2 text-[13px] font-semibold hover:border-ink-soft disabled:opacity-50"
       >
         {next.label}
       </button>

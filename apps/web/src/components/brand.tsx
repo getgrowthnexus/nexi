@@ -11,7 +11,7 @@ export function NexiMark({ size = 28, className }: { size?: number; className?: 
 
 export function Wordmark() {
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex items-center gap-3">
       <NexiMark size={28} />
       <span className="text-[19px] font-bold tracking-[-0.03em]">nexi</span>
     </span>
@@ -21,7 +21,7 @@ export function Wordmark() {
 /** Section heading with the short rust rule the agency site uses. */
 export function SectionTitle({ id, children, aside }: { id?: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-3">
+    <div className="mb-4 flex items-end justify-between gap-3">
       <div>
         <span aria-hidden="true" className="mb-2 block h-[3px] w-6 rounded-full bg-rust" />
         <h2 id={id} className="text-[17px] font-bold tracking-[-0.02em]">

@@ -4,13 +4,21 @@ import { CalendarClock, ListTodo, Users, Wallet } from "lucide-react";
 import { ApprovalCard } from "@/components/approval-card";
 import { SectionTitle } from "@/components/brand";
 import { HomeLive } from "@/components/home-live";
+import { ChaiCup } from "@/components/illustrations";
+import { Empty } from "@/components/page-header";
+import { dayPhase, Scene } from "@/components/scene";
 import { homeStats, OWNER_TZ } from "@/lib/crm-data";
 import { chatAfter, latestBrief, liveStatus } from "@/lib/home-data";
 import { pendingApprovals } from "@/lib/queries";
 import { getSession } from "@/lib/session";
 
+function ownerHour(now: Date) {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: OWNER_TZ, hour: "2-digit", hourCycle: "h23" }).format(now));
+}
+
 function greeting(now: Date) {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: OWNER_TZ, hour: "2-digit", hourCycle: "h23" }).format(now));
+  const hour = ownerHour(now);
+  if (hour < 5) return "Good evening";
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
@@ -38,7 +46,7 @@ export default async function Home() {
         Waiting for you
       </SectionTitle>
       {pending.length === 0 ? (
-        <p className="rounded-band border border-dashed border-line px-4 py-5 text-[14px] text-ink-soft">Nothing needs your approval right now.</p>
+        <Empty art={<ChaiCup size={64} />}>Nothing needs your approval right now. Time for chai.</Empty>
       ) : (
         <div className="space-y-4">
           {pending.map((a) => (
@@ -61,7 +69,7 @@ export default async function Home() {
       <ul className="grid grid-cols-2 gap-3">
         {tiles.map(({ label, value, icon: Icon, href }) => (
           <li key={label}>
-            <Link href={href} className="block rounded-lg border border-line bg-paper p-3 hover:border-ink-soft">
+            <Link href={href} className="nexi-lift block rounded-lg border border-line bg-paper p-3">
               <Icon size={17} aria-hidden="true" className="text-rust" />
               <p className="mt-2 text-[20px] font-extrabold leading-none tracking-[-0.03em]">{value}</p>
               <p className="mt-1 text-[12px] text-ink-soft">{label}</p>
@@ -74,24 +82,30 @@ export default async function Home() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
-      <header className="mb-6">
-        <p className="text-[13px] font-semibold text-ink-soft">
-          {now.toLocaleDateString("en-GB", { timeZone: OWNER_TZ, weekday: "long", day: "numeric", month: "long" })}
-        </p>
-        <h1 className="mt-1 text-[30px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[38px]">
-          {greeting(now)}
-          {firstName ? `, ${firstName}` : ""}
-        </h1>
-        <p className="mt-1 text-[15px] text-ink-soft">
-          {pending.length > 0
-            ? `Nexi has ${pending.length} ${pending.length === 1 ? "thing" : "things"} for you to decide.`
-            : "Nexi and the team have everything under control."}
-        </p>
-      </header>
+      <div className="mb-8">
+        <Scene phase={dayPhase(ownerHour(now))}>
+          <header className="max-w-[62%] px-6 py-8 sm:px-8 sm:py-10">
+            <p className="text-[13px] font-semibold" style={{ color: "var(--scene-sub)" }}>
+              {now.toLocaleDateString("en-GB", { timeZone: OWNER_TZ, weekday: "long", day: "numeric", month: "long" })}
+            </p>
+            <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[38px]">
+              {greeting(now)}
+              {firstName ? `, ${firstName}` : ""}
+            </h1>
+            <p className="mt-1 text-[15px]" style={{ color: "var(--scene-sub)" }}>
+              {pending.length > 0
+                ? `Nexi has ${pending.length} ${pending.length === 1 ? "thing" : "things"} for you to decide.`
+                : "Nexi and the team have everything under control."}
+            </p>
+          </header>
+        </Scene>
+      </div>
       <HomeLive brief={brief ?? null} chat={chat.slice(-50)} status={status} approvals={approvals} stats={statsPanel} />
     </main>
   );
 }
 
-// Private, per-request page: render on each request instead of prerendering.
+
+// Home stays blocking: with a streamed loading state, router.refresh() after an approval
+// did not replace the approvals list (found by e2e/approvals.spec.ts).
 export const instant = false;

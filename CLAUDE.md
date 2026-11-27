@@ -24,6 +24,9 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Local preview: `pnpm db:dev` (keep running), `pnpm seed:demo` (WIPES local DB, loads demo data), `pnpm --filter @nexi/web dev` → http://localhost:3000/setup. Web env in apps/web/.env.local (git-ignored).
 - Tests: `pnpm vitest run` (unit), `cd apps/web && pnpm test:e2e` (needs db:dev running).
 - Next.js 16: middleware is `src/proxy.ts`; read `apps/web/node_modules/next/dist/docs/` before using Next APIs.
+- UI spacing: 8px grid for sections/cards/gutters (16, 24, 32), 4px grid inside components (4, 8, 12). No .5 or odd Tailwind steps. 32px between major sections, 16px between items and under section titles.
+- UI motion (globals.css): one page entrance via app/(app)/template.tsx, .nexi-lift on clickable cards, .nexi-pop for new items, .nexi-skeleton shimmer, all off under prefers-reduced-motion. Custom <Select> (components/select.tsx) instead of native selects; themed scrollbars.
+- Home page stays `instant = false` (blocking): with a streamed loading state, router.refresh() after an approval did not update the list. Other pages stream their loading.tsx skeletons.
 - Web app never talks to pg-boss: it writes rows (approvals, chat messages, requests) and the orchestrator polls them.
 - Dashboard UI language: English. Dark/light theme toggle.
 - All code, comments, docs and commits in English.
@@ -64,6 +67,7 @@ Phase 1 in progress on branch `phase-1-mvp` (plan: docs/superpowers/plans/2026-1
 3. Final whole-branch review, then owner steps: VPS deploy, Claude login on VPS, bridge install on PC.
 
 ## Session log
+- 2026-11-27: Custom searchable dropdown + all timezones, themed scrollbars, motion/hover/skeleton system, time-of-day Home scene, calm empty-state art, 4/8px spacing pass.
 - 2026-11-27: Redesigned UI in Growth Nexus style, female agent team + Nexi persona with tone switch, fixed owner setup lockout, isolated E2E database.
 - 2026-11-27: Built Phase 1 tasks 1-11 (TDD), switched local DB to embedded Postgres 17, started local preview with demo data for owner review.
 - 2026-11-27: Gathered requirements, picked folder `Nexi`, created this brain, checked Claude policy, drafted design spec (approved), wrote Phase 1 plan.

@@ -23,10 +23,10 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
-      <Link href="/clients" className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft hover:text-ink">
+      <Link href="/clients" className="mb-4 inline-flex items-center gap-2 text-[13px] font-semibold text-ink-soft hover:text-ink">
         <ArrowLeft size={15} aria-hidden="true" /> Clients
       </Link>
-      <header className="mb-6 flex items-center gap-4">
+      <header className="mb-8 flex items-center gap-4">
         <ClientBadge name={client.name} size={56} />
         <div>
           <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[32px]">{client.name}</h1>
@@ -34,8 +34,8 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-8">
           <section aria-labelledby="projects">
             <SectionTitle id="projects">Projects and tasks</SectionTitle>
             {projects.length === 0 && <Empty>No projects yet. New requests from this client become tasks here.</Empty>}
@@ -44,7 +44,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
                 <Panel key={p.id}>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <p className="text-[16px] font-bold tracking-[-0.01em]">{p.title}</p>
-                    <span className="rounded-full bg-sand px-2.5 py-0.5 text-[12px] font-semibold capitalize text-ink-soft">{p.status}</span>
+                    <span className="rounded-full bg-sand px-3 py-1 text-[12px] font-semibold capitalize text-ink-soft">{p.status}</span>
                   </div>
                   <ul className="space-y-1">
                     {tasks
@@ -52,7 +52,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
                       .map((t) => {
                         const Icon = t.status === "done" ? CheckCircle2 : t.status === "doing" ? CircleDot : Circle;
                         return (
-                          <li key={t.id} className="flex items-center gap-3 rounded-md px-1 py-1.5">
+                          <li key={t.id} className="flex items-center gap-3 rounded-md px-1 py-2">
                             <Icon size={18} aria-hidden="true" className={t.status === "done" ? "text-ok" : t.status === "doing" ? "text-rust" : "text-ink-soft"} />
                             <span className={`flex-1 text-[14px] ${t.status === "done" ? "text-ink-soft line-through" : ""}`}>{t.title}</span>
                             {t.dueAt && <span className="text-[12px] font-semibold text-ink-soft">{day(t.dueAt)}</span>}
@@ -72,9 +72,9 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
             ) : (
               <ul className="overflow-hidden rounded-band border border-line bg-paper shadow-soft">
                 {invoices.map((inv, i) => (
-                  <li key={inv.id} className={`flex flex-wrap items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-line" : ""}`}>
+                  <li key={inv.id} className={`flex flex-wrap items-center gap-3 px-4 py-4 ${i > 0 ? "border-t border-line" : ""}`}>
                     <span className="text-[17px] font-extrabold tracking-[-0.02em]">{money(inv.amount, inv.currency)}</span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold capitalize ${STATUS_STYLE[inv.status]}`}>{inv.status}</span>
+                    <span className={`rounded-full px-3 py-1 text-[12px] font-semibold capitalize ${STATUS_STYLE[inv.status]}`}>{inv.status}</span>
                     {inv.dueAt && <span className="text-[13px] text-ink-soft">due {day(inv.dueAt)}</span>}
                     <span className="ml-auto">
                       <InvoiceActions invoiceId={inv.id} status={inv.status} />
@@ -94,7 +94,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
               <ul className="grid gap-3 sm:grid-cols-2">
                 {files.map((f) => (
                   <li key={f.id}>
-                    <a href={f.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg border border-line bg-paper p-3 hover:border-ink-soft">
+                    <a href={f.url} target="_blank" rel="noreferrer" className="nexi-lift flex items-center gap-3 rounded-lg border border-line bg-paper p-3">
                       <span className="grid h-9 w-9 place-items-center rounded-md bg-sand text-rust">
                         <Paperclip size={17} aria-hidden="true" />
                       </span>
@@ -118,9 +118,9 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
               Zen reads this chat and drafts replies with Dona.
             </div>
             {chat.length === 0 ? (
-              <p className="px-4 py-5 text-[13px] text-ink-soft">No messages yet.</p>
+              <p className="px-4 py-6 text-[13px] text-ink-soft">No messages yet.</p>
             ) : (
-              <ol className="space-y-2.5 px-4 py-4">
+              <ol className="space-y-3 px-4 py-4">
                 {chat.map((m) => (
                   <li
                     key={m.id}
@@ -140,5 +140,3 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
   );
 }
 
-// Private, per-request page: render on each request instead of prerendering.
-export const instant = false;

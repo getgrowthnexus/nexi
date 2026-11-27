@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Mic, SendHorizontal, Square } from "lucide-react";
+import { LoaderCircle, Mic, SendHorizontal, Square } from "lucide-react";
 import { TEAM, type AgentId } from "@nexi/shared";
 import type { Brief, ChatLine, LiveStatus } from "@/lib/home-data";
 import { AgentAvatar } from "./agent-avatar";
@@ -44,7 +44,7 @@ function TeamStrip({ status }: { status: LiveStatus }) {
         {live.map((a) => {
           const st = agentState(a.id, status);
           return (
-            <li key={a.id} className="flex min-w-[168px] items-center gap-3 rounded-lg bg-cream px-3 py-2.5">
+            <li key={a.id} className="flex min-w-[168px] items-center gap-3 rounded-lg bg-cream px-3 py-3 transition-colors hover:bg-sand">
               <AgentAvatar id={a.id} size={38} ring={st.ring} />
               <div className="min-w-0">
                 <p className="text-[14px] font-bold leading-tight">{a.name}</p>
@@ -54,7 +54,7 @@ function TeamStrip({ status }: { status: LiveStatus }) {
             </li>
           );
         })}
-        <li className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2.5">
+        <li className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-3">
           <span className="flex -space-x-2">
             {later.slice(0, 4).map((a) => (
               <span key={a.id} className="opacity-60 grayscale-[40%]">
@@ -82,6 +82,7 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const lastId = useRef(props.chat.at(-1)?.id ?? 0);
+  const firstId = useRef(props.chat.at(-1)?.id ?? 0); // lines after this one are new and pop in
   const listRef = useRef<HTMLOListElement>(null);
 
   // Ask for a fresh brief once per page open.
@@ -145,11 +146,10 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
   const waitingForReply = chat.at(-1)?.role === "owner";
 
   return (
-    <div className="space-y-6">
-      <TeamStrip status={status} />
+    <div className="space-y-8">      <TeamStrip status={status} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-8">
           {props.approvals}
 
           <section aria-labelledby="chat-heading" className="rounded-band border border-line bg-paper shadow-soft">
@@ -168,19 +168,24 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
               )}
               {chat.map((l) =>
                 l.role === "owner" ? (
-                  <li key={l.id} className="ml-auto max-w-[80%] whitespace-pre-wrap rounded-lg rounded-br-sm bg-ink px-3.5 py-2 text-[14px] leading-6 text-cream">
+                  <li key={l.id} className={`ml-auto max-w-[80%] whitespace-pre-wrap rounded-lg rounded-br-sm bg-ink px-4 py-2 text-[14px] leading-6 text-cream ${l.id > firstId.current ? "nexi-pop" : ""}`}>
                     {l.body}
                   </li>
                 ) : (
-                  <li key={l.id} className="flex max-w-[88%] items-end gap-2">
+                  <li key={l.id} className={`flex max-w-[88%] items-end gap-2 ${l.id > firstId.current ? "nexi-pop" : ""}`}>
                     <AgentAvatar id="manager" size={26} />
-                    <span className="whitespace-pre-wrap rounded-lg rounded-bl-sm bg-sand px-3.5 py-2 text-[14px] leading-6">{l.body}</span>
+                    <span className="whitespace-pre-wrap rounded-lg rounded-bl-sm bg-sand px-4 py-2 text-[14px] leading-6">{l.body}</span>
                   </li>
                 ),
               )}
               {waitingForReply && (
-                <li className="flex items-center gap-2 text-[12px] text-ink-soft">
+                <li className="nexi-pop flex items-center gap-2 text-[12px] text-ink-soft">
                   <AgentAvatar id="manager" size={22} />
+                  <span className="flex gap-1" aria-hidden="true">
+                    {[0, 1, 2].map((i) => (
+                      <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-rust/60" style={{ animationDelay: `${i * 120}ms` }} />
+                    ))}
+                  </span>
                   Nexi is thinking…
                 </li>
               )}
@@ -191,7 +196,7 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Kya update hai?"
-                className="min-w-0 flex-1 rounded-md border border-line bg-cream px-3 py-2.5 text-[14px] placeholder:text-ink-soft/70"
+                className="min-w-0 flex-1 rounded-md border border-line bg-cream px-3 py-3 text-[14px] placeholder:text-ink-soft/70"
               />
               <button
                 type="button"
@@ -208,14 +213,13 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
                 aria-label="Send"
                 className="grid w-11 place-items-center rounded-md bg-rust text-on-rust hover:bg-rust-deep disabled:opacity-40"
               >
-                <SendHorizontal size={18} aria-hidden="true" />
+                {sending ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <SendHorizontal size={18} aria-hidden="true" />}
               </button>
             </form>
           </section>
         </div>
 
-        <aside className="space-y-6">
-          <section aria-labelledby="brief-heading">
+        <aside className="space-y-8">          <section aria-labelledby="brief-heading">
             <SectionTitle id="brief-heading">Nexi&apos;s brief</SectionTitle>
             {brief ? (
               <div className="rounded-band border border-line bg-paper p-4 shadow-soft">

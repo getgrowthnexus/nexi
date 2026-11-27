@@ -22,7 +22,7 @@ export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
       type="button"
       onClick={() => setTheme(dark ? "light" : "dark")}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-[13px] font-semibold text-ink-soft hover:bg-sand hover:text-ink"
+      className="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-ink-soft hover:bg-sand hover:text-ink"
     >
       <Icon size={17} aria-hidden="true" />
       {withLabel && <span>{dark ? "Light mode" : "Dark mode"}</span>}

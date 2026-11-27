@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
       <div className="hidden border-r border-line bg-paper md:block">
-      <aside className="sticky top-0 flex h-screen flex-col px-4 py-5">
+      <aside className="sticky top-0 flex h-screen flex-col px-4 py-6">
         <div className="px-2">
           <Wordmark />
         </div>
@@ -28,10 +28,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SideNav pending={status.pending} />
         </nav>
         <div className="mt-auto space-y-3">
-          <div className="flex items-center gap-2.5 rounded-lg border border-line bg-cream px-3 py-2.5 text-[12px]">
+          <div className="flex items-center gap-3 rounded-lg border border-line bg-cream px-3 py-3 text-[12px]">
             <Monitor size={16} aria-hidden="true" className="text-ink-soft" />
             <span className="flex-1 font-semibold">Your PC</span>
-            <span className={`flex items-center gap-1.5 font-semibold ${status.bridgeOnline ? "text-ok" : "text-warn"}`}>
+            <span className={`flex items-center gap-2 font-semibold ${status.bridgeOnline ? "text-ok" : "text-warn"}`}>
               <span className={`h-2 w-2 rounded-full ${status.bridgeOnline ? "bg-ok" : "bg-warn"}`} aria-hidden="true" />
               {status.bridgeOnline ? "Online" : "Offline"}
             </span>

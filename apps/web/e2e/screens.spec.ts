@@ -8,9 +8,10 @@ import { E2E_DATABASE_URL } from "../playwright.config";
 test.skip(!process.env.SCREENS, "screenshots only on demand");
 
 const seed = resolve(process.cwd(), "../../scripts/seed-demo.mjs");
-const out = (name: string) => `test-results/screens/${name}.png`;
+const out = (name: string) => `../../.superpowers/screens/${name}.png`; // outside test-results, which Playwright wipes
 
 test("capture main screens", async ({ page }) => {
+  test.setTimeout(180_000);
   execFileSync(process.execPath, [seed], { env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL }, stdio: "ignore" });
   await createOwnerAndLogin(page);
   for (const scheme of ["light", "dark"] as const) {
@@ -34,6 +35,16 @@ test("capture main screens", async ({ page }) => {
   await page.keyboard.type("asia");
   await page.waitForTimeout(300);
   await page.screenshot({ path: out("settings-dropdown") });
+  await page.goto("/");
+  await page.waitForTimeout(800);
+  await page.route(/_rsc=/, async (r) => {
+    await new Promise((res) => setTimeout(res, 2500));
+    await r.continue().catch(() => {}); // the route may be gone by the time the delay ends
+  });
+  await page.getByRole("link", { name: "Clients" }).first().click();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: out("skeleton-clients") });
+  await page.unroute(/_rsc=/);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.waitForTimeout(1500);
