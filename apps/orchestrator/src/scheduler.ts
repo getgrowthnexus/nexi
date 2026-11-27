@@ -1,0 +1,77 @@
+import type { Db } from "@nexi/db";
+import { getSetting, setSetting } from "./pipelines/brief";
+import type { NexiQueue } from "./queue";
+
+type Deps = {
+  db: Db;
+  queue: Pick<NexiQueue, "enqueue">;
+  executor: { findReady: () => Promise<number[]> };
+  hasUnansweredChat: () => Promise<number[]>;
+  isBridgeOnline: () => boolean;
+  tz: () => Promise<string>;
+  now?: () => Date;
+  intervalMs?: number;
+};
+
+const DAILY_BRIEF_HOUR = 8;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Local date (YYYY-MM-DD) and hour in the owner's timezone. */
+function localParts(d: Date, tz: string) {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const get = (t: string) => p.find((x) => x.type === t)?.value ?? "";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+}
+
+/**
+ * Turns rows the dashboard writes into queue jobs, and runs the daily 08:00 brief.
+ * Every job has a singletonKey, so a tick can run as often as needed.
+ */
+export function createScheduler(deps: Deps) {
+  const now = deps.now ?? (() => new Date());
+  let timer: NodeJS.Timeout | undefined;
+  let running = false;
+
+  async function tick() {
+    const { db, queue } = deps;
+    for (const id of await deps.executor.findReady()) {
+      await queue.enqueue("approval_followup", { approvalId: id }, { singletonKey: `approval:${id}` });
+    }
+    for (const id of await deps.hasUnansweredChat()) {
+      await queue.enqueue("manager_chat", { chatId: id }, { singletonKey: `chat:${id}` });
+    }
+
+    const req = await getSetting<{ since: string; requestedAt: string }>(db, "briefRequest");
+    if (req) await queue.enqueue("brief", { since: req.since }, { singletonKey: `brief:${req.requestedAt}` });
+
+    const t = now();
+    const local = localParts(t, await deps.tz());
+    if (local.hour >= DAILY_BRIEF_HOUR && (await getSetting<string>(db, "lastDailyBrief")) !== local.date) {
+      const since = new Date(t.getTime() - DAY_MS).toISOString();
+      await queue.enqueue("brief", { since }, { singletonKey: `daily-brief:${local.date}` });
+      await setSetting(db, "lastDailyBrief", local.date);
+    }
+
+    await setSetting(db, "status", { bridgeOnline: deps.isBridgeOnline(), at: t.toISOString() });
+  }
+
+  return {
+    tick,
+    start() {
+      timer = setInterval(async () => {
+        if (running) return;
+        running = true;
+        try {
+          await tick();
+        } catch (e) {
+          console.error("scheduler tick failed", e);
+        } finally {
+          running = false;
+        }
+      }, deps.intervalMs ?? 3000);
+    },
+    stop() {
+      clearInterval(timer);
+    },
+  };
+}

@@ -13,7 +13,7 @@ export function sql() {
 /** Empties every table the E2E tests touch. */
 export async function resetDb() {
   const db = sql();
-  await db`truncate table two_factor, session, account, verification, "user", approvals, messages, tasks, invoices, deliverables, projects, clients, audit_log, settings cascade`;
+  await db`truncate table two_factor, session, account, verification, "user", approvals, messages, tasks, invoices, deliverables, projects, clients, audit_log, settings, chat_messages, accounts_state cascade`;
   await db.end();
 }
 

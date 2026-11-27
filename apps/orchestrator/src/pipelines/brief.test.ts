@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { approvals, auditLog, chatMessages, clients, messages, settings } from "@nexi/db";
+import { createTestDb } from "@nexi/db/testing";
+import { eq } from "drizzle-orm";
+import { answerOwnerMessages, buildBriefInput, runBrief } from "./brief";
+
+const TZ = "Asia/Karachi";
+
+async function seed() {
+  const db = await createTestDb();
+  const [c] = await db.insert(clients).values({ name: "Ali Khan", whatsappJid: "92300@s.whatsapp.net" }).returning();
+  await db.insert(messages).values([
+    { clientId: c!.id, waMessageId: "old", direction: "in", body: "old message", receivedAt: new Date("2026-11-26T10:00:00Z") },
+    { clientId: c!.id, waMessageId: "new", direction: "in", body: "logo kab tak?", receivedAt: new Date("2026-11-27T20:30:00Z") },
+  ]);
+  await db.insert(auditLog).values([
+    { actor: "whatsapp-client", action: "whatsapp.sent", target: "1", at: new Date("2026-11-26T11:00:00Z") },
+    { actor: "whatsapp-client", action: "whatsapp.sent", target: "2", at: new Date("2026-11-27T20:31:00Z") },
+  ]);
+  await db.insert(approvals).values({ kind: "client_reply", payload: { clientId: c!.id }, preview: "x", reason: "price" });
+  return db;
+}
+
+describe("brief input", () => {
+  it("excludes events before since", async () => {
+    const db = await seed();
+    const input = await buildBriefInput(db, new Date("2026-11-27T00:00:00Z"), TZ);
+    expect(input.text).toContain("logo kab tak?");
+    expect(input.text).not.toContain("old message");
+    expect(input.events).toBe(2);
+  });
+
+  it("renders times in the owner's timezone", async () => {
+    const db = await seed();
+    const input = await buildBriefInput(db, new Date("2026-11-27T00:00:00Z"), TZ);
+    // 20:30 UTC is 01:30 the next day in Karachi (UTC+5).
+    expect(input.text).toContain("28 Nov 01:30");
+  });
+
+  it("counts pending approvals", async () => {
+    const db = await seed();
+    const input = await buildBriefInput(db, new Date("2026-11-27T00:00:00Z"), TZ);
+    expect(input.pending).toBe(1);
+    expect(input.text).toContain("Pending approvals: 1");
+  });
+
+  it("an empty period says there is no new activity", async () => {
+    const db = await createTestDb();
+    const input = await buildBriefInput(db, new Date("2026-11-27T00:00:00Z"), TZ);
+    expect(input.events).toBe(0);
+    expect(input.text).toContain("No new activity");
+  });
+});
+
+describe("runBrief", () => {
+  it("stores the manager's brief in settings.latestBrief", async () => {
+    const db = await seed();
+    let seen = "";
+    await runBrief(
+      { db, runAgent: (async (o: { input: string }) => ((seen = o.input), { text: "Ali ne logo ka poocha." })) as never },
+      new Date("2026-11-27T00:00:00Z"),
+      TZ,
+    );
+    expect(seen).toContain("logo kab tak?");
+    const [row] = await db.select().from(settings).where(eq(settings.key, "latestBrief"));
+    expect(row!.value).toMatchObject({ text: "Ali ne logo ka poocha." });
+  });
+});
+
+describe("manager chat", () => {
+  it("answers each unanswered owner message once", async () => {
+    const db = await createTestDb();
+    await db.insert(chatMessages).values({ role: "owner", body: "kya update hai?" });
+    let calls = 0;
+    const deps = { db, runAgent: (async () => (calls++, { text: "Sab theek hai." })) as never };
+    await answerOwnerMessages(deps, TZ);
+    await answerOwnerMessages(deps, TZ);
+    expect(calls).toBe(1);
+    const rows = (await db.select().from(chatMessages)).sort((a, b) => a.id - b.id);
+    expect(rows.map((r) => [r.role, r.body])).toEqual([
+      ["owner", "kya update hai?"],
+      ["manager", "Sab theek hai."],
+    ]);
+    expect(rows[0]!.answeredAt).not.toBeNull();
+  });
+});

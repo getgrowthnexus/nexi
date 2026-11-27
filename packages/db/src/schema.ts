@@ -4,3 +4,4 @@ export * from "./schema/agents";
 export * from "./schema/approvals";
 export * from "./schema/system";
 export * from "./schema/auth";
+export * from "./schema/chat";

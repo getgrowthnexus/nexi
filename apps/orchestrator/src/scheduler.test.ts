@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { createTestDb } from "@nexi/db/testing";
+import { getSetting, setSetting } from "./pipelines/brief";
+import { createScheduler } from "./scheduler";
+
+async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]; online?: boolean }) {
+  const db = await createTestDb();
+  const jobs: { type: string; data: Record<string, unknown> }[] = [];
+  const keys = new Set<string>();
+  const scheduler = createScheduler({
+    db,
+    queue: {
+      async enqueue(type, data, o) {
+        if (o?.singletonKey) {
+          if (keys.has(o.singletonKey)) return null;
+          keys.add(o.singletonKey);
+        }
+        jobs.push({ type, data });
+        return "id";
+      },
+    },
+    executor: { findReady: async () => opts.ready ?? [] },
+    hasUnansweredChat: async () => opts.chats ?? [],
+    isBridgeOnline: () => opts.online ?? true,
+    tz: async () => "Asia/Karachi",
+    now: opts.now,
+  });
+  return { db, jobs, scheduler };
+}
+
+// 02:00 UTC = 07:00 Karachi; 03:00 UTC = 08:00 Karachi.
+const at = (iso: string) => () => new Date(iso);
+
+describe("scheduler tick", () => {
+  it("queues each approved approval once across ticks", async () => {
+    const { jobs, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z"), ready: [7] });
+    await scheduler.tick();
+    await scheduler.tick();
+    expect(jobs.filter((j) => j.type === "approval_followup")).toEqual([{ type: "approval_followup", data: { approvalId: 7 } }]);
+  });
+
+  it("queues each unanswered chat message once", async () => {
+    const { jobs, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z"), chats: [3] });
+    await scheduler.tick();
+    await scheduler.tick();
+    expect(jobs.filter((j) => j.type === "manager_chat")).toHaveLength(1);
+  });
+
+  it("queues a requested brief once", async () => {
+    const { db, jobs, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z") });
+    await setSetting(db, "briefRequest", { since: "2026-11-26T20:00:00.000Z", requestedAt: "2026-11-27T01:59:00.000Z" });
+    await scheduler.tick();
+    await scheduler.tick();
+    expect(jobs.filter((j) => j.type === "brief")).toEqual([{ type: "brief", data: { since: "2026-11-26T20:00:00.000Z" } }]);
+  });
+
+  it("does not queue the daily brief before 08:00 owner time", async () => {
+    const { jobs, scheduler } = await setup({ now: at("2026-11-27T02:59:00Z") });
+    await scheduler.tick();
+    expect(jobs.filter((j) => j.type === "brief")).toHaveLength(0);
+  });
+
+  it("queues the daily brief once at or after 08:00 owner time", async () => {
+    let now = new Date("2026-11-27T03:00:00Z");
+    const { db, jobs, scheduler } = await setup({ now: () => now });
+    await scheduler.tick();
+    now = new Date("2026-11-27T09:00:00Z");
+    await scheduler.tick();
+    const briefs = jobs.filter((j) => j.type === "brief");
+    expect(briefs).toHaveLength(1);
+    expect(briefs[0]!.data.since).toBe("2026-11-26T03:00:00.000Z");
+    expect(await getSetting(db, "lastDailyBrief")).toBe("2026-11-27");
+  });
+
+  it("writes the live status with bridge state", async () => {
+    const { db, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z"), online: false });
+    await scheduler.tick();
+    expect(await getSetting(db, "status")).toEqual({ bridgeOnline: false, at: "2026-11-27T02:00:00.000Z" });
+  });
+});

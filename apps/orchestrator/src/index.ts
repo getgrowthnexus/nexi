@@ -1,1 +1,95 @@
-export {};
+/**
+ * Nexi orchestrator (runs on the VPS). Hosts the PC bridge endpoint, runs the job queue,
+ * and polls the rows the dashboard writes (approvals, chat messages, brief requests).
+ */
+import { createServer } from "node:http";
+import { chatMessages, getDb } from "@nexi/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { PgBoss } from "pg-boss";
+import { runAgent } from "./agents/run-agent";
+import { createBridgeServer } from "./bridge-server";
+import { createApprovalExecutor } from "./execute-approval";
+import { answerOwnerMessages, DEFAULT_TZ, getSetting, runBrief, setSetting } from "./pipelines/brief";
+import { createWhatsAppPipeline } from "./pipelines/whatsapp";
+import { createQueue } from "./queue";
+import { createUsageGate } from "./usage-gate";
+import { createScheduler } from "./scheduler";
+
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} is not set`);
+  return v;
+}
+
+async function main() {
+  const db = getDb();
+  const tz = async () => (await getSetting<string>(db, "timezone")) ?? DEFAULT_TZ;
+
+  const boss = new PgBoss(required("DATABASE_URL"));
+  boss.on("error", (e) => console.error("pg-boss:", e));
+  await boss.start();
+  const gate = createUsageGate(db);
+  const queue = createQueue({ boss, db, gate });
+
+  const http = createServer((req, res) => {
+    if (req.url === "/health") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, bridgeOnline: bridge.isOnline() }));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+
+  const whatsapp = createWhatsAppPipeline({
+    db,
+    queue,
+    bridge: { request: (r) => bridge.request(r) },
+    runAgent,
+  });
+  const bridge = await createBridgeServer({
+    token: required("NEXI_BRIDGE_TOKEN"),
+    server: http,
+    onIncoming: (m) => whatsapp.ingest(m),
+  });
+  const executor = createApprovalExecutor({ db, bridge });
+
+  queue.registerWorker("client_reply", (job) => whatsapp.handleClientReply(job.data, job.id));
+  queue.registerWorker("approval_followup", (job) => executor.execute(Number(job.data.approvalId)));
+  queue.registerWorker("manager_chat", async () => answerOwnerMessages({ db, runAgent }, await tz()));
+  queue.registerWorker("brief", async (job) => {
+    await runBrief({ db, runAgent }, new Date(String(job.data.since)), await tz());
+  });
+  await queue.start();
+
+  const scheduler = createScheduler({
+    db,
+    queue,
+    executor,
+    isBridgeOnline: () => bridge.isOnline(),
+    tz,
+    hasUnansweredChat: async () =>
+      (await db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.role, "owner"), isNull(chatMessages.answeredAt)))).map(
+        (r) => r.id,
+      ),
+  });
+  scheduler.start();
+
+  const port = Number(process.env.PORT ?? 4000);
+  http.listen(port, () => console.log(`orchestrator listening on :${port} (bridge at /bridge)`));
+  await setSetting(db, "orchestratorStartedAt", new Date().toISOString());
+
+  const shutdown = async () => {
+    scheduler.stop();
+    await queue.stop();
+    await bridge.close();
+    http.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

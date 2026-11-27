@@ -1,0 +1,95 @@
+import { approvals, auditLog, chatMessages, clients, messages, settings, type Db } from "@nexi/db";
+import { and, asc, desc, eq, gte, isNull } from "drizzle-orm";
+import type { runAgent as RunAgent } from "../agents/run-agent";
+
+type Deps = { db: Db; runAgent: typeof RunAgent };
+
+export const DEFAULT_TZ = "Asia/Karachi";
+
+/** "28 Nov 01:30" in the owner's timezone. */
+export function formatTime(d: Date, tz: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("day")} ${get("month")} ${get("hour")}:${get("minute")}`;
+}
+
+/** Everything that happened since `since`, as plain text for the Manager agent. */
+export async function buildBriefInput(db: Db, since: Date, tz: string) {
+  const msgs = await db
+    .select({ body: messages.body, direction: messages.direction, at: messages.receivedAt, client: clients.name })
+    .from(messages)
+    .leftJoin(clients, eq(clients.id, messages.clientId))
+    .where(gte(messages.receivedAt, since))
+    .orderBy(asc(messages.receivedAt));
+  const events = await db.select().from(auditLog).where(gte(auditLog.at, since)).orderBy(asc(auditLog.at));
+  const pendingRows = await db
+    .select({ reason: approvals.reason, preview: approvals.preview })
+    .from(approvals)
+    .where(eq(approvals.status, "pending"));
+
+  const lines: string[] = [`Since: ${formatTime(since, tz)} (${tz})`, `Pending approvals: ${pendingRows.length}`];
+  for (const p of pendingRows) lines.push(`- waiting: ${p.reason} | draft: ${p.preview}`);
+  if (msgs.length === 0 && events.length === 0) {
+    lines.push("No new activity since the last visit.");
+  } else {
+    lines.push("", "Messages:");
+    for (const m of msgs) lines.push(`[${formatTime(m.at, tz)}] ${m.direction === "in" ? m.client ?? "Client" : "Owner/agent"}: ${m.body}`);
+    lines.push("", "Agent activity:");
+    for (const e of events) lines.push(`[${formatTime(e.at, tz)}] ${e.actor} ${e.action}${e.target ? ` #${e.target}` : ""}`);
+  }
+  return { text: lines.join("\n"), events: msgs.length + events.length, pending: pendingRows.length };
+}
+
+export async function getSetting<T>(db: Db, key: string): Promise<T | undefined> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, key));
+  return row?.value as T | undefined;
+}
+
+export async function setSetting(db: Db, key: string, value: unknown) {
+  await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
+}
+
+/** Runs the Manager on the activity since `since` and stores the result in settings.latestBrief. */
+export async function runBrief(deps: Deps, since: Date, tz: string) {
+  const input = await buildBriefInput(deps.db, since, tz);
+  const { text } = await deps.runAgent(
+    { agent: "manager", account: "general", input: `Write the owner's brief from this activity.\n\n${input.text}` },
+    { db: deps.db },
+  );
+  const brief = { text, createdAt: new Date().toISOString(), since: since.toISOString(), pending: input.pending };
+  await setSetting(deps.db, "latestBrief", brief);
+  return brief;
+}
+
+/** Answers owner chat messages that have no Manager reply yet, oldest first. */
+export async function answerOwnerMessages(deps: Deps, tz: string) {
+  const { db } = deps;
+  const waiting = await db
+    .select()
+    .from(chatMessages)
+    .where(and(eq(chatMessages.role, "owner"), isNull(chatMessages.answeredAt)))
+    .orderBy(asc(chatMessages.createdAt));
+  for (const q of waiting) {
+    const history = (await db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(12)).reverse();
+    const context = await buildBriefInput(db, new Date(Date.now() - 24 * 60 * 60 * 1000), tz);
+    const input = [
+      "Activity in the last 24 hours:",
+      context.text,
+      "",
+      "Conversation so far:",
+      ...history.map((h) => `${h.role === "owner" ? "Owner" : "Manager"}: ${h.body}`),
+      "",
+      `Answer the owner's latest message: ${q.body}`,
+    ].join("\n");
+    const { text } = await deps.runAgent({ agent: "manager", account: "general", input }, { db });
+    await db.insert(chatMessages).values({ role: "manager", body: text });
+    await db.update(chatMessages).set({ answeredAt: new Date() }).where(eq(chatMessages.id, q.id));
+  }
+}

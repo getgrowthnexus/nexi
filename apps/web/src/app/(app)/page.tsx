@@ -1,8 +1,10 @@
 import { ApprovalCard } from "@/components/approval-card";
+import { HomeLive } from "@/components/home-live";
+import { chatAfter, latestBrief, liveStatus } from "@/lib/home-data";
 import { pendingApprovals } from "@/lib/queries";
 
 export default async function Home() {
-  const pending = await pendingApprovals();
+  const [pending, brief, status, chat] = await Promise.all([pendingApprovals(), latestBrief(), liveStatus(), chatAfter(0, 200)]);
   return (
     <main className="mx-auto max-w-3xl space-y-8 p-6">
       <h1 className="text-2xl font-semibold">Nexi</h1>
@@ -16,6 +18,7 @@ export default async function Home() {
           pending.map((a) => <ApprovalCard key={a.id} approval={a} />)
         )}
       </section>
+      <HomeLive brief={brief ?? null} chat={chat.slice(-50)} status={status} />
     </main>
   );
 }

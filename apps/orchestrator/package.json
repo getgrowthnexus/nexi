@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "smoke:agent": "tsx src/smoke-agent.ts"
+    "smoke:agent": "tsx src/smoke-agent.ts",
+    "start": "tsx src/index.ts"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.332",

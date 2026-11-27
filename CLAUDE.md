@@ -20,6 +20,10 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - `docs/superpowers/plans/2026-11-27-phase-1-mvp.md` — Phase 1 implementation plan (13 tasks)
 
 ## Conventions
+- Local dev DB: `pnpm db:dev` (embedded Postgres 17 on 127.0.0.1:5433, data in pgdata-dev/). Migrate: `cd packages/db && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres npx drizzle-kit migrate`. Unit tests use in-process PGlite (`@nexi/db/testing`).
+- Tests: `pnpm vitest run` (unit), `cd apps/web && pnpm test:e2e` (needs db:dev running).
+- Next.js 16: middleware is `src/proxy.ts`; read `apps/web/node_modules/next/dist/docs/` before using Next APIs.
+- Web app never talks to pg-boss: it writes rows (approvals, chat messages, requests) and the orchestrator polls them.
 - Dashboard UI language: English. Dark/light theme toggle.
 - All code, comments, docs and commits in English.
 - Login: password + 2FA, single user.
@@ -46,12 +50,12 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Open risk: Pro plan limits are tight for 9 agents.
 
 ## Current status
-Design spec approved. Phase 1 plan written, waiting for owner review and choice of execution method. No code yet.
+Phase 1 in progress on branch `phase-1-mvp` (plan: docs/superpowers/plans/2026-11-27-phase-1-mvp.md, ledger: .superpowers/sdd/2026-11-27-phase-1-mvp/progress.md, git-ignored). Tasks 1-9 done: monorepo, DB schema, approval policy, auth + mandatory TOTP, pg-boss queue with usage-limit pause, agent runner + 4 roles, PC bridge + WhatsApp MCP adapter, WhatsApp reply pipeline, approval cards. 70 unit + 5 E2E tests green.
 
 ## Next steps
-1. Owner reviews the Phase 1 plan and picks execution method.
-2. Owner answers: GitHub account for the private repo, dashboard subdomain.
-3. Execute Phase 1 tasks 1-13.
+1. Task 10: Home brief, Manager chat, live status, orchestrator main wiring.
+2. Tasks 11-13: Clients/Calendar/Settings screens, push + WhatsApp alerts, production deploy files + runbook.
+3. Final whole-branch review, then owner steps: VPS deploy, Claude login on VPS, bridge install on PC.
 
 ## Session log
 - 2026-11-27: Gathered requirements, picked folder `Nexi`, created this brain, checked Claude policy, drafted design spec (approved), wrote Phase 1 plan.
