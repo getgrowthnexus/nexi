@@ -16,10 +16,14 @@ ufw allow 22 && ufw allow 80 && ufw allow 443 && ufw --force enable
 ```
 
 ## 3. Put the code on the VPS
-From the private GitHub repo (once it exists):
+The code lives in the private repo `getgrowthnexus/nexi`. The VPS needs read access, so give it a deploy key (read-only, this repo only):
 ```bash
-git clone git@github.com:YOUR_ACCOUNT/nexi.git /opt/nexi && cd /opt/nexi
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/nexi_deploy -C "nexi-vps"
+cat ~/.ssh/nexi_deploy.pub   # paste into GitHub: repo Settings > Deploy keys > Add (leave "write" off)
+echo -e "Host github.com\n  IdentityFile ~/.ssh/nexi_deploy" >> ~/.ssh/config
+git clone git@github.com:getgrowthnexus/nexi.git /opt/nexi && cd /opt/nexi
 ```
+Updates later: see "Update to a new version" under Everyday operations.
 Or copy it from the PC (**PC**, PowerShell, from the Nexi folder): `scp -r . root@YOUR_VPS_IP:/opt/nexi` (skip `node_modules` folders).
 
 ## 4. Fill the secrets

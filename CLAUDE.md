@@ -56,7 +56,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
   - Dashboard: approval cards on top + "what's the update" chat below. Voice commands. PWA push + WhatsApp alerts to the owner.
   - ALWAYS need approval: payment/invoice actions, sending files/deliverables to clients, any delete.
   - MVP in 1-2 weeks: dashboard + WhatsApp agent + morning brief + approvals.
-  - Code lives in a new private GitHub repo (account TBD).
+  - Code lives in the private GitHub repo `getgrowthnexus/nexi` (created 2026-11-28, remote `origin`). The VPS clones it with a read-only deploy key (runbook section 3).
 - 2026-11-27: Policy checked (code.claude.com legal-and-compliance). Personal single-user use of the **unmodified** Claude Code binary with own subscription is allowed. Never modify the binary, never collect/store/proxy Claude.ai credentials, sign-in only via Anthropic's own flow. If Nexi becomes a product: customers bring their own API keys, and no "Claude"/"Anthropic" in the product name.
 - 2026-11-27: Draft architecture in `docs/design-spec.md` (pnpm/Turborepo monorepo: web + orchestrator + bridge; Postgres + pg-boss; Better Auth 2FA; Docker Compose + Caddy on VPS; PC bridge dials out to VPS over WebSocket).
 - Open question: the WhatsApp connector runs on the PC, so WhatsApp may stop during power cuts.
@@ -65,16 +65,16 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Open risk: Pro plan limits are tight for 9 agents.
 
 ## Current status
-Phase 1 complete, reviewed and merged into `main` (2026-11-27): 13/13 plan tasks + voices; independent final review (Opus) found 2 Critical + 12 Important issues, all fixed with tests. 152 unit + 32 E2E tests green (E2E on a production build). Decisions and deferred minors: docs/phase-1-decisions.md. Not deployed yet: no GitHub repo, VPS not set up, Docker images not built locally.
+Phase 1 complete, reviewed and merged into `main` (2026-11-27): 13/13 plan tasks + voices; independent final review (Opus) found 2 Critical + 12 Important issues, all fixed with tests. 152 unit + 32 E2E tests green (E2E on a production build). Decisions and deferred minors: docs/phase-1-decisions.md. Code pushed to the private repo https://github.com/getgrowthnexus/nexi (2026-11-28). Not deployed yet: VPS not set up, Docker images not built locally.
 
 ## Next steps
-1. Owner names the GitHub account; create the private repo and push `main`.
-2. Owner deploys with docs/runbook.md (DNS, Docker, secrets incl. NEXI_SETUP_TOKEN, /setup right after start, Claude /login x2, PC bridge, allowFromClaude in whatsapp-mcp).
-3. On the VPS, check the review's "declined to judge" items (SSE through Caddy encode, bridge auto-restart).
-4. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
-5. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
+1. Owner deploys with docs/runbook.md (DNS, Docker, secrets incl. NEXI_SETUP_TOKEN, /setup right after start, Claude /login x2, PC bridge, allowFromClaude in whatsapp-mcp).
+2. On the VPS, check the review's "declined to judge" items (SSE through Caddy encode, bridge auto-restart).
+3. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
+4. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-28: Created private repo getgrowthnexus/nexi (gh CLI login as getgrowthnexus), pushed main, runbook now clones with a read-only deploy key.
 - 2026-11-27: Merged phase-1-mvp into main (fast-forward), 152 unit tests green on main, branch deleted.
 - 2026-11-27: Final review (2 Critical, 12 Important) all fixed with tests: agent errors never sent, resumable pipeline, failed-approval retry, send dedup keys, heartbeats, setup code, brief throttle, chat claims, audio overlap.
 - 2026-11-27: Task 12 (web push + WhatsApp alerts, installable app) and Task 13 (Docker, compose, Caddy, runbook) done; final review started.
