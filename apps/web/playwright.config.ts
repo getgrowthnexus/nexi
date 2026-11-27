@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -6,6 +7,9 @@ import { OWNER_STATE } from "./e2e/helpers";
 // E2E uses its own database (nexi_e2e) on the local Postgres 17 from `pnpm db:dev` (port 5433).
 export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/nexi_e2e";
 const PORT = 3100;
+// Throwaway VAPID key pair for this run, so the push settings can render their real button.
+const vapid = createECDH("prime256v1");
+vapid.generateKeys();
 export const E2E_VOICE_CACHE = join(tmpdir(), "nexi-voice-cache-e2e");
 
 export default defineConfig({
@@ -36,6 +40,8 @@ export default defineConfig({
       ELEVENLABS_BASE_URL: "http://127.0.0.1:3199",
       ELEVENLABS_API_KEY: "test-elevenlabs-key",
       VOICE_CACHE_DIR: E2E_VOICE_CACHE,
+      VAPID_PUBLIC_KEY: vapid.getPublicKey().toString("base64url"),
+      VAPID_PRIVATE_KEY: vapid.getPrivateKey().toString("base64url"),
     },
   },
 });

@@ -5,6 +5,7 @@ import { SectionTitle } from "@/components/brand";
 import { PageHeader, Panel } from "@/components/page-header";
 import { SettingsForm } from "@/components/settings-form";
 import { VoiceSettings } from "@/components/voice-settings";
+import { PushSettings } from "@/components/push-settings";
 import { voicePrefs } from "@/lib/voice/service";
 import { liveStatus } from "@/lib/home-data";
 import { getSettingsView } from "@/lib/settings-data";
@@ -26,6 +27,7 @@ export default async function SettingsPage() {
           </Panel>
         </section>
         <VoiceSettings initialVoices={voice.agentVoices} />
+        <PushSettings publicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
         </div>
         <section aria-labelledby="accounts">
           <SectionTitle id="accounts">Connections</SectionTitle>

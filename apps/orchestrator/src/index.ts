@@ -15,6 +15,8 @@ import { createWhatsAppPipeline } from "./pipelines/whatsapp";
 import { createQueue } from "./queue";
 import { createUsageGate, UsageLimitError } from "./usage-gate";
 import { createScheduler } from "./scheduler";
+import { createNotifier, vapidSender } from "./notify";
+import { approvals } from "@nexi/db";
 
 function required(name: string): string {
   const v = process.env[name];
@@ -41,11 +43,16 @@ async function main() {
     res.writeHead(404).end();
   });
 
+  const notifier = createNotifier({ db, sendPush: vapidSender(), bridge: { request: (r) => bridge.request(r) } });
   const whatsapp = createWhatsAppPipeline({
     db,
     queue,
     bridge: { request: (r) => bridge.request(r) },
     runAgent,
+    onApprovalCreated: async (id) => {
+      const [a] = await db.select().from(approvals).where(eq(approvals.id, id));
+      await notifier.notify({ title: "Approval needed", body: a?.reason ?? "A client reply is waiting for you", url: "/", urgent: true });
+    },
   });
   const bridge = await createBridgeServer({
     token: required("NEXI_BRIDGE_TOKEN"),
@@ -59,7 +66,9 @@ async function main() {
   queue.registerWorker("manager_chat", async () => answerOwnerMessages({ db, runAgent }, await tz()));
   queue.registerWorker("brief", async (job) => {
     const since = new Date(String(job.data.since));
-    await runBrief({ db, runAgent }, since, await tz());
+    const brief = await runBrief({ db, runAgent }, since, await tz());
+    const firstLine = brief.text.split("\n").find((l) => l.trim()) ?? "Nexi has an update";
+    await notifier.notify({ title: "Your brief is ready", body: firstLine, url: "/" });
     // The spoken meeting follows the brief; a failure here must not lose the brief.
     await runMeeting({ db, runAgent }, since, await tz()).catch((e) => {
       if (e instanceof UsageLimitError) throw e;
