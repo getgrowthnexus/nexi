@@ -4,13 +4,14 @@ import { CalendarClock, ListTodo, Users, Wallet } from "lucide-react";
 import { ApprovalCard } from "@/components/approval-card";
 import { SectionTitle } from "@/components/brand";
 import { HomeLive } from "@/components/home-live";
+import { MeetingButton, type Meeting } from "@/components/meeting-panel";
 import { ChaiCup } from "@/components/illustrations";
 import { Empty } from "@/components/page-header";
 import { dayPhase, Scene } from "@/components/scene";
 import { homeStats, OWNER_TZ } from "@/lib/crm-data";
-import { chatAfter, latestBrief, liveStatus } from "@/lib/home-data";
+import { chatAfter, latestBrief, latestMeeting, liveStatus } from "@/lib/home-data";
 import { pendingApprovals } from "@/lib/queries";
-import { getSession } from "@/lib/session";
+import { requireOwner } from "@/lib/session";
 import { voicePrefs } from "@/lib/voice/service";
 
 function ownerHour(now: Date) {
@@ -26,18 +27,19 @@ function greeting(now: Date) {
 }
 
 export default async function Home() {
+  const owner = await requireOwner(); // pages check the login themselves; see lib/session.ts
   await connection(); // the greeting and numbers depend on the time of the request
   const now = new Date();
-  const [session, pending, brief, status, chat, stats, voice] = await Promise.all([
-    getSession(),
+  const [pending, brief, status, chat, stats, voice, meeting] = await Promise.all([
     pendingApprovals(),
     latestBrief(),
     liveStatus(),
     chatAfter(0, 200),
     homeStats(now),
     voicePrefs(),
+    latestMeeting(),
   ]);
-  const firstName = session?.user.name.split(" ")[0] ?? "";
+  const firstName = owner.user.name.split(" ")[0] ?? "";
 
   const approvals = (
     <section aria-labelledby="approvals-heading">
@@ -99,6 +101,9 @@ export default async function Home() {
                 ? `Nexi has ${pending.length} ${pending.length === 1 ? "thing" : "things"} for you to decide.`
                 : "Nexi and the team have everything under control."}
             </p>
+            <div className="mt-4">
+              <MeetingButton meeting={(meeting as Meeting | undefined) ?? null} />
+            </div>
           </header>
         </Scene>
       </div>

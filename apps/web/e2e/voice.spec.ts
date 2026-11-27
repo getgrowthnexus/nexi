@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { createOwnerAndLogin, ORIGIN, resetDb, sql } from "./helpers";
+import { ORIGIN, ready, resetData, sql } from "./helpers";
 import { FAKE_ELEVENLABS_PORT } from "./fake-elevenlabs";
 
 const headers = { origin: ORIGIN };
 const ttsCalls = async () => ((await (await fetch(`http://127.0.0.1:${FAKE_ELEVENLABS_PORT}/__calls`)).json()) as { tts: number }).tts;
 
 test.beforeEach(async ({ page }) => {
-  await resetDb();
-  await createOwnerAndLogin(page);
+  await resetData();
 });
 
 test("speaks a line as audio, and a replay comes from the cache without another paid call", async ({ page }) => {
@@ -43,8 +42,9 @@ test("status reports the key, usage and the female voices on the account", async
   });
 });
 
-test("voice API refuses requests without a session", async ({ request }) => {
-  const res = await request.post("/api/voice/speak", { data: { agent: "manager", text: "hi" }, headers });
+test("voice API refuses requests without a session", async ({ playwright }) => {
+  const anon = await playwright.request.newContext({ baseURL: ORIGIN, storageState: { cookies: [], origins: [] } });
+  const res = await anon.post("/api/voice/speak", { data: { agent: "manager", text: "hi" }, headers });
   expect(res.status()).toBe(401);
 });
 
@@ -54,6 +54,7 @@ test("Listen on the brief asks for Nexi's voice", async ({ page }) => {
   await db`insert into settings (key, value) values ('latestBrief', ${db.json(brief)})`;
   await db.end();
   await page.goto("/");
+  await ready(page);
   const req = page.waitForRequest((r) => r.url().endsWith("/api/voice/speak") && r.method() === "POST");
   await page.getByRole("button", { name: "Listen to the brief" }).click();
   expect((await req).postDataJSON()).toMatchObject({ agent: "manager", text: "Aaj 2 approvals baqi hain." });
@@ -65,6 +66,7 @@ test("each Nexi chat reply has its own listen button", async ({ page }) => {
   await db`insert into chat_messages (role, body) values ('manager', 'Bilkul theek, boss.')`;
   await db.end();
   await page.goto("/");
+  await ready(page);
   const req = page.waitForRequest((r) => r.url().endsWith("/api/voice/speak"));
   await page.getByRole("button", { name: "Listen to Nexi's reply" }).click();
   expect((await req).postDataJSON()).toMatchObject({ agent: "manager", text: "Bilkul theek, boss." });
@@ -72,6 +74,7 @@ test("each Nexi chat reply has its own listen button", async ({ page }) => {
 
 test("Settings lets the owner pick each agent's voice, quality, cap and auto-read", async ({ page }) => {
   await page.goto("/settings");
+  await ready(page);
   const voices = page.getByRole("region", { name: "Voices" });
   await voices.getByRole("button", { name: /Nexi's voice/ }).click();
   await page.getByRole("option", { name: /Calm Rida/ }).click();
@@ -97,4 +100,34 @@ test("voice settings reject a cap below zero or an unknown agent", async ({ page
     headers,
   });
   expect(bad.status()).toBe(400);
+});
+
+test("the morning meeting plays each agent in turn and shows the transcript", async ({ page }) => {
+  const db = sql();
+  const meeting = {
+    createdAt: new Date().toISOString(),
+    segments: [
+      { agent: "manager", text: "Good morning boss, meeting shuru karti hoon." },
+      { agent: "whatsapp-client", text: "Ali Khan ne logo ka price poocha hai." },
+      { agent: "manager", text: "Bas, ek faisla aap ka chahiye." },
+    ],
+  };
+  await db`insert into settings (key, value) values ('latestMeeting', ${db.json(meeting)})`;
+  await db.end();
+  await page.goto("/");
+  await ready(page);
+
+  const spoken: { agent: string; text: string }[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/voice/speak")) spoken.push(r.postDataJSON());
+  });
+  await page.getByRole("button", { name: "Start meeting" }).click();
+  const dialog = page.getByRole("dialog", { name: "Morning meeting" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Meeting finished")).toBeVisible({ timeout: 15_000 });
+  expect(spoken.map((s) => s.agent)).toEqual(["manager", "whatsapp-client", "manager"]);
+  await expect(dialog.getByText("Ali Khan ne logo ka price poocha hai.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Ask Nexi" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel("Message to Nexi")).toBeFocused();
 });

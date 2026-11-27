@@ -38,5 +38,14 @@ await db`insert into settings (key, value) values ('latestBrief', ${db.json({
   text: "DEMO BRIEF\n\n2 cheezein aap ke approval ka intezar kar rahi hain:\n• Ali Khan ne naye logo ka price poocha hai, draft jawab tayyar hai.\n• Sara Studio intro video v2 ki date poochh rahi hain.\n\nKya hua:\n• Ali Khan ko menu page ka status khud bata diya gaya (simple reply).\n• Naya task bana: \"New logo (requested on WhatsApp)\".\n\nAage: Menu page 3 din mein due hai, Ali ka invoice (USD 350) 5 din mein due hai.",
   createdAt: new Date().toISOString(), since: ago(24 * 60).toISOString(), pending: 2,
 })})`;
+await db`insert into settings (key, value) values ('latestMeeting', ${db.json({
+  createdAt: new Date().toISOString(),
+  segments: [
+    { agent: "manager", text: "Good morning boss! Aaj ki meeting shuru karti hoon, zyada time nahi loongi... promise.", speech: "گڈ مارننگ باس! آج کی میٹنگ شروع کرتی ہوں، زیادہ ٹائم نہیں لوں گی... پرامس۔" },
+    { agent: "whatsapp-client", text: "Ali Khan ne naye logo ka price poocha hai, aur Sara Studio intro video v2 ki date poochh rahi hain.", speech: "علی خان نے نئے لوگو کی قیمت پوچھی ہے، اور سارہ اسٹوڈیو انٹرو ویڈیو وی ٹو کی تاریخ پوچھ رہی ہیں۔" },
+    { agent: "reply-writer", text: "Dono ke jawab maine draft kar diye hain, bas aap ki approval chahiye.", speech: "دونوں کے جواب میں نے ڈرافٹ کر دیے ہیں، بس آپ کی اپروول چاہیے۔" },
+    { agent: "manager", text: "Bas itna hi. Do approvals aap ka intezar kar rahi hain... aur main bhi.", speech: "بس اتنا ہی۔ دو اپروولز آپ کا انتظار کر رہی ہیں... اور میں بھی۔" },
+  ],
+})})`;
 await db.end();
 console.log("Demo data loaded. Open http://localhost:3000/setup to create your owner account.");

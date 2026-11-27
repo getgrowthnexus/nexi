@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -15,6 +16,7 @@ const STATUS_STYLE = {
 } as const;
 
 export default async function ClientPage({ params }: PageProps<"/clients/[id]">) {
+  await requireOwner(); // pages check the login themselves; see lib/session.ts
   await connection();
   const { id } = await params;
   const data = await clientDetail(Number(id));

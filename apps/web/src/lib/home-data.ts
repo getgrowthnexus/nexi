@@ -21,6 +21,7 @@ export async function putSetting(key: string, value: unknown) {
 }
 
 export const latestBrief = () => setting<Brief>("latestBrief");
+export const latestMeeting = () => setting<unknown>("latestMeeting");
 
 export async function chatAfter(afterId: number, limit = 50): Promise<ChatLine[]> {
   const rows = await getDb()

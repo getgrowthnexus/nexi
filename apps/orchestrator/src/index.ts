@@ -10,9 +10,10 @@ import { runAgent } from "./agents/run-agent";
 import { createBridgeServer } from "./bridge-server";
 import { createApprovalExecutor } from "./execute-approval";
 import { answerOwnerMessages, DEFAULT_TZ, getSetting, runBrief, setSetting } from "./pipelines/brief";
+import { runMeeting } from "./pipelines/meeting";
 import { createWhatsAppPipeline } from "./pipelines/whatsapp";
 import { createQueue } from "./queue";
-import { createUsageGate } from "./usage-gate";
+import { createUsageGate, UsageLimitError } from "./usage-gate";
 import { createScheduler } from "./scheduler";
 
 function required(name: string): string {
@@ -57,7 +58,13 @@ async function main() {
   queue.registerWorker("approval_followup", (job) => executor.execute(Number(job.data.approvalId)));
   queue.registerWorker("manager_chat", async () => answerOwnerMessages({ db, runAgent }, await tz()));
   queue.registerWorker("brief", async (job) => {
-    await runBrief({ db, runAgent }, new Date(String(job.data.since)), await tz());
+    const since = new Date(String(job.data.since));
+    await runBrief({ db, runAgent }, since, await tz());
+    // The spoken meeting follows the brief; a failure here must not lose the brief.
+    await runMeeting({ db, runAgent }, since, await tz()).catch((e) => {
+      if (e instanceof UsageLimitError) throw e;
+      console.error("meeting script failed", e);
+    });
   });
   await queue.start();
 

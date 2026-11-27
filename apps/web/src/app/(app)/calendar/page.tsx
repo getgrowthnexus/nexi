@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/session";
 import { connection } from "next/server";
 import { ListTodo, Receipt } from "lucide-react";
 import { Sprout } from "@/components/illustrations";
@@ -7,6 +8,7 @@ import { day, OWNER_TZ, upcomingDeadlines } from "@/lib/crm-data";
 const part = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { timeZone: OWNER_TZ, ...opts });
 
 export default async function CalendarPage() {
+  await requireOwner(); // pages check the login themselves; see lib/session.ts
   await connection(); // "upcoming" depends on today's date
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);

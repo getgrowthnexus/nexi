@@ -206,6 +206,7 @@ export function HomeLive(props: {
             </ol>
             <form onSubmit={send} className="flex gap-2 border-t border-line p-3">
               <input
+                id="nexi-chat-input"
                 aria-label="Message to Nexi"
                 value={text}
                 onChange={(e) => setText(e.target.value)}

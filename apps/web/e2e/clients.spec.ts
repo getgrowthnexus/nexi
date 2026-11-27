@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { createOwnerAndLogin, resetDb, sql } from "./helpers";
+import { resetData, sql } from "./helpers";
 
 let clientId: number;
 
 test.beforeEach(async ({ page }) => {
-  await resetDb();
-  await createOwnerAndLogin(page);
+  await resetData();
   const db = sql();
   const [c] = await db`insert into clients (name, whatsapp_jid) values ('Ali Khan', '92300@s.whatsapp.net') returning id`;
   clientId = c!.id as number;

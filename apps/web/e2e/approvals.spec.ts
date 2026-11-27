@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createOwnerAndLogin, ORIGIN, resetDb, sql } from "./helpers";
+import { ORIGIN, resetData, sql } from "./helpers";
 
 async function seedApproval(): Promise<number> {
   const db = sql();
@@ -11,9 +11,8 @@ async function seedApproval(): Promise<number> {
   return a!.id as number;
 }
 
-async function freshOwner(page: Page) {
-  await resetDb();
-  await createOwnerAndLogin(page);
+async function freshOwner(_page: Page) {
+  await resetData();
 }
 
 test("pending approval shows as a card and approving removes it", async ({ page }) => {
@@ -38,9 +37,10 @@ test("approving twice returns 409 the second time", async ({ page }) => {
   expect(second.status()).toBe(409);
 });
 
-test("approval API refuses requests without a session", async ({ request }) => {
-  await resetDb();
+test("approval API refuses requests without a session", async ({ playwright }) => {
+  await resetData();
   const id = await seedApproval();
-  const res = await request.post(`/api/approvals/${id}`, { data: { decision: "approve" }, headers: { origin: ORIGIN } });
+  const anon = await playwright.request.newContext({ baseURL: ORIGIN, storageState: { cookies: [], origins: [] } });
+  const res = await anon.post(`/api/approvals/${id}`, { data: { decision: "approve" }, headers: { origin: ORIGIN } });
   expect(res.status()).toBe(401);
 });

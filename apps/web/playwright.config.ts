@@ -1,28 +1,41 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { OWNER_STATE } from "./e2e/helpers";
 
 // E2E uses its own database (nexi_e2e) on the local Postgres 17 from `pnpm db:dev` (port 5433).
 export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/nexi_e2e";
 const PORT = 3100;
+export const E2E_VOICE_CACHE = join(tmpdir(), "nexi-voice-cache-e2e");
 
 export default defineConfig({
   testDir: "./e2e",
+  // Outside the app folder: the dev server watches apps/web, and new files there trigger
+  // a Fast Refresh rebuild that resets the page in the middle of a test.
+  outputDir: join(tmpdir(), "nexi-playwright-results"),
   fullyParallel: false,
   workers: 1,
   globalSetup: "./e2e/global-setup.ts",
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "app", testIgnore: /auth.spec.ts/, use: { ...devices["Desktop Chrome"], storageState: OWNER_STATE } },
+    // Auth tests wipe the owner, so they run after everything else, signed out.
+    { name: "auth", testMatch: /auth\.spec\.ts/, dependencies: ["app"], use: { ...devices["Desktop Chrome"] } },
+  ],
   webServer: {
-    command: `pnpm next dev --port ${PORT}`,
+    // Production build: matches the VPS and has no dev hot-reload that resets pages mid-test.
+    command: `pnpm next build && pnpm next start --port ${PORT}`,
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: false,
-    timeout: 180_000,
+    timeout: 400_000,
     env: {
+      NEXT_DIST_DIR: ".next-e2e",
       DATABASE_URL: E2E_DATABASE_URL,
       BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-e2e",
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
       ELEVENLABS_BASE_URL: "http://127.0.0.1:3199",
       ELEVENLABS_API_KEY: "test-elevenlabs-key",
-      VOICE_CACHE_DIR: ".voice-cache-e2e",
+      VOICE_CACHE_DIR: E2E_VOICE_CACHE,
     },
   },
 });

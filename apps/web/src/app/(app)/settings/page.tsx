@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/session";
 import { Monitor } from "lucide-react";
 import { AgentAvatar } from "@/components/agent-avatar";
 import { SectionTitle } from "@/components/brand";
@@ -10,6 +11,7 @@ import { getSettingsView } from "@/lib/settings-data";
 import { timezoneOptions } from "@/lib/timezones";
 
 export default async function SettingsPage() {
+  await requireOwner(); // pages check the login themselves; see lib/session.ts
   const [values, status, voice] = await Promise.all([getSettingsView(), liveStatus(), voicePrefs()]);
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: values.timezone, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return (

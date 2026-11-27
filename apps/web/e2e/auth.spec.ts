@@ -33,10 +33,17 @@ test("owner signs up and goes straight to the QR code without typing the passwor
   await expect(page.getByRole("heading", { name: "Scan this code" })).toBeVisible();
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
 
-  // Signed in but 2FA not confirmed yet: the dashboard must still refuse.
+  // Signed in but 2FA not confirmed yet: the dashboard must still refuse. Production streams the
+  // redirect inside the response, so check where it points and that no dashboard data is sent.
   const res = await page.request.get("/", { maxRedirects: 0 });
-  expect(res.status()).toBe(307);
-  expect(res.headers().location).toMatch(/\/setup$/);
+  const body = await res.text();
+  if (res.status() === 307) expect(res.headers().location).toMatch(/\/setup$/);
+  else expect(body).toContain("/setup");
+  expect(body).not.toContain("Waiting for you");
+  expect(body).not.toContain("Ask Nexi");
+  const clients = await (await page.request.get("/clients", { maxRedirects: 0 })).text();
+  expect(clients).not.toContain("active project");
+  expect(clients).not.toContain("No clients yet");
 
   const code = new TOTP({ secret, digits: 6, period: 30 }).generate();
   await page.getByLabel("6-digit code").fill(code);

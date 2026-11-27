@@ -13,6 +13,8 @@ const out = (name: string) => `../../.superpowers/screens/${name}.png`; // outsi
 test("capture main screens", async ({ page }) => {
   test.setTimeout(180_000);
   execFileSync(process.execPath, [seed], { env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL }, stdio: "ignore" });
+  // The demo seed wipes accounts too, so sign in as a fresh owner.
+  await page.context().clearCookies();
   await createOwnerAndLogin(page);
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });

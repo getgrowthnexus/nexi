@@ -1,10 +1,15 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** Audio cache on disk: replaying the same line never costs ElevenLabs credits twice. */
+/**
+ * Audio cache on disk: replaying the same line never costs ElevenLabs credits twice.
+ * Must live outside the app folder: the dev server watches it, and new files there trigger
+ * a rebuild that resets open dialogs. Production sets VOICE_CACHE_DIR to a persistent volume.
+ */
 export function cacheDir(): string {
-  return process.env.VOICE_CACHE_DIR ?? join(process.cwd(), ".voice-cache");
+  return process.env.VOICE_CACHE_DIR ?? join(tmpdir(), "nexi-voice-cache");
 }
 
 export function audioCacheKey(parts: string[]): string {

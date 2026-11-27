@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/session";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { ClientBadge, Empty, PageHeader } from "@/components/page-header";
@@ -5,6 +6,7 @@ import { Sprout } from "@/components/illustrations";
 import { listClients } from "@/lib/crm-data";
 
 export default async function ClientsPage() {
+  await requireOwner(); // pages check the login themselves; see lib/session.ts
   const rows = await listClients();
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">

@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { getAuth } from "./auth";
 
 export type NexiSession = { user: { id: string; email: string; name: string }; twoFactorVerified: boolean };
@@ -18,3 +20,14 @@ export async function getSession(): Promise<NexiSession | null> {
     twoFactorVerified: Boolean((s.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled),
   };
 }
+
+/**
+ * Every dashboard page calls this before loading any data. Layout checks alone are not enough:
+ * Next.js renders the page alongside the layout, so the page must refuse on its own.
+ */
+export const requireOwner = cache(async (): Promise<NexiSession> => {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (!session.twoFactorVerified) redirect("/setup");
+  return session;
+});

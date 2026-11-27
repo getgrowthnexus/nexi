@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { createOwnerAndLogin, resetDb, sql } from "./helpers";
+import { resetData, sql } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
-  await resetDb();
-  await createOwnerAndLogin(page);
+  await resetData();
 });
 
 test("shows the latest brief, PC status, and records the visit as a brief request", async ({ page }) => {

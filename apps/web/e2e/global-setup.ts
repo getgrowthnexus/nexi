@@ -2,9 +2,10 @@ import { resolve } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
-import { E2E_DATABASE_URL } from "../playwright.config";
+import { E2E_DATABASE_URL, E2E_VOICE_CACHE } from "../playwright.config";
 import { rm } from "node:fs/promises";
-import { resetDb } from "./helpers";
+import { request } from "@playwright/test";
+import { createOwner, OWNER_STATE, resetDb } from "./helpers";
 import { startFakeElevenLabs } from "./fake-elevenlabs";
 
 /**
@@ -25,8 +26,14 @@ export default async function globalSetup() {
   await client.end();
   await resetDb();
 
-  await rm(resolve(process.cwd(), ".voice-cache-e2e"), { recursive: true, force: true });
+  await rm(E2E_VOICE_CACHE, { recursive: true, force: true });
   const fake = await startFakeElevenLabs();
+
+  // One owner for the whole run; auth limits sign-ups, so tests reuse this login.
+  const api = await request.newContext({ baseURL: "http://localhost:3100" });
+  await createOwner(api);
+  await api.storageState({ path: OWNER_STATE });
+  await api.dispose();
   return async () => {
     await new Promise<void>((r) => fake.close(() => r()));
   };

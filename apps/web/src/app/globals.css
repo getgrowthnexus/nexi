@@ -121,6 +121,18 @@ body {
     transform: translateX(-24px);
   }
 }
+@keyframes nexi-speak {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--rust);
+  }
+  50% {
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 10px var(--rust-tint);
+  }
+}
+.nexi-speaking {
+  animation: nexi-speak 1.4s ease-in-out infinite;
+}
 .nexi-cloud {
   animation: nexi-drift 40s ease-in-out infinite alternate;
 }
