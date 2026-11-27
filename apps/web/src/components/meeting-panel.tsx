@@ -48,7 +48,8 @@ function MeetingDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => 
         setIndex(i);
         const s = meeting.segments[i]!;
         try {
-          await speakLine(`meeting-${meeting.createdAt}-${i}`, s.agent, s.text, s.speech);
+          // Roman Urdu is spoken as written (owner preferred it over Urdu script, 2026-11-27).
+          await speakLine(`meeting-${meeting.createdAt}-${i}`, s.agent, s.text);
         } catch (e) {
           if (e instanceof SpeakFailed && FATAL.has(e.code)) {
             setError(SPEAK_ERROR_TEXT[e.code]);

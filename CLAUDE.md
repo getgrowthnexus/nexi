@@ -39,7 +39,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-27: Agents are female personas (roster in packages/shared/src/agents.ts): Nexi (team lead, the only one the owner talks to), Zen (client chats), Dona (client replies, written in the OWNER's voice), Betsy (explainer), Alice (coding, phase 2); Iqra/Mahi/Laila/Noor are placeholders for later phases. Nexi/Betsy use feminine Roman Urdu grammar.
 - 2026-11-27: Nexi's persona: charming secretary, sweet on the boss, lightly flirty with playful double meanings, never explicit; drops it for bad news/urgent work; owner-only, never in client messages. Settings has a tone switch (playful default / professional), passed to her as a "Tone:" line.
 - 2026-11-27: E2E uses its own database nexi_e2e; dev data lives in the default postgres DB on 5433.
-- Pending decision: agent voices (spoken reports + voice "meetings"); owner already uses ElevenLabs.
+- 2026-11-27: Voices via ElevenLabs (owner's key in apps/web/.env.local). Owner's ElevenLabs plan is pay-as-you-go, 10,000 chars/month; Nexi's monthly cap set to 7,000 (owner's choice). Roman Urdu is spoken as written (owner listened: preferred it over Urdu script). Nexi's voice = "Nexi (Keshavi)" from the Voice Library (owner picked only Keshavi); other agents use account voices until changed in Settings.
 - 2026-11-27: Requirements gathered (36 questions). Summary:
   - Agents: Manager (only agent the owner chats with; hands out work and writes the brief), WhatsApp/Client, Reply Writer, Coding, YouTube, PC/Desktop, Guide/Explainer (explains things to the owner in simple words), Doer (does the work), Tester (checks finished work).
   - Agents may hand work to each other on their own, and start work on events/schedules as well as on command.
@@ -64,11 +64,12 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 Phase 1 in progress on branch `phase-1-mvp` (plan: docs/superpowers/plans/2026-11-27-phase-1-mvp.md, ledger: .superpowers/sdd/2026-11-27-phase-1-mvp/progress.md, git-ignored). Tasks 1-11 done: monorepo, DB schema, approval policy, auth + mandatory TOTP, pg-boss queue with usage-limit pause, agent runner + 4 roles, PC bridge + WhatsApp MCP adapter, WhatsApp reply pipeline, approval cards, Home (brief, Manager chat, live status) + orchestrator main/scheduler, Clients/Calendar/Settings + theme toggle. 84 unit + 12 E2E tests green. Local preview running with demo data.
 
 ## Next steps
-1. Owner adds ELEVENLABS_API_KEY to apps/web/.env.local; then test real voices and Roman Urdu vs Urdu-script pronunciation.
+1. Phase 1 Task 12 (push + WhatsApp alerts), Task 13 (production deploy files + runbook), final whole-branch review.
 2. Tasks 12-13: push + WhatsApp alerts, production deploy files + runbook.
 3. Final whole-branch review, then owner steps: VPS deploy, Claude login on VPS, bridge install on PC.
 
 ## Session log
+- 2026-11-27: Real ElevenLabs check: key works, Keshavi added as Nexi's voice, cap 7,000, Roman Urdu speech.
 - 2026-11-27: ElevenLabs voices (per-agent voices, listen buttons, morning meeting, cap + cache), fixed pre-2FA data leak (requireOwner on every page), E2E on production build, local DB moved to UTF-8.
 - 2026-11-27: Custom searchable dropdown + all timezones, themed scrollbars, motion/hover/skeleton system, time-of-day Home scene, calm empty-state art, 4/8px spacing pass.
 - 2026-11-27: Redesigned UI in Growth Nexus style, female agent team + Nexi persona with tone switch, fixed owner setup lockout, isolated E2E database.

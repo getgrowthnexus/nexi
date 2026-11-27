@@ -36,7 +36,7 @@ test("status reports the key, usage and the female voices on the account", async
   const res = await page.request.get("/api/voice/status");
   expect(await res.json()).toMatchObject({
     hasKey: true,
-    cap: 50000,
+    cap: 7000,
     quality: "standard",
     voices: [{ id: "voice-a", name: "Soft Aleena" }, { id: "voice-b", name: "Calm Rida" }],
   });
@@ -126,8 +126,9 @@ test("the morning meeting plays each agent in turn and shows the transcript", as
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Meeting finished")).toBeVisible({ timeout: 15_000 });
   expect(spoken.map((s) => s.agent)).toEqual(["manager", "whatsapp-client", "manager"]);
-  // Urdu script survives the database and is what gets spoken.
-  expect(spoken[1]).toMatchObject({ speech: "علی خان نے لوگو کی قیمت پوچھی ہے۔" });
+  // The Roman Urdu text is what gets spoken, even when a script line is stored.
+  expect(spoken[1]).toMatchObject({ text: "Ali Khan ne logo ka price poocha hai." });
+  expect(spoken[1]).not.toHaveProperty("speech");
   await expect(dialog.getByText("Ali Khan ne logo ka price poocha hai.")).toBeVisible();
   await dialog.getByRole("button", { name: "Ask Nexi" }).click();
   await expect(dialog).toHaveCount(0);

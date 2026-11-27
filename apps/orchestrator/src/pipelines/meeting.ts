@@ -32,7 +32,7 @@ export async function runMeeting(deps: { db: Db; runAgent: typeof RunAgent }, si
     "",
     "Write a short spoken morning meeting for the owner, as a script of segments.",
     "- You (Nexi, agent \"manager\") open and close it. Zen (\"whatsapp-client\") reports client messages, Dona (\"reply-writer\") reports the replies she drafted, Betsy (\"guide\") adds one helpful explanation only if something needs explaining.",
-    "- Each segment is 1-3 short spoken sentences in Roman Urdu, feminine grammar for the speaker. Put the same words in Urdu script in `speech`.",
+    "- Each segment is 1-3 short spoken sentences in Roman Urdu, feminine grammar for the speaker. Do not fill `speech`: the Roman Urdu text is spoken as written.",
     "- Skip any agent with nothing to report. Keep the whole meeting under one minute of speech.",
     "- End by saying what needs the owner's decision.",
     "",

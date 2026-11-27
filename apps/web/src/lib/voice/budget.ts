@@ -1,7 +1,8 @@
 import { settings, type Db } from "@nexi/db";
 import { eq, sql } from "drizzle-orm";
 
-export const DEFAULT_MONTHLY_CAP = 50_000;
+/** Owner's choice (2026-11-27): stays inside the pay-as-you-go plan's 10,000 monthly characters. */
+export const DEFAULT_MONTHLY_CAP = 7_000;
 
 export class VoiceBudgetError extends Error {
   constructor(readonly used: number, readonly cap: number) {
