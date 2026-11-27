@@ -69,18 +69,19 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 
 ## Current status
 Phase 1 complete, reviewed and merged into `main` (2026-11-27). 153 unit + 32 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
-Deployed 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy; Let's Encrypt certificate; security headers on; /bridge WebSocket answers 101. General Claude account signed in on the VPS. Waiting on the owner: coding Claude login, owner account at /setup.
+Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy, HTTPS, both Claude accounts signed in (Pro), owner account with 2FA created. PC bridge runs as the "Nexi Bridge" scheduled task (headless, apps/bridge/bridge.log) and is online. `allowFromClaude` in whatsapp-mcp stays OFF (owner's choice, 2026-11-28): every client reply is an approval card for now. Nightly DB backup at 03:15 to /opt/nexi-backups (14 days, /etc/cron.d/nexi-backup).
 
 ## Next steps
-1. Owner: coding Claude account login (runbook step 6), then /setup with the setup code (step 7).
-2. PC bridge (runbook step 8): apps/bridge/.env with NEXI_BRIDGE_TOKEN from the VPS, install-service.ps1, allowFromClaude in whatsapp-mcp.
-3. Settings (step 9): owner WhatsApp chat id, phone alerts, voices. Then the step 10 checks; nightly backup cron.
-4. Check the review's "declined to judge" items on the VPS (SSE through Caddy encode, bridge auto-restart).
-5. Tell the owner: Studio's block is missing from the JUC host Caddyfile (pre-existing; a JUC Caddy restart would drop studio.getgrowthnexus.com).
+1. Owner, in Settings: own WhatsApp chat id for urgent alerts, phone alerts (add to Home Screen first), voices.
+2. Owner test (runbook step 10): a WhatsApp message from a second phone should show an approval card and a phone alert.
+3. Later, when the owner trusts the replies: turn `approvals.allowFromClaude` on in the whatsapp-mcp config.json.
+4. Check the review's "declined to judge" items live (SSE through Caddy encode, bridge auto-restart after a PC reboot).
+5. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
 6. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
 7. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-28: Both Claude logins and owner /setup done; PC bridge installed (fixed install-service.ps1: cmd /c quoting made the task exit 0x1; now headless via conhost) and online; nightly backup cron.
 - 2026-11-28: Deployed to the VPS beside JUC and Studio (shared Caddy via caddy-attach.sh). Fixed the Docker build (embedded-postgres linux script) and an orchestrator start crash (web-push default import) with a plain-Node module-load test.
 - 2026-11-28: Created private repo getgrowthnexus/nexi (gh CLI login as getgrowthnexus), pushed main, runbook now clones with a read-only deploy key.
 - 2026-11-27: Merged phase-1-mvp into main (fast-forward), 152 unit tests green on main, branch deleted.
