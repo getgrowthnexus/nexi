@@ -56,11 +56,22 @@ export async function setSetting(db: Db, key: string, value: unknown) {
   await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
 }
 
+export type NexiTone = "playful" | "professional";
+
+/** The owner's choice in Settings; playful unless they switched it off. */
+export async function nexiTone(db: Db): Promise<NexiTone> {
+  return (await getSetting<string>(db, "nexiTone")) === "professional" ? "professional" : "playful";
+}
+
 /** Runs the Manager on the activity since `since` and stores the result in settings.latestBrief. */
 export async function runBrief(deps: Deps, since: Date, tz: string) {
   const input = await buildBriefInput(deps.db, since, tz);
   const { text } = await deps.runAgent(
-    { agent: "manager", account: "general", input: `Write the owner's brief from this activity.\n\n${input.text}` },
+    {
+      agent: "manager",
+      account: "general",
+      input: `Tone: ${await nexiTone(deps.db)}\n\nWrite the owner's brief from this activity.\n\n${input.text}`,
+    },
     { db: deps.db },
   );
   const brief = { text, createdAt: new Date().toISOString(), since: since.toISOString(), pending: input.pending };
@@ -80,6 +91,8 @@ export async function answerOwnerMessages(deps: Deps, tz: string) {
     const history = (await db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(12)).reverse();
     const context = await buildBriefInput(db, new Date(Date.now() - 24 * 60 * 60 * 1000), tz);
     const input = [
+      `Tone: ${await nexiTone(db)}`,
+      "",
       "Activity in the last 24 hours:",
       context.text,
       "",

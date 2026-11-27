@@ -30,6 +30,11 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Login: password + 2FA, single user.
 
 ## Key decisions
+- 2026-11-27: Design follows the Growth Nexus agency site: cream #FAF9E4, paper #FFFDF8, blush #F8E6DE, line #E0CAB5, ink #33241F, rust #BA4C33 (deep #8E3E2C); Manrope; radii 4/8/12/18; arch "n" mark. Dark mode = roasted coffee (#1E1512). Tokens in apps/web/src/app/globals.css. App shell: sidebar (desktop) + bottom tab bar (mobile), lucide icons.
+- 2026-11-27: Agents are female personas (roster in packages/shared/src/agents.ts): Nexi (team lead, the only one the owner talks to), Zen (client chats), Dona (client replies, written in the OWNER's voice), Betsy (explainer), Alice (coding, phase 2); Iqra/Mahi/Laila/Noor are placeholders for later phases. Nexi/Betsy use feminine Roman Urdu grammar.
+- 2026-11-27: Nexi's persona: charming secretary, sweet on the boss, lightly flirty with playful double meanings, never explicit; drops it for bad news/urgent work; owner-only, never in client messages. Settings has a tone switch (playful default / professional), passed to her as a "Tone:" line.
+- 2026-11-27: E2E uses its own database nexi_e2e; dev data lives in the default postgres DB on 5433.
+- Pending decision: agent voices (spoken reports + voice "meetings"); owner already uses ElevenLabs.
 - 2026-11-27: Requirements gathered (36 questions). Summary:
   - Agents: Manager (only agent the owner chats with; hands out work and writes the brief), WhatsApp/Client, Reply Writer, Coding, YouTube, PC/Desktop, Guide/Explainer (explains things to the owner in simple words), Doer (does the work), Tester (checks finished work).
   - Agents may hand work to each other on their own, and start work on events/schedules as well as on command.
@@ -54,10 +59,11 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 Phase 1 in progress on branch `phase-1-mvp` (plan: docs/superpowers/plans/2026-11-27-phase-1-mvp.md, ledger: .superpowers/sdd/2026-11-27-phase-1-mvp/progress.md, git-ignored). Tasks 1-11 done: monorepo, DB schema, approval policy, auth + mandatory TOTP, pg-boss queue with usage-limit pause, agent runner + 4 roles, PC bridge + WhatsApp MCP adapter, WhatsApp reply pipeline, approval cards, Home (brief, Manager chat, live status) + orchestrator main/scheduler, Clients/Calendar/Settings + theme toggle. 84 unit + 12 E2E tests green. Local preview running with demo data.
 
 ## Next steps
-1. Owner reviews the local preview (http://localhost:3000, demo data).
+1. Decide and build agent voices (spoken brief, per-agent voices, morning voice meeting).
 2. Tasks 12-13: push + WhatsApp alerts, production deploy files + runbook.
 3. Final whole-branch review, then owner steps: VPS deploy, Claude login on VPS, bridge install on PC.
 
 ## Session log
+- 2026-11-27: Redesigned UI in Growth Nexus style, female agent team + Nexi persona with tone switch, fixed owner setup lockout, isolated E2E database.
 - 2026-11-27: Built Phase 1 tasks 1-11 (TDD), switched local DB to embedded Postgres 17, started local preview with demo data for owner review.
 - 2026-11-27: Gathered requirements, picked folder `Nexi`, created this brain, checked Claude policy, drafted design spec (approved), wrote Phase 1 plan.

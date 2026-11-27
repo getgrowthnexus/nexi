@@ -63,12 +63,14 @@ test("settings saves the timezone and owner WhatsApp chat", async ({ page }) => 
   await page.goto("/settings");
   await page.getByLabel("Timezone").selectOption("Asia/Dubai");
   await page.getByLabel("Your own WhatsApp chat id").fill("923009999999@s.whatsapp.net");
+  await page.getByText("Professional", { exact: true }).click();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
   const db = sql();
-  const rows = await db`select key, value from settings where key in ('timezone', 'ownerWhatsappChatId') order by key`;
+  const rows = await db`select key, value from settings where key in ('timezone', 'ownerWhatsappChatId', 'nexiTone') order by key`;
   await db.end();
   expect(rows.map((r) => [r.key, r.value])).toEqual([
+    ["nexiTone", "professional"],
     ["ownerWhatsappChatId", "923009999999@s.whatsapp.net"],
     ["timezone", "Asia/Dubai"],
   ]);

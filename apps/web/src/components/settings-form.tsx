@@ -5,9 +5,10 @@ import { Check } from "lucide-react";
 const TIMEZONES = ["Asia/Karachi", "Asia/Dubai", "Asia/Riyadh", "Europe/London", "America/New_York", "UTC"];
 const input = "block w-full rounded-md border border-line bg-cream px-3 py-2.5 text-[14px]";
 
-export function SettingsForm({ initial }: { initial: { timezone: string; ownerWhatsappChatId: string } }) {
+export function SettingsForm({ initial }: { initial: { timezone: string; ownerWhatsappChatId: string; nexiTone: "playful" | "professional" } }) {
   const [timezone, setTimezone] = useState(initial.timezone);
   const [chatId, setChatId] = useState(initial.ownerWhatsappChatId);
+  const [tone, setTone] = useState(initial.nexiTone);
   const [state, setState] = useState<"idle" | "busy" | "saved" | "error">("idle");
 
   async function save(e: React.FormEvent) {
@@ -16,13 +17,34 @@ export function SettingsForm({ initial }: { initial: { timezone: string; ownerWh
     const res = await fetch("/api/settings", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ timezone, ownerWhatsappChatId: chatId }),
+      body: JSON.stringify({ timezone, ownerWhatsappChatId: chatId, nexiTone: tone }),
     });
     setState(res.ok ? "saved" : "error");
   }
 
   return (
     <form onSubmit={save} className="space-y-5">
+      <fieldset className="space-y-1.5 text-[14px]">
+        <legend className="font-semibold">Nexi's tone</legend>
+        <div className="grid grid-cols-2 gap-2 pt-1.5">
+          {(
+            [
+              ["playful", "Playful", "Warm, a little flirty"],
+              ["professional", "Professional", "Warm, no flirting"],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <label
+              key={value}
+              className={`cursor-pointer rounded-md border px-3 py-2.5 ${tone === value ? "border-rust bg-blush" : "border-line bg-cream"}`}
+            >
+              <input type="radio" name="nexiTone" value={value} checked={tone === value} onChange={() => setTone(value)} className="sr-only" />
+              <span className="block font-semibold">{label}</span>
+              <span className="block text-[12px] text-ink-soft">{hint}</span>
+            </label>
+          ))}
+        </div>
+        <span className="block text-[12px] text-ink-soft">Switch to Professional when someone else can see your screen. Client messages are never affected.</span>
+      </fieldset>
       <label className="block space-y-1.5 text-[14px]">
         <span className="font-semibold">Timezone</span>
         <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className={input}>

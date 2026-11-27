@@ -67,6 +67,30 @@ describe("runBrief", () => {
   });
 });
 
+describe("Nexi's tone", () => {
+  it("defaults to playful and follows the owner's setting", async () => {
+    const db = await createTestDb();
+    await db.insert(chatMessages).values({ role: "owner", body: "hi" });
+    const inputs: string[] = [];
+    const deps = { db, runAgent: (async (o: { input: string }) => (inputs.push(o.input), { text: "ok" })) as never };
+    await answerOwnerMessages(deps, TZ);
+    expect(inputs[0]).toContain("Tone: playful");
+
+    await db.insert(settings).values({ key: "nexiTone", value: "professional" });
+    await db.insert(chatMessages).values({ role: "owner", body: "again" });
+    await answerOwnerMessages(deps, TZ);
+    expect(inputs[1]).toContain("Tone: professional");
+  });
+
+  it("the brief carries the tone too", async () => {
+    const db = await createTestDb();
+    await db.insert(settings).values({ key: "nexiTone", value: "professional" });
+    let seen = "";
+    await runBrief({ db, runAgent: (async (o: { input: string }) => ((seen = o.input), { text: "x" })) as never }, new Date(0), TZ);
+    expect(seen).toContain("Tone: professional");
+  });
+});
+
 describe("manager chat", () => {
   it("answers each unanswered owner message once", async () => {
     const db = await createTestDb();
