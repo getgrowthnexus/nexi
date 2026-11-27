@@ -17,8 +17,12 @@ export default async function globalSetup() {
   const dbName = url.pathname.slice(1);
   if (!/^[a-z0-9_]+$/.test(dbName)) throw new Error(`unexpected E2E database name: ${dbName}`);
   const admin = postgres({ ...parse(url), database: "postgres", max: 1 });
-  const [exists] = await admin`select 1 from pg_database where datname = ${dbName}`;
-  if (!exists) await admin.unsafe(`create database ${dbName}`);
+  const [existing] = await admin`select pg_encoding_to_char(encoding) as enc from pg_database where datname = ${dbName}`;
+  if (existing && existing.enc !== "UTF8") await admin.unsafe(`drop database ${dbName} with (force)`);
+  if (!existing || existing.enc !== "UTF8") {
+    // UTF-8 so Urdu text works, as on the VPS.
+    await admin.unsafe(`create database ${dbName} template template0 encoding 'UTF8' lc_collate 'C' lc_ctype 'C'`);
+  }
   await admin.end();
 
   const client = postgres(E2E_DATABASE_URL, { max: 1, onnotice: () => {} });

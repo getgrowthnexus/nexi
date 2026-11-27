@@ -108,7 +108,7 @@ test("the morning meeting plays each agent in turn and shows the transcript", as
     createdAt: new Date().toISOString(),
     segments: [
       { agent: "manager", text: "Good morning boss, meeting shuru karti hoon." },
-      { agent: "whatsapp-client", text: "Ali Khan ne logo ka price poocha hai." },
+      { agent: "whatsapp-client", text: "Ali Khan ne logo ka price poocha hai.", speech: "علی خان نے لوگو کی قیمت پوچھی ہے۔" },
       { agent: "manager", text: "Bas, ek faisla aap ka chahiye." },
     ],
   };
@@ -126,6 +126,8 @@ test("the morning meeting plays each agent in turn and shows the transcript", as
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Meeting finished")).toBeVisible({ timeout: 15_000 });
   expect(spoken.map((s) => s.agent)).toEqual(["manager", "whatsapp-client", "manager"]);
+  // Urdu script survives the database and is what gets spoken.
+  expect(spoken[1]).toMatchObject({ speech: "علی خان نے لوگو کی قیمت پوچھی ہے۔" });
   await expect(dialog.getByText("Ali Khan ne logo ka price poocha hai.")).toBeVisible();
   await dialog.getByRole("button", { name: "Ask Nexi" }).click();
   await expect(dialog).toHaveCount(0);

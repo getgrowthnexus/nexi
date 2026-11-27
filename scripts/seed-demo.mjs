@@ -2,7 +2,7 @@
 // Wipes every table first. Never run against production.
 import postgres from "postgres";
 
-const url = process.env.DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/postgres";
+const url = process.env.DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/nexi";
 if (!/127\.0\.0\.1|localhost/.test(url)) throw new Error("seed-demo only runs against a local database");
 const db = postgres(url, { max: 1 });
 

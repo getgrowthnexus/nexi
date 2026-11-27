@@ -20,13 +20,15 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - `docs/superpowers/plans/2026-11-27-phase-1-mvp.md` — Phase 1 implementation plan (13 tasks)
 
 ## Conventions
-- Local dev DB: `pnpm db:dev` (embedded Postgres 17 on 127.0.0.1:5433, data in pgdata-dev/). Migrate: `cd packages/db && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres npx drizzle-kit migrate`. Unit tests use in-process PGlite (`@nexi/db/testing`).
+- Local dev DB: `pnpm db:dev` (embedded Postgres 17 on 127.0.0.1:5433). App data is in the UTF-8 database `nexi` (the cluster default on Windows is WIN1252, which cannot store Urdu). Migrate: `cd packages/db && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/nexi npx drizzle-kit migrate`. Unit tests use in-process PGlite (`@nexi/db/testing`).
 - Local preview: `pnpm db:dev` (keep running), `pnpm seed:demo` (WIPES local DB, loads demo data), `pnpm --filter @nexi/web dev` → http://localhost:3000/setup. Web env in apps/web/.env.local (git-ignored).
-- Tests: `pnpm vitest run` (unit), `cd apps/web && pnpm test:e2e` (needs db:dev running).
+- Tests: `pnpm vitest run` (unit), `cd apps/web && pnpm test:e2e` (needs db:dev running). E2E runs on a production build (`.next-e2e`) against database `nexi_e2e` and a fake ElevenLabs on port 3199; it can run while the dev preview is up. Screenshots: `SCREENS=1 pnpm test:e2e e2e/screens.spec.ts` → `.superpowers/screens/`.
 - Next.js 16: middleware is `src/proxy.ts`; read `apps/web/node_modules/next/dist/docs/` before using Next APIs.
 - UI spacing: 8px grid for sections/cards/gutters (16, 24, 32), 4px grid inside components (4, 8, 12). No .5 or odd Tailwind steps. 32px between major sections, 16px between items and under section titles.
 - UI motion (globals.css): one page entrance via app/(app)/template.tsx, .nexi-lift on clickable cards, .nexi-pop for new items, .nexi-skeleton shimmer, all off under prefers-reduced-motion. Custom <Select> (components/select.tsx) instead of native selects; themed scrollbars.
 - Home page stays `instant = false` (blocking): with a streamed loading state, router.refresh() after an approval did not update the list. Other pages stream their loading.tsx skeletons.
+- SECURITY RULE: every page under app/(app) must call `await requireOwner()` before loading data. Layout checks are not enough (Next renders page and layout in parallel; a pre-2FA session received Home data before this fix).
+- Voices: ElevenLabs via server route /api/voice/speak (key only in env ELEVENLABS_API_KEY). Models eleven_v4_turbo (default) / eleven_v4 (premium), language "ur". Monthly character cap (default 50,000) checked before every call; audio cached in the OS temp dir (VOICE_CACHE_DIR on the VPS). Morning meeting script is generated with each brief (settings.latestMeeting).
 - Web app never talks to pg-boss: it writes rows (approvals, chat messages, requests) and the orchestrator polls them.
 - Dashboard UI language: English. Dark/light theme toggle.
 - All code, comments, docs and commits in English.
@@ -62,11 +64,12 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 Phase 1 in progress on branch `phase-1-mvp` (plan: docs/superpowers/plans/2026-11-27-phase-1-mvp.md, ledger: .superpowers/sdd/2026-11-27-phase-1-mvp/progress.md, git-ignored). Tasks 1-11 done: monorepo, DB schema, approval policy, auth + mandatory TOTP, pg-boss queue with usage-limit pause, agent runner + 4 roles, PC bridge + WhatsApp MCP adapter, WhatsApp reply pipeline, approval cards, Home (brief, Manager chat, live status) + orchestrator main/scheduler, Clients/Calendar/Settings + theme toggle. 84 unit + 12 E2E tests green. Local preview running with demo data.
 
 ## Next steps
-1. Decide and build agent voices (spoken brief, per-agent voices, morning voice meeting).
+1. Owner adds ELEVENLABS_API_KEY to apps/web/.env.local; then test real voices and Roman Urdu vs Urdu-script pronunciation.
 2. Tasks 12-13: push + WhatsApp alerts, production deploy files + runbook.
 3. Final whole-branch review, then owner steps: VPS deploy, Claude login on VPS, bridge install on PC.
 
 ## Session log
+- 2026-11-27: ElevenLabs voices (per-agent voices, listen buttons, morning meeting, cap + cache), fixed pre-2FA data leak (requireOwner on every page), E2E on production build, local DB moved to UTF-8.
 - 2026-11-27: Custom searchable dropdown + all timezones, themed scrollbars, motion/hover/skeleton system, time-of-day Home scene, calm empty-state art, 4/8px spacing pass.
 - 2026-11-27: Redesigned UI in Growth Nexus style, female agent team + Nexi persona with tone switch, fixed owner setup lockout, isolated E2E database.
 - 2026-11-27: Built Phase 1 tasks 1-11 (TDD), switched local DB to embedded Postgres 17, started local preview with demo data for owner review.
