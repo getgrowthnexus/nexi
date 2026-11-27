@@ -37,6 +37,7 @@ Make random values with `openssl rand -hex 32` (one per secret; use hex, because
 
 ## 5. Start Nexi
 ```bash
+ln -sf .env.production .env   # so every later docker compose command reads the secrets too
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 docker compose -f docker-compose.prod.yml ps
 ```
@@ -49,7 +50,7 @@ Then put HTTPS in front of it. Pick the case that fits the VPS:
   deploy/caddy-attach.sh nexi.getgrowthnexus.com
   echo '*/5 * * * * root /opt/nexi/deploy/caddy-attach.sh nexi.getgrowthnexus.com --quiet' > /etc/cron.d/nexi-caddy
   ```
-  This appends one block (between `# BEGIN nexi` and `# END nexi`) to that app's Caddyfile; delete the block and `/etc/cron.d/nexi-caddy` to detach.
+  This appends one block (between `# BEGIN nexi` and `# END nexi`) to that app's Caddyfile and, without restarting that Caddy, adds the same block to the config it is running. Never restart that Caddy to "apply" Nexi: its single-file mount can be an older copy than the host file (the JUC deploy replaces the file), and a restart would load the host copy. To detach: delete the block and `/etc/cron.d/nexi-caddy`.
 - **Empty VPS** (nothing on 80/443): start with `--profile own-proxy` added to the command above; Nexi's own Caddy (`Caddyfile`) runs.
 
 Caddy gets the HTTPS certificate on first visit.

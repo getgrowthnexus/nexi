@@ -63,17 +63,25 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-27: Owner mentioned their client portal getgrowthnexus.com (clients, orders, invoices) as a possible integration, then set it aside. Not in Phase 1; revisit only if the owner brings it up.
 - 2026-11-27: WhatsApp MCP lives at `C:\Users\infog\whatsapp-mcp` (stdio, started by Claude Desktop). Nexi bridge sends via draft_reply + approve_draft; auto-send needs `approvals.allowFromClaude: true` in that project's config.json. Bridge never calls mark_as_read.
 - Open risk: Pro plan limits are tight for 9 agents.
+- 2026-11-28: Deployed on the owner's Hostinger VPS 2.24.74.240 (Ubuntu 24.04, SSH key `~/.ssh/juc_vps`, root) at https://nexi.getgrowthnexus.com (A record in Hostinger DNS). The VPS also runs the JUC site (/srv/juc, its Caddy `juc-caddy-1` owns 80/443) and Overthought Studio (/opt/overthought-studio, studio.getgrowthnexus.com). Nexi lives in /opt/nexi, has no ports of its own, and attaches to the JUC Caddy with deploy/caddy-attach.sh (cron /etc/cron.d/nexi-caddy every 5 min). Nexi's own Caddy is `--profile own-proxy`, for an empty VPS only.
+- 2026-11-28 GOTCHA: never restart juc-caddy-1. JUC deploys (`git checkout -f` in /srv/juc/app) replace its Caddyfile with a new file, but the running container keeps the old single-file mount. On 2026-11-28 the running copy had the Studio block and the host copy did not, so a restart would have dropped Studio. caddy-attach.sh loads "running copy + Nexi block" through `caddy reload` instead.
+- 2026-11-28: VPS secrets live only in /opt/nexi/.env.production (mode 600, symlinked as .env so plain `docker compose` reads it). VAPID_SUBJECT is the site URL (no email shared). The VPS clones over SSH alias `github-nexi` with read-only deploy key "nexi-vps (read-only)".
 
 ## Current status
-Phase 1 complete, reviewed and merged into `main` (2026-11-27): 13/13 plan tasks + voices; independent final review (Opus) found 2 Critical + 12 Important issues, all fixed with tests. 152 unit + 32 E2E tests green (E2E on a production build). Decisions and deferred minors: docs/phase-1-decisions.md. Code pushed to the private repo https://github.com/getgrowthnexus/nexi (2026-11-28). Not deployed yet: VPS not set up, Docker images not built locally.
+Phase 1 complete, reviewed and merged into `main` (2026-11-27). 153 unit + 32 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
+Deployed 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy; Let's Encrypt certificate; security headers on; /bridge WebSocket answers 101. General Claude account signed in on the VPS. Waiting on the owner: coding Claude login, owner account at /setup.
 
 ## Next steps
-1. Owner deploys with docs/runbook.md (DNS, Docker, secrets incl. NEXI_SETUP_TOKEN, /setup right after start, Claude /login x2, PC bridge, allowFromClaude in whatsapp-mcp).
-2. On the VPS, check the review's "declined to judge" items (SSE through Caddy encode, bridge auto-restart).
-3. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
-4. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
+1. Owner: coding Claude account login (runbook step 6), then /setup with the setup code (step 7).
+2. PC bridge (runbook step 8): apps/bridge/.env with NEXI_BRIDGE_TOKEN from the VPS, install-service.ps1, allowFromClaude in whatsapp-mcp.
+3. Settings (step 9): owner WhatsApp chat id, phone alerts, voices. Then the step 10 checks; nightly backup cron.
+4. Check the review's "declined to judge" items on the VPS (SSE through Caddy encode, bridge auto-restart).
+5. Tell the owner: Studio's block is missing from the JUC host Caddyfile (pre-existing; a JUC Caddy restart would drop studio.getgrowthnexus.com).
+6. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
+7. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-28: Deployed to the VPS beside JUC and Studio (shared Caddy via caddy-attach.sh). Fixed the Docker build (embedded-postgres linux script) and an orchestrator start crash (web-push default import) with a plain-Node module-load test.
 - 2026-11-28: Created private repo getgrowthnexus/nexi (gh CLI login as getgrowthnexus), pushed main, runbook now clones with a read-only deploy key.
 - 2026-11-27: Merged phase-1-mvp into main (fast-forward), 152 unit tests green on main, branch deleted.
 - 2026-11-27: Final review (2 Critical, 12 Important) all fixed with tests: agent errors never sent, resumable pipeline, failed-approval retry, send dedup keys, heartbeats, setup code, brief throttle, chat claims, audio overlap.
