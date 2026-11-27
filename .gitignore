@@ -18,3 +18,4 @@ node_modules/
 pgdata-dev/
 pgdata/
 .env.production
+apps/bridge/sent-keys.json

@@ -28,6 +28,8 @@ export async function createBridgeServer(opts: {
   server?: Server;
   onIncoming: (messages: WaMessage[]) => Promise<void>;
   requestTimeoutMs?: number;
+  /** Ping interval; a bridge that misses one pong is dropped (half-open connections). */
+  heartbeatMs?: number;
 }) {
   if (opts.token.length < 16) throw new Error("NEXI_BRIDGE_TOKEN must be at least 16 characters");
   const wss = opts.server
@@ -46,7 +48,22 @@ export async function createBridgeServer(opts: {
     }
   };
 
+  // Heartbeat: ping every bridge; one that did not answer the previous ping is gone.
+  const alive = new WeakMap<WebSocket, boolean>();
+  const heartbeat = setInterval(() => {
+    for (const c of wss.clients) {
+      if (alive.get(c) === false) {
+        c.terminate();
+        continue;
+      }
+      alive.set(c, false);
+      c.ping();
+    }
+  }, opts.heartbeatMs ?? 30_000);
+
   wss.on("connection", (ws) => {
+    alive.set(ws, true);
+    ws.on("pong", () => alive.set(ws, true));
     let authed = false;
     const helloTimer = setTimeout(() => !authed && ws.close(UNAUTHORIZED, "hello required"), HELLO_TIMEOUT_MS);
 
@@ -115,6 +132,7 @@ export async function createBridgeServer(opts: {
     },
 
     async close() {
+      clearInterval(heartbeat);
       failPending();
       for (const c of wss.clients) c.terminate();
       await new Promise<void>((r) => wss.close(() => r()));

@@ -34,3 +34,18 @@ export async function decideApproval(db: Db, id: number, d: ApprovalDecision): P
   const [exists] = await db.select({ id: approvals.id }).from(approvals).where(eq(approvals.id, id));
   return exists ? "conflict" : "not_found";
 }
+
+/** Owner presses Retry on a failed approval: it becomes approved again with a new decision time. */
+export async function retryApproval(db: Db, id: number): Promise<"ok" | "conflict" | "not_found"> {
+  const rows = await db
+    .update(approvals)
+    .set({ status: "approved", executedAt: null, lastError: null, decidedAt: new Date() })
+    .where(and(eq(approvals.id, id), eq(approvals.status, "failed")))
+    .returning({ id: approvals.id });
+  if (rows.length === 1) {
+    await db.insert(auditLog).values({ actor: "owner", action: "approval.retried", target: String(id), details: {} });
+    return "ok";
+  }
+  const [exists] = await db.select({ id: approvals.id }).from(approvals).where(eq(approvals.id, id));
+  return exists ? "conflict" : "not_found";
+}

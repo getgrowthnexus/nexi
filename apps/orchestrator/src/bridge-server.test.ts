@@ -83,4 +83,24 @@ describe("bridge server", () => {
     await sleep(100);
     expect(server.isOnline()).toBe(false);
   });
+
+  it("I3: a bridge that stops answering pings is dropped, so the dashboard shows it offline", async () => {
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {}, heartbeatMs: 100 });
+    const ws = new WebSocket(`ws://127.0.0.1:${server.port}/bridge`, { autoPong: false });
+    await new Promise((r) => ws.once("open", r));
+    ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    await sleep(50);
+    expect(server.isOnline()).toBe(true);
+    await sleep(400);
+    expect(server.isOnline()).toBe(false);
+  });
+
+  it("I3: a bridge that answers pings stays online", async () => {
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {}, heartbeatMs: 100 });
+    const ws = await connect(server.port);
+    ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    await sleep(450);
+    expect(server.isOnline()).toBe(true);
+    ws.close();
+  });
 });

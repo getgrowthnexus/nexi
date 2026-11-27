@@ -15,12 +15,21 @@ export function createLink(opts: {
   onMessage: (msg: VpsToBridge, send: (m: BridgeToVps) => void) => Promise<void>;
   onStatus?: (online: boolean) => void;
   delay?: (attempt: number) => number;
+  /** No ping or message from the VPS for this long means the connection is dead: reconnect. */
+  idleTimeoutMs?: number;
 }) {
   const delay = opts.delay ?? backoffDelay;
   let ws: WebSocket | null = null;
   let attempt = 0;
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
+  let idle: NodeJS.Timeout | undefined;
+  const idleMs = opts.idleTimeoutMs ?? 75_000; // the VPS pings every 30s
+
+  function resetIdle(socket: WebSocket) {
+    clearTimeout(idle);
+    idle = setTimeout(() => socket.terminate(), idleMs);
+  }
 
   const send = (m: BridgeToVps) => {
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
@@ -34,18 +43,23 @@ export function createLink(opts: {
 
   function connect() {
     if (stopped) return;
-    ws = new WebSocket(opts.url);
+    const socket = new WebSocket(opts.url);
+    ws = socket;
+    socket.on("ping", () => resetIdle(socket));
     ws.on("open", () => {
+      resetIdle(socket);
       attempt = 0;
       send({ type: "hello", token: opts.token });
       opts.onStatus?.(true);
     });
     ws.on("message", async (raw) => {
+      resetIdle(socket);
       const parsed = VpsToBridge.safeParse(JSON.parse(String(raw)));
       if (!parsed.success) return;
       await opts.onMessage(parsed.data, send).catch((e) => console.error("bridge handler failed", e));
     });
     ws.on("close", () => {
+      clearTimeout(idle);
       opts.onStatus?.(false);
       schedule();
     });
@@ -61,6 +75,7 @@ export function createLink(opts: {
     stop() {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(idle);
       ws?.terminate();
     },
   };

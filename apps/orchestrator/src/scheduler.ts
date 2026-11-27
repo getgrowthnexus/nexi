@@ -5,7 +5,7 @@ import type { NexiQueue } from "./queue";
 type Deps = {
   db: Db;
   queue: Pick<NexiQueue, "enqueue">;
-  executor: { findReady: () => Promise<number[]> };
+  executor: { findReady: () => Promise<{ id: number; key: string }[]> };
   hasUnansweredChat: () => Promise<number[]>;
   isBridgeOnline: () => boolean;
   tz: () => Promise<string>;
@@ -34,8 +34,8 @@ export function createScheduler(deps: Deps) {
 
   async function tick() {
     const { db, queue } = deps;
-    for (const id of await deps.executor.findReady()) {
-      await queue.enqueue("approval_followup", { approvalId: id }, { singletonKey: `approval:${id}` });
+    for (const r of await deps.executor.findReady()) {
+      await queue.enqueue("approval_followup", { approvalId: r.id }, { singletonKey: r.key });
     }
     for (const id of await deps.hasUnansweredChat()) {
       await queue.enqueue("manager_chat", { chatId: id }, { singletonKey: `chat:${id}` });

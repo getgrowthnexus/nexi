@@ -19,7 +19,7 @@ async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]
         return "id";
       },
     },
-    executor: { findReady: async () => opts.ready ?? [] },
+    executor: { findReady: async () => (opts.ready ?? []).map((id) => ({ id, key: `approval:${id}:1` })) },
     hasUnansweredChat: async () => opts.chats ?? [],
     isBridgeOnline: () => opts.online ?? true,
     tz: async () => "Asia/Karachi",

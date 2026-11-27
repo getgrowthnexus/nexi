@@ -6,6 +6,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createLink } from "./link";
+import { createSentLog } from "./sent-log";
 import { connectWhatsApp } from "./whatsapp";
 
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
@@ -24,6 +25,8 @@ async function main() {
   const token = required("NEXI_BRIDGE_TOKEN");
   const waArgs = JSON.parse(required("WA_MCP_ARGS")) as string[];
   const wa = await connectWhatsApp(required("WA_MCP_COMMAND"), waArgs);
+  // Keys already sent (survives restarts): a retried request never messages a client twice.
+  const sentLog = createSentLog(fileURLToPath(new URL("../sent-keys.json", import.meta.url)));
 
   const link = createLink({
     url,
@@ -32,7 +35,7 @@ async function main() {
     async onMessage(msg, send) {
       if (msg.type !== "wa.send") return;
       try {
-        const r = await wa.send(msg.chatId, msg.text);
+        const r = msg.key ? await sentLog.once(msg.key, () => wa.send(msg.chatId, msg.text)) : await wa.send(msg.chatId, msg.text);
         send({ type: "result", requestId: msg.requestId, ok: true, data: r });
       } catch (e) {
         send({ type: "result", requestId: msg.requestId, ok: false, error: e instanceof Error ? e.message : String(e) });

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { approvals, clients, decideApproval, invoices, messages } from "@nexi/db";
+import { approvals, clients, decideApproval, invoices, messages, retryApproval } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import type { BridgeRequest, BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
 import { BridgeOfflineError } from "./bridge-errors";
 import { createApprovalExecutor } from "./execute-approval";
 
-async function setup(send?: (r: BridgeRequest) => Promise<BridgeResult>) {
+async function setup(send?: (r: BridgeRequest) => Promise<BridgeResult>, onFailed?: (id: number) => void) {
   const db = await createTestDb();
   const [c] = await db.insert(clients).values({ name: "Ali", whatsappJid: "92300@s.whatsapp.net" }).returning();
   const [a] = await db
@@ -22,6 +22,7 @@ async function setup(send?: (r: BridgeRequest) => Promise<BridgeResult>) {
   const executor = createApprovalExecutor({
     db,
     bridge: { request: async (r) => (sent.push(r), send ? send(r) : { ok: true }) },
+    onFailed: async (failedId) => onFailed?.(failedId),
   });
   return { db, id: a!.id, sent, executor };
 }
@@ -43,7 +44,7 @@ describe("approval decisions and execution", () => {
     const { db, id, sent, executor } = await setup();
     await decideApproval(db, id, { decision: "approve", editedText: "Price 60 dollars hogi, 3 din mein." });
     await executor.execute(id);
-    expect(sent[0]).toEqual({ type: "wa.send", chatId: "92300@s.whatsapp.net", text: "Price 60 dollars hogi, 3 din mein." });
+    expect(sent[0]).toEqual({ type: "wa.send", chatId: "92300@s.whatsapp.net", text: "Price 60 dollars hogi, 3 din mein.", key: "approval:" + id });
     const out = await db.select().from(messages);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ direction: "out", body: "Price 60 dollars hogi, 3 din mein." });
@@ -67,7 +68,9 @@ describe("approval decisions and execution", () => {
     const { db, id, executor } = await setup();
     expect(await executor.findReady()).toEqual([]);
     await decideApproval(db, id, { decision: "approve" });
-    expect(await executor.findReady()).toEqual([id]);
+    const ready = await executor.findReady();
+    expect(ready.map((r) => r.id)).toEqual([id]);
+    expect(ready[0]!.key.startsWith(`approval:${id}:`)).toBe(true);
     await executor.execute(id);
     expect(await executor.findReady()).toEqual([]);
   });
@@ -116,12 +119,42 @@ describe("approval decisions and execution", () => {
     expect(after!.status).toBe("paid");
   });
 
-  it("a failed send keeps the approval approved and records the error", async () => {
-    const { db, id, executor } = await setup(async () => ({ ok: false, error: "kill switch on" }));
+  it("I1: a refused send marks the approval failed with the reason, tells the owner, and is not retried silently", async () => {
+    const failed: number[] = [];
+    const { db, id, sent, executor } = await setup(async () => ({ ok: false, error: "kill switch on" }), (n) => void failed.push(n));
     await decideApproval(db, id, { decision: "approve" });
-    await expect(executor.execute(id)).rejects.toThrow(/kill switch on/);
+    await executor.execute(id); // no throw: nothing for the queue to retry
+    await executor.execute(id);
     const [row] = await db.select().from(approvals).where(eq(approvals.id, id));
-    expect(row!.status).toBe("approved");
-    expect(row!.executedAt).toBeNull();
+    expect(row).toMatchObject({ status: "failed", executedAt: null });
+    expect(row!.lastError).toMatch(/kill switch on/);
+    expect(sent).toHaveLength(1);
+    expect(failed).toEqual([id]);
+    expect(await executor.findReady()).toEqual([]);
+  });
+
+  it("I1: the owner can retry a failed approval, and it gets a new queue key", async () => {
+    let refuse = true;
+    const { db, id, sent, executor } = await setup(async () => (refuse ? { ok: false, error: "kill switch on" } : { ok: true }));
+    await decideApproval(db, id, { decision: "approve" });
+    const firstKey = (await executor.findReady())[0]!.key;
+    await executor.execute(id);
+    refuse = false;
+    await new Promise((r) => setTimeout(r, 5));
+    expect(await retryApproval(db, id)).toBe("ok");
+    expect(await retryApproval(db, id)).toBe("conflict");
+    const ready = await executor.findReady();
+    expect(ready[0]!.key).not.toBe(firstKey);
+    await executor.execute(id);
+    expect(sent).toHaveLength(2);
+    const [row] = await db.select().from(approvals).where(eq(approvals.id, id));
+    expect(row!.status).toBe("executed");
+  });
+
+  it("I2: each send carries the approval's key so the PC sends it once even after a timeout retry", async () => {
+    const { db, id, sent, executor } = await setup();
+    await decideApproval(db, id, { decision: "approve" });
+    await executor.execute(id);
+    expect(sent[0]).toMatchObject({ key: "approval:" + id });
   });
 });

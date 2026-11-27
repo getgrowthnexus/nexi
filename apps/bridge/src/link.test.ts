@@ -45,4 +45,15 @@ describe("link", () => {
       { type: "hello", token: "tok" },
     ]);
   });
+
+  it("I3: when the VPS goes silent (no pings), the link drops the dead connection and reconnects", async () => {
+    wss = new WebSocketServer({ port: 0 });
+    const port = (wss.address() as { port: number }).port;
+    let hellos = 0;
+    wss.on("connection", (ws) => ws.on("message", () => hellos++)); // never pings
+    link = createLink({ url: `ws://127.0.0.1:${port}`, token: "tok", onMessage: async () => {}, delay: () => 20, idleTimeoutMs: 150 });
+    link.start();
+    await new Promise((r) => setTimeout(r, 700));
+    expect(hellos).toBeGreaterThanOrEqual(2);
+  });
 });
