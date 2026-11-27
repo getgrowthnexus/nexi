@@ -1,0 +1,92 @@
+# Production stack for the Hostinger VPS. Start with:
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# See docs/runbook.md.
+
+name: nexi
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://nexi:${POSTGRES_PASSWORD}@postgres:5432/nexi
+  NEXI_ENCRYPTION_KEY: ${NEXI_ENCRYPTION_KEY}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nexi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: nexi
+      # UTF-8 so Urdu text can be stored.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexi -d nexi"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No ports: only the other services can reach the database.
+
+  migrate:
+    build: { context: ., target: migrate }
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    build: { context: ., target: web }
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: https://${NEXI_DOMAIN}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      VOICE_CACHE_DIR: /data/voice-cache
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+    volumes:
+      - voice-cache:/data/voice-cache
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  orchestrator:
+    build: { context: ., target: orchestrator }
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      NEXI_BRIDGE_TOKEN: ${NEXI_BRIDGE_TOKEN}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:owner@example.com}
+    volumes:
+      # Claude sign-ins for the two accounts live here (owner signs in once; see runbook).
+      - claude:/data/claude
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      NEXI_DOMAIN: ${NEXI_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web, orchestrator]
+
+volumes:
+  pgdata:
+  claude:
+  voice-cache:
+  caddy-data:
+  caddy-config:

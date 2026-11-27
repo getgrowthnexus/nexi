@@ -1,0 +1,22 @@
+# HTTPS for the dashboard (certificate from Let's Encrypt, renewed automatically).
+{$NEXI_DOMAIN} {
+	encode zstd gzip
+
+	# The PC bridge connects here over a secure WebSocket.
+	handle /bridge* {
+		reverse_proxy orchestrator:4000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		-Server
+	}
+}

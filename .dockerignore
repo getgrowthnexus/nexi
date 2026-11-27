@@ -1,0 +1,17 @@
+# Never send secrets, local data or build output into the image.
+**/node_modules
+**/.next
+**/.next-e2e
+**/.turbo
+**/dist
+**/.env
+**/.env.*
+!.env.example
+!.env.production.example
+.git
+.superpowers
+pgdata
+pgdata-dev
+**/test-results
+**/playwright-report
+apps/bridge/bridge.log
