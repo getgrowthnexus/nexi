@@ -2,6 +2,7 @@ import "server-only";
 import { getDb, settings } from "@nexi/db";
 import { TEAM, type AgentId } from "@nexi/shared";
 import { inArray } from "drizzle-orm";
+import { putSetting } from "../home-data";
 import { DEFAULT_MONTHLY_CAP, releaseChars, reserveChars, voiceUsage } from "./budget";
 import { audioCacheKey, readCached, writeCached } from "./cache";
 import { listVoices, synthesize, VOICE_MODELS, type Voice } from "./elevenlabs";
@@ -51,6 +52,9 @@ export async function speak(agent: AgentId, text: string): Promise<{ audio: Arra
   const prefs = await voicePrefs();
   const voiceId = resolveVoiceId(agent, prefs, await femaleVoices(key));
   if (!voiceId) throw new NoVoicesError();
+  // Pin an automatic pick on first use: otherwise adding a voice to the account reorders the list
+  // and agents silently swap voices.
+  if (!prefs.agentVoices[agent]) await putSetting("agentVoices", { ...prefs.agentVoices, [agent]: voiceId });
   const modelId = VOICE_MODELS[prefs.quality];
   const cacheKey = audioCacheKey([modelId, voiceId, "ur", text]);
   const hit = await readCached(cacheKey);

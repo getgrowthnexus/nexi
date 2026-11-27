@@ -134,3 +134,11 @@ test("the morning meeting plays each agent in turn and shows the transcript", as
   await expect(dialog).toHaveCount(0);
   await expect(page.getByLabel("Message to Nexi")).toBeFocused();
 });
+
+test("an automatically chosen voice is saved, so adding voices later never changes who sounds like whom", async ({ page }) => {
+  await page.request.post("/api/voice/speak", { data: { agent: "guide", text: `Betsy bol rahi hai ${Date.now()}` }, headers });
+  const db = sql();
+  const [row] = await db`select value from settings where key = 'agentVoices'`;
+  await db.end();
+  expect(row?.value).toMatchObject({ guide: expect.any(String) });
+});
