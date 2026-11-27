@@ -16,7 +16,10 @@ if (-not (Test-Path $tsx)) {
 }
 
 $cmd = "`"$tsx`" `"$entry`" >> `"$log`" 2>&1"
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c $cmd" -WorkingDirectory $bridgeDir
+# The outer quotes matter: cmd /c strips the first and last quote of its command line, which would
+# otherwise break the quoted tsx path (the task then exits with 0x1 and writes no log).
+# conhost --headless: no console window (closing one would stop the bridge).
+$action = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless cmd.exe /c `"$cmd`"" -WorkingDirectory $bridgeDir
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $settings = New-ScheduledTaskSettingsSet `
   -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
