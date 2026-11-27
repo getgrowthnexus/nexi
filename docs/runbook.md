@@ -20,9 +20,10 @@ The code lives in the private repo `getgrowthnexus/nexi`. The VPS needs read acc
 ```bash
 ssh-keygen -t ed25519 -N "" -f ~/.ssh/nexi_deploy -C "nexi-vps"
 cat ~/.ssh/nexi_deploy.pub   # paste into GitHub: repo Settings > Deploy keys > Add (leave "write" off)
-echo -e "Host github.com\n  IdentityFile ~/.ssh/nexi_deploy" >> ~/.ssh/config
-git clone git@github.com:getgrowthnexus/nexi.git /opt/nexi && cd /opt/nexi
+printf 'Host github-nexi\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/nexi_deploy\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+git clone git@github-nexi:getgrowthnexus/nexi.git /opt/nexi && cd /opt/nexi
 ```
+The `github-nexi` name keeps this key for Nexi only, so other repos on the VPS keep their own GitHub access. (Done on the owner's VPS 2026-11-28: key "nexi-vps (read-only)".)
 Updates later: see "Update to a new version" under Everyday operations.
 Or copy it from the PC (**PC**, PowerShell, from the Nexi folder): `scp -r . root@YOUR_VPS_IP:/opt/nexi` (skip `node_modules` folders).
 

@@ -6,3 +6,5 @@ allowBuilds:
   unrs-resolver: true
   esbuild: true
   "@embedded-postgres/windows-x64": true
+  # Local dev database only; not needed in the Docker images.
+  "@embedded-postgres/linux-x64": false
