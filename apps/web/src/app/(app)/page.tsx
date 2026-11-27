@@ -11,6 +11,7 @@ import { homeStats, OWNER_TZ } from "@/lib/crm-data";
 import { chatAfter, latestBrief, liveStatus } from "@/lib/home-data";
 import { pendingApprovals } from "@/lib/queries";
 import { getSession } from "@/lib/session";
+import { voicePrefs } from "@/lib/voice/service";
 
 function ownerHour(now: Date) {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: OWNER_TZ, hour: "2-digit", hourCycle: "h23" }).format(now));
@@ -27,13 +28,14 @@ function greeting(now: Date) {
 export default async function Home() {
   await connection(); // the greeting and numbers depend on the time of the request
   const now = new Date();
-  const [session, pending, brief, status, chat, stats] = await Promise.all([
+  const [session, pending, brief, status, chat, stats, voice] = await Promise.all([
     getSession(),
     pendingApprovals(),
     latestBrief(),
     liveStatus(),
     chatAfter(0, 200),
     homeStats(now),
+    voicePrefs(),
   ]);
   const firstName = session?.user.name.split(" ")[0] ?? "";
 
@@ -100,7 +102,7 @@ export default async function Home() {
           </header>
         </Scene>
       </div>
-      <HomeLive brief={brief ?? null} chat={chat.slice(-50)} status={status} approvals={approvals} stats={statsPanel} />
+      <HomeLive brief={brief ?? null} chat={chat.slice(-50)} status={status} approvals={approvals} stats={statsPanel} autoRead={voice.autoRead} />
     </main>
   );
 }

@@ -5,6 +5,8 @@ import { TEAM, type AgentId } from "@nexi/shared";
 import type { Brief, ChatLine, LiveStatus } from "@/lib/home-data";
 import { AgentAvatar } from "./agent-avatar";
 import { SectionTitle } from "./brand";
+import { SpeakButton } from "./speak-button";
+import { speakLine } from "@/lib/audio-player";
 
 const TZ = "Asia/Karachi";
 const fmt = (iso: string) =>
@@ -73,7 +75,14 @@ function TeamStrip({ status }: { status: LiveStatus }) {
   );
 }
 
-export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status: LiveStatus; approvals: React.ReactNode; stats: React.ReactNode }) {
+export function HomeLive(props: {
+  brief: Brief | null;
+  chat: ChatLine[];
+  status: LiveStatus;
+  approvals: React.ReactNode;
+  stats: React.ReactNode;
+  autoRead?: boolean;
+}) {
   const [brief, setBrief] = useState(props.brief);
   const [chat, setChat] = useState(props.chat);
   const [status, setStatus] = useState(props.status);
@@ -94,6 +103,10 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
     const es = new EventSource(`/api/events?after=${lastId.current}&briefAt=${encodeURIComponent(props.brief?.createdAt ?? "")}`);
     es.addEventListener("chat", (e) => {
       const lines = JSON.parse((e as MessageEvent).data) as ChatLine[];
+      if (props.autoRead) {
+        const fresh = lines.filter((l) => l.role === "manager" && l.id > firstId.current).at(-1);
+        if (fresh) void speakLine(`chat-${fresh.id}`, "manager", fresh.body).catch(() => {});
+      }
       setChat((prev) => {
         const seen = new Set(prev.map((l) => l.id));
         const merged = [...prev, ...lines.filter((l) => !seen.has(l.id))];
@@ -104,7 +117,7 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
     es.addEventListener("status", (e) => setStatus(JSON.parse((e as MessageEvent).data) as LiveStatus));
     es.addEventListener("brief", (e) => setBrief(JSON.parse((e as MessageEvent).data) as Brief));
     return () => es.close();
-  }, [props.brief?.createdAt]);
+  }, [props.brief?.createdAt, props.autoRead]);
 
   useEffect(() => {
     listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
@@ -175,6 +188,7 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
                   <li key={l.id} className={`flex max-w-[88%] items-end gap-2 ${l.id > firstId.current ? "nexi-pop" : ""}`}>
                     <AgentAvatar id="manager" size={26} />
                     <span className="whitespace-pre-wrap rounded-lg rounded-bl-sm bg-sand px-4 py-2 text-[14px] leading-6">{l.body}</span>
+                    <SpeakButton id={`chat-${l.id}`} agent="manager" text={l.body} compact ariaLabel="Listen to Nexi's reply" />
                   </li>
                 ),
               )}
@@ -225,7 +239,8 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
               <div className="rounded-band border border-line bg-paper p-4 shadow-soft">
                 <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-soft">
                   <AgentAvatar id="manager" size={22} />
-                  Updated {fmt(brief.createdAt)}
+                  <span className="flex-1">Updated {fmt(brief.createdAt)}</span>
+                  <SpeakButton id={`brief-${brief.createdAt}`} agent="manager" text={brief.text} ariaLabel="Listen to the brief" />
                 </div>
                 <p data-testid="brief-text" className="whitespace-pre-wrap text-[14px] leading-6">
                   {brief.text}

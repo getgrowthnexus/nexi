@@ -47,3 +47,25 @@ test("voice API refuses requests without a session", async ({ request }) => {
   const res = await request.post("/api/voice/speak", { data: { agent: "manager", text: "hi" }, headers });
   expect(res.status()).toBe(401);
 });
+
+test("Listen on the brief asks for Nexi's voice", async ({ page }) => {
+  const db = sql();
+  const brief = { text: "Aaj 2 approvals baqi hain.", createdAt: new Date().toISOString(), since: new Date(0).toISOString(), pending: 2 };
+  await db`insert into settings (key, value) values ('latestBrief', ${db.json(brief)})`;
+  await db.end();
+  await page.goto("/");
+  const req = page.waitForRequest((r) => r.url().endsWith("/api/voice/speak") && r.method() === "POST");
+  await page.getByRole("button", { name: "Listen to the brief" }).click();
+  expect((await req).postDataJSON()).toMatchObject({ agent: "manager", text: "Aaj 2 approvals baqi hain." });
+});
+
+test("each Nexi chat reply has its own listen button", async ({ page }) => {
+  const db = sql();
+  await db`insert into chat_messages (role, body, answered_at) values ('owner', 'kya haal hai?', now())`;
+  await db`insert into chat_messages (role, body) values ('manager', 'Bilkul theek, boss.')`;
+  await db.end();
+  await page.goto("/");
+  const req = page.waitForRequest((r) => r.url().endsWith("/api/voice/speak"));
+  await page.getByRole("button", { name: "Listen to Nexi's reply" }).click();
+  expect((await req).postDataJSON()).toMatchObject({ agent: "manager", text: "Bilkul theek, boss." });
+});
