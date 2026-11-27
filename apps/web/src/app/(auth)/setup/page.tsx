@@ -18,34 +18,43 @@ export default function SetupPage() {
   if (isPending) return <p className="text-sm opacity-70">Loading…</p>;
   const current: Step = step ?? (session ? "enable" : "account");
 
-  async function createAccount(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setBusy(true);
-    setError(null);
-    const res = await authClient.signUp.email({
-      name: String(f.get("name")),
-      email: String(f.get("email")),
-      password: String(f.get("password")),
-    });
-    setBusy(false);
-    if (res.error) return setError(res.error.message ?? "Sign-up failed");
-    setStep("enable");
-  }
-
-  async function enable2fa(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const password = String(new FormData(e.currentTarget).get("password"));
-    setBusy(true);
-    setError(null);
+  /** Starts TOTP setup. Returns false (and shows the error) when the password is not accepted. */
+  async function startTotp(password: string): Promise<boolean> {
     const res = await authClient.twoFactor.enable({ password });
-    setBusy(false);
-    if (res.error || !res.data || res.data.method !== "totp")
-      return setError(res.error?.message ?? "Could not enable 2FA");
+    if (res.error || !res.data || res.data.method !== "totp") {
+      setError(res.error?.message === "Invalid password" ? "That password is not correct." : (res.error?.message ?? "Could not turn on 2FA."));
+      return false;
+    }
     setQr(await QRCode.toDataURL(res.data.totpURI));
     setSecret(new URL(res.data.totpURI).searchParams.get("secret"));
     setBackupCodes(res.data.backupCodes);
     setStep("verify");
+    return true;
+  }
+
+  async function createAccount(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const password = String(f.get("password"));
+    if (password !== String(f.get("confirm"))) return setError("Passwords do not match.");
+    setBusy(true);
+    setError(null);
+    const res = await authClient.signUp.email({ name: String(f.get("name")), email: String(f.get("email")), password });
+    if (res.error) {
+      setBusy(false);
+      return setError(res.error.message ?? "Sign-up failed");
+    }
+    // Use the password just typed: no second prompt, so no chance to mistype it.
+    if (!(await startTotp(password))) setStep("enable");
+    setBusy(false);
+  }
+
+  async function enable2fa(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    await startTotp(String(new FormData(e.currentTarget).get("password")));
+    setBusy(false);
   }
 
   async function verify(e: React.FormEvent<HTMLFormElement>) {
@@ -73,6 +82,7 @@ export default function SetupPage() {
           autoComplete="new-password"
           required
         />
+        <Field label="Confirm password" name="confirm" type="password" minLength={12} autoComplete="new-password" required />
         <ErrorText>{error}</ErrorText>
         <SubmitButton busy={busy}>Create account</SubmitButton>
       </form>
@@ -82,7 +92,7 @@ export default function SetupPage() {
     return (
       <form onSubmit={enable2fa} className="space-y-4">
         <h1 className="text-xl font-semibold">Turn on two-factor login</h1>
-        <p className="text-sm opacity-70">2FA is required. Confirm your password to continue.</p>
+        <p className="text-sm opacity-70">2FA is required. Enter the password you chose when creating this account.</p>
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
         <ErrorText>{error}</ErrorText>
         <SubmitButton busy={busy}>Continue</SubmitButton>
