@@ -41,6 +41,8 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-27: Policy checked (code.claude.com legal-and-compliance). Personal single-user use of the **unmodified** Claude Code binary with own subscription is allowed. Never modify the binary, never collect/store/proxy Claude.ai credentials, sign-in only via Anthropic's own flow. If Nexi becomes a product: customers bring their own API keys, and no "Claude"/"Anthropic" in the product name.
 - 2026-11-27: Draft architecture in `docs/design-spec.md` (pnpm/Turborepo monorepo: web + orchestrator + bridge; Postgres + pg-boss; Better Auth 2FA; Docker Compose + Caddy on VPS; PC bridge dials out to VPS over WebSocket).
 - Open question: the WhatsApp connector runs on the PC, so WhatsApp may stop during power cuts.
+- 2026-11-27: Owner mentioned their client portal getgrowthnexus.com (clients, orders, invoices) as a possible integration, then set it aside. Not in Phase 1; revisit only if the owner brings it up.
+- 2026-11-27: WhatsApp MCP lives at `C:\Users\infog\whatsapp-mcp` (stdio, started by Claude Desktop). Nexi bridge sends via draft_reply + approve_draft; auto-send needs `approvals.allowFromClaude: true` in that project's config.json. Bridge never calls mark_as_read.
 - Open risk: Pro plan limits are tight for 9 agents.
 
 ## Current status
