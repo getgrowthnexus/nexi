@@ -32,7 +32,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - UI motion (globals.css): one page entrance via app/(app)/template.tsx, .nexi-lift on clickable cards, .nexi-pop for new items, .nexi-skeleton shimmer, all off under prefers-reduced-motion. Custom <Select> (components/select.tsx) instead of native selects; themed scrollbars.
 - Home page stays `instant = false` (blocking): with a streamed loading state, router.refresh() after an approval did not update the list. Other pages stream their loading.tsx skeletons.
 - SECURITY RULE: every page under app/(app) must call `await requireOwner()` before loading data. Layout checks are not enough (Next renders page and layout in parallel; a pre-2FA session received Home data before this fix).
-- Voices: ElevenLabs via server route /api/voice/speak (key only in env ELEVENLABS_API_KEY). Models eleven_v4_turbo (default) / eleven_v4 (premium), language "ur". Monthly character cap (default 50,000) checked before every call; audio cached in the OS temp dir (VOICE_CACHE_DIR on the VPS). Morning meeting script is generated with each brief (settings.latestMeeting).
+- Voices: ElevenLabs via server route /api/voice/speak (key only in env ELEVENLABS_API_KEY). Models eleven_v4_turbo (default) / eleven_v4 (premium), language "ur". Monthly character cap (default 7,000, owner's choice) checked before every call; audio cached in the OS temp dir (VOICE_CACHE_DIR on the VPS). Morning meeting script is generated with each brief (settings.latestMeeting).
 - Web app never talks to pg-boss: it writes rows (approvals, chat messages, requests) and the orchestrator polls them.
 - Dashboard UI language: English. Dark/light theme toggle.
 - All code, comments, docs and commits in English.
@@ -42,7 +42,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-27: Design follows the Growth Nexus agency site: cream #FAF9E4, paper #FFFDF8, blush #F8E6DE, line #E0CAB5, ink #33241F, rust #BA4C33 (deep #8E3E2C); Manrope; radii 4/8/12/18; arch "n" mark. Dark mode = roasted coffee (#1E1512). Tokens in apps/web/src/app/globals.css. App shell: sidebar (desktop) + bottom tab bar (mobile), lucide icons.
 - 2026-11-27: Agents are female personas (roster in packages/shared/src/agents.ts): Nexi (team lead, the only one the owner talks to), Zen (client chats), Dona (client replies, written in the OWNER's voice), Betsy (explainer), Alice (coding, phase 2); Iqra/Mahi/Laila/Noor are placeholders for later phases. Nexi/Betsy use feminine Roman Urdu grammar.
 - 2026-11-27: Nexi's persona: charming secretary, sweet on the boss, lightly flirty with playful double meanings, never explicit; drops it for bad news/urgent work; owner-only, never in client messages. Settings has a tone switch (playful default / professional), passed to her as a "Tone:" line.
-- 2026-11-27: E2E uses its own database nexi_e2e; dev data lives in the default postgres DB on 5433.
+- 2026-11-27: E2E uses its own database nexi_e2e; dev data lives in the UTF-8 database `nexi` on 5433.
 - 2026-11-27: Voices via ElevenLabs (owner's key in apps/web/.env.local). Owner's ElevenLabs plan is pay-as-you-go, 10,000 chars/month; Nexi's monthly cap set to 7,000 (owner's choice). Roman Urdu is spoken as written (owner listened: preferred it over Urdu script). Voices (owner, 2026-11-27): Nexi = "2_eve_american_deep", Dona = "Nexi (Keshavi)", Zen = "3_imogen_british_warm", Betsy = "1_katie_american" (pinned in settings.agentVoices). Automatic picks are pinned on first use so adding account voices never swaps them.
 - 2026-11-27: Requirements gathered (36 questions). Summary:
   - Agents: Manager (only agent the owner chats with; hands out work and writes the brief), WhatsApp/Client, Reply Writer, Coding, YouTube, PC/Desktop, Guide/Explainer (explains things to the owner in simple words), Doer (does the work), Tester (checks finished work).
@@ -65,16 +65,17 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Open risk: Pro plan limits are tight for 9 agents.
 
 ## Current status
-Phase 1 complete and reviewed on branch `phase-1-mvp`: 13/13 plan tasks + voices; independent final review (Opus) found 2 Critical + 12 Important issues, all fixed with tests. 152 unit + 32 E2E tests green (E2E on a production build). Decisions and deferred minors: docs/phase-1-decisions.md. Not deployed yet: no GitHub repo, VPS not set up, Docker images not built locally.
+Phase 1 complete, reviewed and merged into `main` (2026-11-27): 13/13 plan tasks + voices; independent final review (Opus) found 2 Critical + 12 Important issues, all fixed with tests. 152 unit + 32 E2E tests green (E2E on a production build). Decisions and deferred minors: docs/phase-1-decisions.md. Not deployed yet: no GitHub repo, VPS not set up, Docker images not built locally.
 
 ## Next steps
-1. Owner names the GitHub account; create the private repo and push `main` + `phase-1-mvp`.
+1. Owner names the GitHub account; create the private repo and push `main`.
 2. Owner deploys with docs/runbook.md (DNS, Docker, secrets incl. NEXI_SETUP_TOKEN, /setup right after start, Claude /login x2, PC bridge, allowFromClaude in whatsapp-mcp).
 3. On the VPS, check the review's "declined to judge" items (SSE through Caddy encode, bridge auto-restart).
 4. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
 5. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-27: Merged phase-1-mvp into main (fast-forward), 152 unit tests green on main, branch deleted.
 - 2026-11-27: Final review (2 Critical, 12 Important) all fixed with tests: agent errors never sent, resumable pipeline, failed-approval retry, send dedup keys, heartbeats, setup code, brief throttle, chat claims, audio overlap.
 - 2026-11-27: Task 12 (web push + WhatsApp alerts, installable app) and Task 13 (Docker, compose, Caddy, runbook) done; final review started.
 - 2026-11-27: Real ElevenLabs check: key works, Keshavi added as Nexi's voice, cap 7,000, Roman Urdu speech.
