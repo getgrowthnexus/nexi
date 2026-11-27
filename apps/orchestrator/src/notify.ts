@@ -1,7 +1,7 @@
 import { pushSubscriptions, settings, type Db } from "@nexi/db";
 import type { BridgeRequest, BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
-import webpush from "web-push";
+import * as webpush from "web-push";
 
 export type NotifyEvent = { title: string; body: string; url: string; urgent?: boolean };
 export type PushTarget = { endpoint: string; keys: { p256dh: string; auth: string } };
