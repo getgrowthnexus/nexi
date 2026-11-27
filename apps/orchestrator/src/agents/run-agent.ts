@@ -61,6 +61,7 @@ export async function runAgent<T = undefined>(
 
   let limitHit = false;
   let resetAt: Date | undefined;
+  let assistantError: string | undefined;
   try {
     const stream = run({
       prompt: opts.input,
@@ -89,10 +90,16 @@ export async function runAgent<T = undefined>(
         throw new Error(
           `Claude account "${opts.account}" is not logged in (${String(msg.error)}). Run \`claude\` with CLAUDE_CONFIG_DIR=${claudeConfigDir(opts.account)} and sign in.`,
         );
+      } else if (msg.type === "assistant" && msg.error) {
+        // Any other API error (overloaded, server_error, billing…): its text must never become a reply.
+        assistantError = String(msg.error);
       } else if (msg.type === "result") {
         if (limitHit) break;
-        if (msg.subtype !== "success") throw new Error(`Agent ${opts.agent} failed: ${String(msg.subtype)}`);
+        if (msg.subtype !== "success" || msg.is_error === true || assistantError) {
+          throw new Error(`Agent ${opts.agent} failed: ${assistantError ?? String(msg.subtype)}${msg.is_error ? " (API error)" : ""}`);
+        }
         const text = String(msg.result ?? "");
+        if (!opts.outputSchema && !text.trim()) throw new Error(`Agent ${opts.agent} returned an empty reply`);
         if (!opts.outputSchema) {
           await finish("ok", text);
           return { text };

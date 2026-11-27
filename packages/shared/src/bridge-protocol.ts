@@ -25,11 +25,18 @@ export const BridgeToVps = z.discriminatedUnion("type", [
 export type BridgeToVps = z.infer<typeof BridgeToVps>;
 
 export const VpsToBridge = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("wa.send"), requestId: z.string().min(1), chatId: z.string().min(1), text: z.string().min(1) }),
+  z.object({
+    type: z.literal("wa.send"),
+    requestId: z.string().min(1),
+    chatId: z.string().min(1),
+    text: z.string().min(1),
+    /** Same key = same message: the bridge sends it once and repeats the first result after that. */
+    key: z.string().min(1).max(200).optional(),
+  }),
   z.object({ type: z.literal("ping") }),
 ]);
 export type VpsToBridge = z.infer<typeof VpsToBridge>;
 
 /** A VPS→bridge request before the server assigns its requestId. */
-export type BridgeRequest = { type: "wa.send"; chatId: string; text: string };
+export type BridgeRequest = { type: "wa.send"; chatId: string; text: string; key?: string };
 export type BridgeResult = { ok: boolean; data?: unknown; error?: string };

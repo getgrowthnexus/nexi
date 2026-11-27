@@ -1,4 +1,4 @@
-import { integer, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { integer, jsonb, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 import { clients } from "./crm";
 
 export const messageDirection = pgEnum("message_direction", ["in", "out"]);
@@ -11,4 +11,9 @@ export const messages = pgTable("messages", {
   body: text("body").notNull(),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
   handledAt: timestamp("handled_at", { withTimezone: true }),
+  /** Work saved between retries so a retry never re-runs agents or re-creates tasks. */
+  analysis: jsonb("analysis").$type<Record<string, unknown>>(),
+  draft: text("draft"),
+  taskId: integer("task_id"),
+  attempts: integer("attempts").notNull().default(0),
 });

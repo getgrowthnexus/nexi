@@ -88,6 +88,34 @@ describe("runAgent", () => {
     expect((await db.select().from(agentRuns))[0]!.status).toBe("error");
   });
 
+  it("an API error dressed as a success result throws instead of becoming a reply", async () => {
+    const msgs = [{ type: "result", subtype: "success", is_error: true, result: "API Error: 529 overloaded_error" }];
+    const db = await createTestDb();
+    await expect(
+      runAgent({ agent: "reply-writer", account: "general", input: "x" }, { db, query: fakeQuery(msgs) }),
+    ).rejects.toThrow(/529|failed/i);
+    expect((await db.select().from(agentRuns))[0]!.status).toBe("error");
+  });
+
+  it.each(["overloaded", "server_error", "billing_error", "unknown", "max_output_tokens", "invalid_request"])(
+    "an assistant %s error throws even if a success result follows",
+    async (error) => {
+      const msgs = [
+        { type: "assistant", error, message: { content: [{ type: "text", text: "API Error" }] } },
+        success("API Error: something went wrong"),
+      ];
+      await expect(
+        runAgent({ agent: "reply-writer", account: "general", input: "x" }, { db: await createTestDb(), query: fakeQuery(msgs) }),
+      ).rejects.toThrow();
+    },
+  );
+
+  it("an empty text reply throws", async () => {
+    await expect(
+      runAgent({ agent: "reply-writer", account: "general", input: "x" }, { db: await createTestDb(), query: fakeQuery([success("   ")]) }),
+    ).rejects.toThrow(/empty/i);
+  });
+
   it("writes an agentRuns row with start and end, and one auditLog row", async () => {
     const db = await createTestDb();
     await runAgent({ agent: "manager", account: "general", input: "brief" }, { db, query: fakeQuery([success("done")]) });

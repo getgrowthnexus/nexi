@@ -1,6 +1,6 @@
 import { jsonb, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
-export const approvalStatus = pgEnum("approval_status", ["pending", "approved", "rejected", "executed"]);
+export const approvalStatus = pgEnum("approval_status", ["pending", "approved", "rejected", "executed", "failed"]);
 
 export const approvals = pgTable("approvals", {
   id: serial("id").primaryKey(),
@@ -11,5 +11,7 @@ export const approvals = pgTable("approvals", {
   status: approvalStatus("status").notNull().default("pending"),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   executedAt: timestamp("executed_at", { withTimezone: true }),
+  /** Why the last attempt failed (status "failed"); the owner can retry from Home. */
+  lastError: text("last_error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
