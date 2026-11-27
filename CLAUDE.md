@@ -20,6 +20,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - `docs/superpowers/plans/2026-11-27-phase-1-mvp.md` — Phase 1 implementation plan (13 tasks)
 - `docs/superpowers/plans/2026-11-27-voices.md` — voices plan (ElevenLabs)
 - `docs/runbook.md` — VPS deploy and operations guide
+- `docs/phase-1-decisions.md` — every build decision, review fixes, deferred minor issues
 - `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`, `.env.production.example` — production deploy
 
 ## Conventions
@@ -64,15 +65,17 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Open risk: Pro plan limits are tight for 9 agents.
 
 ## Current status
-Phase 1 complete on branch `phase-1-mvp` (13/13 plan tasks + voices plan V1-V5). Final whole-branch review in progress. 105+ unit tests, E2E on a production build. Not yet deployed: no GitHub repo yet, VPS not set up. Docker images not built locally (no Docker on the PC); verified compose parses and web builds without secrets.
+Phase 1 complete and reviewed on branch `phase-1-mvp`: 13/13 plan tasks + voices; independent final review (Opus) found 2 Critical + 12 Important issues, all fixed with tests. 152 unit + 32 E2E tests green (E2E on a production build). Decisions and deferred minors: docs/phase-1-decisions.md. Not deployed yet: no GitHub repo, VPS not set up, Docker images not built locally.
 
 ## Next steps
-1. Act on the final review (fix Critical/Important, list minors).
-2. Create the private GitHub repo (owner to name the account) and push.
-3. Owner follows docs/runbook.md on the Hostinger VPS (DNS, Docker, secrets, Claude /login for both accounts, PC bridge).
-4. Phase 2: coding agent (Alice), multi-GitHub, Tester (Iqra), deploys.
+1. Owner names the GitHub account; create the private repo and push `main` + `phase-1-mvp`.
+2. Owner deploys with docs/runbook.md (DNS, Docker, secrets incl. NEXI_SETUP_TOKEN, /setup right after start, Claude /login x2, PC bridge, allowFromClaude in whatsapp-mcp).
+3. On the VPS, check the review's "declined to judge" items (SSE through Caddy encode, bridge auto-restart).
+4. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
+5. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-27: Final review (2 Critical, 12 Important) all fixed with tests: agent errors never sent, resumable pipeline, failed-approval retry, send dedup keys, heartbeats, setup code, brief throttle, chat claims, audio overlap.
 - 2026-11-27: Task 12 (web push + WhatsApp alerts, installable app) and Task 13 (Docker, compose, Caddy, runbook) done; final review started.
 - 2026-11-27: Real ElevenLabs check: key works, Keshavi added as Nexi's voice, cap 7,000, Roman Urdu speech.
 - 2026-11-27: ElevenLabs voices (per-agent voices, listen buttons, morning meeting, cap + cache), fixed pre-2FA data leak (requireOwner on every page), E2E on production build, local DB moved to UTF-8.
