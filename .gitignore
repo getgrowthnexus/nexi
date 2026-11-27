@@ -19,3 +19,4 @@ pgdata-dev/
 pgdata/
 .env.production
 apps/bridge/sent-keys.json
+!.env.production.example

@@ -11,6 +11,7 @@ const PORT = 3100;
 const vapid = createECDH("prime256v1");
 vapid.generateKeys();
 export const E2E_VOICE_CACHE = join(tmpdir(), "nexi-voice-cache-e2e");
+export const E2E_SETUP_TOKEN = "e2e-setup-code-1234";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -40,6 +41,7 @@ export default defineConfig({
       ELEVENLABS_BASE_URL: "http://127.0.0.1:3199",
       ELEVENLABS_API_KEY: "test-elevenlabs-key",
       VOICE_CACHE_DIR: E2E_VOICE_CACHE,
+      NEXI_SETUP_TOKEN: E2E_SETUP_TOKEN,
       VAPID_PUBLIC_KEY: vapid.getPublicKey().toString("base64url"),
       VAPID_PRIVATE_KEY: vapid.getPrivateKey().toString("base64url"),
     },

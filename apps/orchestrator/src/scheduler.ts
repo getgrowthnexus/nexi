@@ -41,14 +41,14 @@ export function createScheduler(deps: Deps) {
       await queue.enqueue("manager_chat", { chatId: id }, { singletonKey: `chat:${id}` });
     }
 
-    const req = await getSetting<{ since: string; requestedAt: string }>(db, "briefRequest");
-    if (req) await queue.enqueue("brief", { since: req.since }, { singletonKey: `brief:${req.requestedAt}` });
+    const req = await getSetting<{ since: string; requestedAt: string; source?: string }>(db, "briefRequest");
+    if (req) await queue.enqueue("brief", { since: req.since, source: req.source ?? "visit" }, { singletonKey: `brief:${req.requestedAt}` });
 
     const t = now();
     const local = localParts(t, await deps.tz());
     if (local.hour >= DAILY_BRIEF_HOUR && (await getSetting<string>(db, "lastDailyBrief")) !== local.date) {
       const since = new Date(t.getTime() - DAY_MS).toISOString();
-      await queue.enqueue("brief", { since }, { singletonKey: `daily-brief:${local.date}` });
+      await queue.enqueue("brief", { since, source: "daily" }, { singletonKey: `daily-brief:${local.date}` });
       await setSetting(db, "lastDailyBrief", local.date);
     }
 

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
+import { Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
 
 export type ApprovalView = {
   id: number;
@@ -10,6 +10,8 @@ export type ApprovalView = {
   reason: string;
   preview: string;
   createdAt: string;
+  status?: "pending" | "failed";
+  lastError?: string | null;
 };
 
 const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string }> = {
@@ -24,13 +26,14 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(approval.preview);
-  const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
-  const [leaving, setLeaving] = useState<"approve" | "reject" | null>(null);
+  const [busy, setBusy] = useState<"approve" | "reject" | "retry" | null>(null);
+  const [leaving, setLeaving] = useState<"approve" | "reject" | "retry" | null>(null);
+  const failed = approval.status === "failed";
   const [error, setError] = useState<string | null>(null);
   const kind = KIND[approval.kind] ?? { label: approval.kind, icon: FileText };
   const Icon = kind.icon;
 
-  async function decide(decision: "approve" | "reject") {
+  async function decide(decision: "approve" | "reject" | "retry") {
     setBusy(decision);
     setError(null);
     const res = await fetch(`/api/approvals/${approval.id}`, {
@@ -66,6 +69,16 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
         </span>
       </header>
 
+      {failed && (
+        <p className="mt-4 flex items-start gap-2 rounded-md border border-rust-tint bg-paper px-3 py-2 text-[13px] text-rust-deep">
+          <CircleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            <span className="font-bold">Not sent. </span>
+            {approval.lastError ?? "The last attempt failed."}
+          </span>
+        </p>
+      )}
+
       <div className="mt-4">
         {kind.draftBy && !editing && <p className="mb-2 text-[12px] font-semibold text-ink-soft">{kind.draftBy}</p>}
         {editing ? (
@@ -88,6 +101,18 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
+        {failed ? (
+          <button
+            type="button"
+            disabled={busy !== null || leaving !== null}
+            onClick={() => decide("retry")}
+            className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
+          >
+            {busy === "retry" ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <RotateCcw size={16} aria-hidden="true" />}
+            Retry
+          </button>
+        ) : (
+        <>
         <button
           type="button"
           disabled={busy !== null || leaving !== null}
@@ -115,6 +140,8 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           {busy === "reject" ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <X size={15} aria-hidden="true" />}
           Reject
         </button>
+        </>
+        )}
         <time className="ml-auto text-[12px] text-ink-soft" dateTime={approval.createdAt}>
           {new Date(approval.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
         </time>

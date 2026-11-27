@@ -108,3 +108,33 @@ describe("manager chat", () => {
     expect(rows[0]!.answeredAt).not.toBeNull();
   });
 });
+
+describe("manager chat claims (I11)", () => {
+  it("two jobs running at once answer each owner message only once", async () => {
+    const db = await createTestDb();
+    await db.insert(chatMessages).values([{ role: "owner", body: "pehla sawal" }, { role: "owner", body: "doosra sawal" }]);
+    let calls = 0;
+    const deps = {
+      db,
+      runAgent: (async () => {
+        calls++;
+        await new Promise((r) => setTimeout(r, 20));
+        return { text: `jawab ${calls}` };
+      }) as never,
+    };
+    await Promise.all([answerOwnerMessages(deps, TZ), answerOwnerMessages(deps, TZ)]);
+    expect(calls).toBe(2);
+    const replies = (await db.select().from(chatMessages)).filter((r) => r.role === "manager");
+    expect(replies).toHaveLength(2);
+  });
+
+  it("a failed answer frees the message so it is answered later", async () => {
+    const db = await createTestDb();
+    await db.insert(chatMessages).values({ role: "owner", body: "sawal" });
+    const failing = { db, runAgent: (async () => { throw new Error("Claude busy"); }) as never };
+    await expect(answerOwnerMessages(failing, TZ)).rejects.toThrow("Claude busy");
+    const ok = { db, runAgent: (async () => ({ text: "ab jawab" })) as never };
+    await answerOwnerMessages(ok, TZ);
+    expect((await db.select().from(chatMessages)).filter((r) => r.role === "manager").map((r) => r.body)).toEqual(["ab jawab"]);
+  });
+});

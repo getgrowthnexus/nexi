@@ -51,7 +51,7 @@ describe("scheduler tick", () => {
     await setSetting(db, "briefRequest", { since: "2026-11-26T20:00:00.000Z", requestedAt: "2026-11-27T01:59:00.000Z" });
     await scheduler.tick();
     await scheduler.tick();
-    expect(jobs.filter((j) => j.type === "brief")).toEqual([{ type: "brief", data: { since: "2026-11-26T20:00:00.000Z" } }]);
+    expect(jobs.filter((j) => j.type === "brief")).toEqual([{ type: "brief", data: { since: "2026-11-26T20:00:00.000Z", source: "visit" } }]);
   });
 
   it("does not queue the daily brief before 08:00 owner time", async () => {
@@ -76,5 +76,19 @@ describe("scheduler tick", () => {
     const { db, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z"), online: false });
     await scheduler.tick();
     expect(await getSetting(db, "status")).toEqual({ bridgeOnline: false, at: "2026-11-27T02:00:00.000Z" });
+  });
+});
+
+describe("brief source (I7)", () => {
+  it("passes the request's source to the job so a visit brief does not buzz the phone", async () => {
+    const { db, jobs, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z") });
+    await setSetting(db, "briefRequest", { since: "2026-11-26T20:00:00.000Z", requestedAt: "2026-11-27T01:59:00.000Z", source: "visit" });
+    await scheduler.tick();
+    expect(jobs.find((j) => j.type === "brief")!.data).toEqual({ since: "2026-11-26T20:00:00.000Z", source: "visit" });
+  });
+  it("the daily brief is marked daily", async () => {
+    const { jobs, scheduler } = await setup({ now: at("2026-11-27T03:00:00Z") });
+    await scheduler.tick();
+    expect(jobs.find((j) => j.type === "brief")!.data).toMatchObject({ source: "daily" });
   });
 });

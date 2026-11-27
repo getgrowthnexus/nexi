@@ -28,7 +28,7 @@ cd /opt/nexi
 cp .env.production.example .env.production
 nano .env.production
 ```
-Make random values with `openssl rand -base64 32` (one per secret). For phone alerts, make VAPID keys once with `docker run --rm node:24-slim npx -y web-push generate-vapid-keys`. Keep `.env.production` private; it is never committed.
+Make random values with `openssl rand -hex 32` (one per secret; use hex, because base64 can contain `/`, which breaks the database URL). `NEXI_ENCRYPTION_KEY` is the one exception: use `openssl rand -base64 32`. Choose a `NEXI_SETUP_TOKEN` too (`openssl rand -hex 8`): you type it once on the setup page. For phone alerts, make VAPID keys once with `docker run --rm node:24-slim npx -y web-push generate-vapid-keys`. Keep `.env.production` private; it is never committed.
 
 ## 5. Start Nexi
 ```bash
@@ -45,7 +45,7 @@ docker compose -f docker-compose.prod.yml exec -it -e CLAUDE_CONFIG_DIR=/data/cl
 Type `/login`, open the link it shows on your phone or PC, sign in with your **general** Claude account, paste the code back, then `/exit`. Repeat with `/data/claude/coding` and your **coding** account.
 
 ## 7. Create your owner account
-Open `https://nexi.yourdomain.com/setup`, create the account, scan the QR code with your authenticator app, save the backup codes.
+Do this right after step 5. Open `https://nexi.yourdomain.com/setup`, enter the **Setup code** (your `NEXI_SETUP_TOKEN`), create the account, scan the QR code with your authenticator app, save the backup codes.
 
 ## 8. Connect the PC bridge (**PC**)
 1. In `apps\bridge`, copy `.env.example` to `.env` and fill it:

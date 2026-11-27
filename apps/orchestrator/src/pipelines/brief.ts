@@ -88,6 +88,23 @@ export async function answerOwnerMessages(deps: Deps, tz: string) {
     .where(and(eq(chatMessages.role, "owner"), isNull(chatMessages.answeredAt)))
     .orderBy(asc(chatMessages.createdAt));
   for (const q of waiting) {
+    // Claim the message first, so two jobs running at once never both answer it.
+    const claimed = await db
+      .update(chatMessages)
+      .set({ answeredAt: new Date() })
+      .where(and(eq(chatMessages.id, q.id), isNull(chatMessages.answeredAt)))
+      .returning({ id: chatMessages.id });
+    if (claimed.length === 0) continue;
+    try {
+      await answerOne(q);
+    } catch (err) {
+      // Free it again so a later job can answer it.
+      await db.update(chatMessages).set({ answeredAt: null }).where(eq(chatMessages.id, q.id));
+      throw err;
+    }
+  }
+
+  async function answerOne(q: typeof chatMessages.$inferSelect) {
     const history = (await db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(12)).reverse();
     const context = await buildBriefInput(db, new Date(Date.now() - 24 * 60 * 60 * 1000), tz);
     const input = [

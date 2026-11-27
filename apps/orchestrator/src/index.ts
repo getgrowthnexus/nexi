@@ -53,13 +53,23 @@ async function main() {
       const [a] = await db.select().from(approvals).where(eq(approvals.id, id));
       await notifier.notify({ title: "Approval needed", body: a?.reason ?? "A client reply is waiting for you", url: "/", urgent: true });
     },
+    onGaveUp: async (messageId, error) => {
+      await notifier.notify({ title: "Could not answer a client", body: `Nexi could not reply automatically (${error.slice(0, 120)}). Please answer by hand.`, url: "/clients", urgent: true });
+      void messageId;
+    },
   });
   const bridge = await createBridgeServer({
     token: required("NEXI_BRIDGE_TOKEN"),
     server: http,
     onIncoming: (m) => whatsapp.ingest(m),
   });
-  const executor = createApprovalExecutor({ db, bridge });
+  const executor = createApprovalExecutor({
+    db,
+    bridge,
+    onFailed: async () => {
+      await notifier.notify({ title: "A reply was not sent", body: "An approved message could not be sent. Open Home to see why and retry.", url: "/", urgent: true });
+    },
+  });
 
   queue.registerWorker("client_reply", (job) => whatsapp.handleClientReply(job.data, job.id));
   queue.registerWorker("approval_followup", (job) => executor.execute(Number(job.data.approvalId)));
@@ -68,7 +78,8 @@ async function main() {
     const since = new Date(String(job.data.since));
     const brief = await runBrief({ db, runAgent }, since, await tz());
     const firstLine = brief.text.split("\n").find((l) => l.trim()) ?? "Nexi has an update";
-    await notifier.notify({ title: "Your brief is ready", body: firstLine, url: "/" });
+    // A brief the owner triggered by opening Home is already on screen: no phone alert for it.
+    if (job.data.source !== "visit") await notifier.notify({ title: "Your brief is ready", body: firstLine, url: "/" });
     // The spoken meeting follows the brief; a failure here must not lose the brief.
     await runMeeting({ db, runAgent }, since, await tz()).catch((e) => {
       if (e instanceof UsageLimitError) throw e;

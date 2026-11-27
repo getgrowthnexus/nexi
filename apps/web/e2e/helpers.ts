@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { TOTP } from "otpauth";
 import postgres from "postgres";
-import { E2E_DATABASE_URL } from "../playwright.config";
+import { E2E_DATABASE_URL, E2E_SETUP_TOKEN } from "../playwright.config";
 
 export const owner = { name: "Owner", email: "owner@example.com", password: "correct-horse-battery-1" };
 export const ORIGIN = "http://localhost:3100";
@@ -43,7 +43,7 @@ export async function createOwnerAndLogin(page: Page) {
 
 export async function createOwner(api: APIRequestContext) {
   const headers = { origin: ORIGIN };
-  const up = await api.post("/api/auth/sign-up/email", { data: owner, headers });
+  const up = await api.post("/api/auth/sign-up/email", { data: owner, headers: { ...headers, "x-nexi-setup-token": E2E_SETUP_TOKEN } });
   if (!up.ok()) throw new Error(`sign-up failed: ${up.status()} ${await up.text()}`);
   const en = await api.post("/api/auth/two-factor/enable", { data: { password: owner.password }, headers });
   if (!en.ok()) throw new Error(`2fa enable failed: ${en.status()} ${await en.text()}`);

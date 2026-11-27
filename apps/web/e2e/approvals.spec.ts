@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ORIGIN, resetData, sql } from "./helpers";
+import { ORIGIN, ready, resetData, sql } from "./helpers";
 
 async function seedApproval(): Promise<number> {
   const db = sql();
@@ -43,4 +43,21 @@ test("approval API refuses requests without a session", async ({ playwright }) =
   const anon = await playwright.request.newContext({ baseURL: ORIGIN, storageState: { cookies: [], origins: [] } });
   const res = await anon.post(`/api/approvals/${id}`, { data: { decision: "approve" }, headers: { origin: ORIGIN } });
   expect(res.status()).toBe(401);
+});
+
+test("I1: a failed approval stays on Home with the reason and can be retried", async ({ page }) => {
+  await resetData();
+  const id = await seedApproval();
+  const db = sql();
+  await db`update approvals set status = 'failed', decided_at = now(), last_error = 'WhatsApp send failed: kill switch on' where id = ${id}`;
+  await page.goto("/");
+  await ready(page);
+  const card = page.getByTestId("approval-card");
+  await expect(card).toContainText("Not sent");
+  await expect(card).toContainText("kill switch on");
+  await card.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("Nothing needs your approval right now.")).toBeVisible();
+  const [row] = await db`select status, last_error from approvals where id = ${id}`;
+  await db.end();
+  expect(row).toMatchObject({ status: "approved", last_error: null });
 });

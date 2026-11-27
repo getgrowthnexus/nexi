@@ -19,8 +19,18 @@ export function onPlaybackChange(fn: (id: string | null) => void) {
   };
 }
 
+/** Bumped on every new clip and every stop: a clip whose token is stale never starts playing. */
+let token = 0;
+let loading: AbortController | null = null;
+
 export function stopPlayback() {
-  if (!current) return;
+  token++;
+  loading?.abort();
+  loading = null;
+  if (!current) {
+    notify(null);
+    return;
+  }
   current.audio.pause();
   URL.revokeObjectURL(current.url);
   const done = current.onEnd;
@@ -40,18 +50,32 @@ export class SpeakFailed extends Error {
 /** Fetches the agent's audio for `text` and plays it. Resolves when playback ends or is stopped. */
 export async function speakLine(id: string, agent: AgentId, text: string, speech?: string): Promise<void> {
   stopPlayback();
+  const mine = token;
+  const controller = new AbortController();
+  loading = controller;
   notify(`loading:${id}`);
-  const res = await fetch("/api/voice/speak", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ agent, text: text.slice(0, 2500), ...(speech ? { speech: speech.slice(0, 2500) } : {}) }),
-  });
-  if (!res.ok) {
-    notify(null);
-    const body = (await res.json().catch(() => ({}))) as { error?: SpeakError };
-    throw new SpeakFailed(body.error ?? "voice_failed");
+  let blob: Blob;
+  try {
+    const res = await fetch("/api/voice/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ agent, text: text.slice(0, 2500), ...(speech ? { speech: speech.slice(0, 2500) } : {}) }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      if (mine === token) notify(null);
+      const body = (await res.json().catch(() => ({}))) as { error?: SpeakError };
+      throw new SpeakFailed(body.error ?? "voice_failed");
+    }
+    blob = await res.blob();
+  } catch (err) {
+    // Stopped or replaced while loading: end quietly, nothing plays.
+    if (mine !== token) return;
+    throw err;
   }
-  const url = URL.createObjectURL(await res.blob());
+  if (mine !== token) return; // stopped or replaced while the audio was downloading
+  loading = null;
+  const url = URL.createObjectURL(blob);
   const audio = new Audio(url);
   return new Promise<void>((resolve) => {
     current = { audio, url, onEnd: resolve };
