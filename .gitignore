@@ -9,3 +9,5 @@ pgdata/
 *.log
 coverage/
 .turbo/
+apps/web/test-results/
+apps/web/playwright-report/

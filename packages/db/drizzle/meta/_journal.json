@@ -8,6 +8,13 @@
       "when": 1795767874657,
       "tag": "0000_thick_wild_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795768034967,
+      "tag": "0001_wonderful_tana_nile",
+      "breakpoints": true
     }
   ]
 }
