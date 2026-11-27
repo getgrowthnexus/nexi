@@ -3,23 +3,28 @@ import { AgentAvatar } from "@/components/agent-avatar";
 import { SectionTitle } from "@/components/brand";
 import { PageHeader, Panel } from "@/components/page-header";
 import { SettingsForm } from "@/components/settings-form";
+import { VoiceSettings } from "@/components/voice-settings";
+import { voicePrefs } from "@/lib/voice/service";
 import { liveStatus } from "@/lib/home-data";
 import { getSettingsView } from "@/lib/settings-data";
 import { timezoneOptions } from "@/lib/timezones";
 
 export default async function SettingsPage() {
-  const [values, status] = await Promise.all([getSettingsView(), liveStatus()]);
+  const [values, status, voice] = await Promise.all([getSettingsView(), liveStatus(), voicePrefs()]);
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: values.timezone, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader title="Settings" />
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-8">
         <section aria-labelledby="general">
           <SectionTitle id="general">General</SectionTitle>
           <Panel>
             <SettingsForm initial={values} timezones={timezoneOptions()} />
           </Panel>
         </section>
+        <VoiceSettings initialVoices={voice.agentVoices} />
+        </div>
         <section aria-labelledby="accounts">
           <SectionTitle id="accounts">Connections</SectionTitle>
           <Panel className="space-y-4 text-[14px]">

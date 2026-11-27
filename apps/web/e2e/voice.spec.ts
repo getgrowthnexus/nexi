@@ -69,3 +69,32 @@ test("each Nexi chat reply has its own listen button", async ({ page }) => {
   await page.getByRole("button", { name: "Listen to Nexi's reply" }).click();
   expect((await req).postDataJSON()).toMatchObject({ agent: "manager", text: "Bilkul theek, boss." });
 });
+
+test("Settings lets the owner pick each agent's voice, quality, cap and auto-read", async ({ page }) => {
+  await page.goto("/settings");
+  const voices = page.getByRole("region", { name: "Voices" });
+  await voices.getByRole("button", { name: /Nexi's voice/ }).click();
+  await page.getByRole("option", { name: /Calm Rida/ }).click();
+  await voices.getByText("Premium", { exact: true }).click();
+  await voices.getByLabel("Monthly limit (characters)").fill("20000");
+  await voices.getByLabel("Read Nexi's new replies aloud").check();
+  await voices.getByRole("button", { name: "Save voices" }).click();
+  await expect(voices.getByText("Saved")).toBeVisible();
+  const db = sql();
+  const rows = await db`select key, value from settings where key in ('agentVoices','voiceQuality','voiceMonthlyCharCap','voiceAutoRead') order by key`;
+  await db.end();
+  expect(Object.fromEntries(rows.map((r) => [r.key, r.value]))).toEqual({
+    agentVoices: { manager: "voice-b" },
+    voiceAutoRead: true,
+    voiceMonthlyCharCap: 20000,
+    voiceQuality: "premium",
+  });
+});
+
+test("voice settings reject a cap below zero or an unknown agent", async ({ page }) => {
+  const bad = await page.request.post("/api/voice/settings", {
+    data: { agentVoices: { hacker: "x" }, quality: "standard", cap: -5, autoRead: false },
+    headers,
+  });
+  expect(bad.status()).toBe(400);
+});
