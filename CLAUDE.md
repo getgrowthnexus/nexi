@@ -18,6 +18,9 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - `CLAUDE.md` — this brain
 - `docs/design-spec.md` — design spec and architecture (v0.1, approved 2026-11-27)
 - `docs/superpowers/plans/2026-11-27-phase-1-mvp.md` — Phase 1 implementation plan (13 tasks)
+- `docs/superpowers/plans/2026-11-27-voices.md` — voices plan (ElevenLabs)
+- `docs/runbook.md` — VPS deploy and operations guide
+- `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`, `.env.production.example` — production deploy
 
 ## Conventions
 - Local dev DB: `pnpm db:dev` (embedded Postgres 17 on 127.0.0.1:5433). App data is in the UTF-8 database `nexi` (the cluster default on Windows is WIN1252, which cannot store Urdu). Migrate: `cd packages/db && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/nexi npx drizzle-kit migrate`. Unit tests use in-process PGlite (`@nexi/db/testing`).
@@ -61,14 +64,16 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Open risk: Pro plan limits are tight for 9 agents.
 
 ## Current status
-Phase 1 in progress on branch `phase-1-mvp` (plan: docs/superpowers/plans/2026-11-27-phase-1-mvp.md, ledger: .superpowers/sdd/2026-11-27-phase-1-mvp/progress.md, git-ignored). Tasks 1-11 done: monorepo, DB schema, approval policy, auth + mandatory TOTP, pg-boss queue with usage-limit pause, agent runner + 4 roles, PC bridge + WhatsApp MCP adapter, WhatsApp reply pipeline, approval cards, Home (brief, Manager chat, live status) + orchestrator main/scheduler, Clients/Calendar/Settings + theme toggle. 84 unit + 12 E2E tests green. Local preview running with demo data.
+Phase 1 complete on branch `phase-1-mvp` (13/13 plan tasks + voices plan V1-V5). Final whole-branch review in progress. 105+ unit tests, E2E on a production build. Not yet deployed: no GitHub repo yet, VPS not set up. Docker images not built locally (no Docker on the PC); verified compose parses and web builds without secrets.
 
 ## Next steps
-1. Phase 1 Task 12 (push + WhatsApp alerts), Task 13 (production deploy files + runbook), final whole-branch review.
-2. Tasks 12-13: push + WhatsApp alerts, production deploy files + runbook.
-3. Final whole-branch review, then owner steps: VPS deploy, Claude login on VPS, bridge install on PC.
+1. Act on the final review (fix Critical/Important, list minors).
+2. Create the private GitHub repo (owner to name the account) and push.
+3. Owner follows docs/runbook.md on the Hostinger VPS (DNS, Docker, secrets, Claude /login for both accounts, PC bridge).
+4. Phase 2: coding agent (Alice), multi-GitHub, Tester (Iqra), deploys.
 
 ## Session log
+- 2026-11-27: Task 12 (web push + WhatsApp alerts, installable app) and Task 13 (Docker, compose, Caddy, runbook) done; final review started.
 - 2026-11-27: Real ElevenLabs check: key works, Keshavi added as Nexi's voice, cap 7,000, Roman Urdu speech.
 - 2026-11-27: ElevenLabs voices (per-agent voices, listen buttons, morning meeting, cap + cache), fixed pre-2FA data leak (requireOwner on every page), E2E on production build, local DB moved to UTF-8.
 - 2026-11-27: Custom searchable dropdown + all timezones, themed scrollbars, motion/hover/skeleton system, time-of-day Home scene, calm empty-state art, 4/8px spacing pass.
