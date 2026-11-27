@@ -8,6 +8,7 @@ const Body = z.object({
   timezone: z.string().refine(isValidTimeZone, "unknown timezone"),
   ownerWhatsappChatId: z.string().trim().max(200),
   nexiTone: z.enum(TONES),
+  autoReplies: z.boolean(),
 });
 
 export async function POST(req: NextRequest) {

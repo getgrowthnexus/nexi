@@ -65,6 +65,12 @@ describe("notify", () => {
     expect(whatsapp).toEqual([{ type: "wa.send", chatId: "923001112222@s.whatsapp.net", text: "Nexi: Approval needed\nAli Khan asks for a price" }]);
   });
 
+  it("a wa.me link saved as the owner chat is sent as a plain number the connector can match", async () => {
+    const { notifier, whatsapp } = await setup({ ownerChat: "https://wa.me/923001112222" });
+    await notifier.notify({ ...event, urgent: true });
+    expect(whatsapp[0]).toMatchObject({ type: "wa.send", chatId: "923001112222" });
+  });
+
   it("non-urgent events do not send WhatsApp", async () => {
     const { notifier, whatsapp } = await setup({ ownerChat: "923001112222@s.whatsapp.net" });
     await notifier.notify(event);

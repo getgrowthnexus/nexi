@@ -1,5 +1,8 @@
+import Ajv from "ajv";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
+import { z, type ZodType } from "zod";
+import { MeetingScript } from "../pipelines/meeting";
+import { ClientAnalysis } from "../pipelines/whatsapp";
 import { agentRuns, auditLog } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import { UsageLimitError } from "../usage-gate";
@@ -135,6 +138,47 @@ describe("runAgent", () => {
       { db: await createTestDb(), query: fakeQuery([success("", { category: "simple" })]) },
     );
     expect(res.data).toEqual({ category: "simple" });
+  });
+
+  it.each([
+    ["ClientAnalysis", ClientAnalysis],
+    ["MeetingScript", MeetingScript],
+  ] as const)("sends the %s schema in a form the Claude CLI accepts", async (_name, schema) => {
+    // The CLI checks --json-schema with Ajv (draft-07) before it calls the API. zod's default output
+    // names the 2020-12 meta-schema, which that Ajv rejects ("no schema with key or ref ..."):
+    // every structured agent call failed on the VPS while the mocked tests passed.
+    const captured: Captured[] = [];
+    await runAgent(
+      { agent: "whatsapp-client", account: "general", input: "x", outputSchema: schema as ZodType<unknown> },
+      { db: await createTestDb(), query: fakeQuery([success("", {})], captured) },
+    ).catch(() => undefined); // only the schema sent to the CLI matters here
+    const sent = (captured[0]!.options.outputFormat as { schema: Record<string, unknown> }).schema;
+    expect(() => new Ajv().compile(sent)).not.toThrow();
+  });
+
+  it("agent text never carries markdown marks (owner rule: no *)", async () => {
+    const db = await createTestDb();
+    const res = await runAgent(
+      { agent: "manager", account: "general", input: "x" },
+      { db, query: fakeQuery([success("Boss,\n\n**Aap ka decision:** kuch nahi\n* `abc` item")]) },
+    );
+    expect(res.text).toBe("Boss,\n\nAap ka decision: kuch nahi\n- abc item");
+    expect((await db.select().from(agentRuns))[0]!.summary).not.toMatch(/[*`]/);
+  });
+
+  it("strings inside structured output are plain text too", async () => {
+    const schema = z.object({ lines: z.array(z.object({ text: z.string() })), category: z.string() });
+    const res = await runAgent(
+      { agent: "manager", account: "general", input: "x", outputSchema: schema },
+      { db: await createTestDb(), query: fakeQuery([success("", { lines: [{ text: "**Zen** ne *kaha*" }], category: "simple" })]) },
+    );
+    expect(res.data).toEqual({ lines: [{ text: "Zen ne kaha" }], category: "simple" });
+  });
+
+  it("every role prompt tells the agent to write plain text", async () => {
+    const captured: Captured[] = [];
+    await runAgent({ agent: "reply-writer", account: "general", input: "x" }, { db: await createTestDb(), query: fakeQuery([success("ok")], captured) });
+    expect(String(captured[0]!.options.systemPrompt)).toMatch(/plain text/i);
   });
 
   it("invalid structured output throws and does not return partial data", async () => {

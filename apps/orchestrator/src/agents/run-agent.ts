@@ -1,6 +1,7 @@
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { agentRuns, auditLog, type Db } from "@nexi/db";
 import { eq } from "drizzle-orm";
+import { toPlainText } from "@nexi/shared";
 import { z, type ZodType } from "zod";
 import { UsageLimitError, type Account } from "../usage-gate";
 import { rolePrompt, type AgentName } from "./roles";
@@ -24,6 +25,23 @@ const AUTH_ERRORS = new Set(["authentication_failed", "oauth_org_not_allowed", "
 export function claudeConfigDir(account: Account): string {
   const base = process.env.NEXI_CLAUDE_DIR ?? "/data/claude";
   return `${base}/${account}`;
+}
+
+/**
+ * JSON Schema for the CLI's --json-schema. The CLI validates it with Ajv (draft-07), which rejects
+ * zod's default 2020-12 "$schema" line, so ask zod for draft-07 and drop the "$schema" key.
+ */
+export function cliJsonSchema(schema: ZodType<unknown>): Record<string, unknown> {
+  const { $schema: _ignored, ...rest } = z.toJSONSchema(schema, { target: "draft-7" }) as Record<string, unknown>;
+  return rest;
+}
+
+/** Every string an agent returns, at any depth, without markdown marks. */
+function plainDeep(v: unknown): unknown {
+  if (typeof v === "string") return toPlainText(v);
+  if (Array.isArray(v)) return v.map(plainDeep);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainDeep(x)]));
+  return v;
 }
 
 /** resetsAt arrives as a Unix timestamp; accept seconds or milliseconds. */
@@ -72,7 +90,7 @@ export async function runAgent<T = undefined>(
         maxTurns: 3,
         env: { ...process.env, CLAUDE_CONFIG_DIR: claudeConfigDir(opts.account), CLAUDE_AGENT_SDK_CLIENT_APP: "nexi/0.1.0" },
         ...(opts.outputSchema
-          ? { outputFormat: { type: "json_schema" as const, schema: z.toJSONSchema(opts.outputSchema) as Record<string, unknown> } }
+          ? { outputFormat: { type: "json_schema" as const, schema: cliJsonSchema(opts.outputSchema) } }
           : {}),
       },
     });
@@ -98,13 +116,13 @@ export async function runAgent<T = undefined>(
         if (msg.subtype !== "success" || msg.is_error === true || assistantError) {
           throw new Error(`Agent ${opts.agent} failed: ${assistantError ?? String(msg.subtype)}${msg.is_error ? " (API error)" : ""}`);
         }
-        const text = String(msg.result ?? "");
+        const text = toPlainText(String(msg.result ?? ""));
         if (!opts.outputSchema && !text.trim()) throw new Error(`Agent ${opts.agent} returned an empty reply`);
         if (!opts.outputSchema) {
           await finish("ok", text);
           return { text };
         }
-        const parsed = opts.outputSchema.safeParse(msg.structured_output);
+        const parsed = opts.outputSchema.safeParse(plainDeep(msg.structured_output));
         if (!parsed.success) throw new Error(`Agent ${opts.agent} returned invalid structured output: ${parsed.error.message}`);
         await finish("ok", text || JSON.stringify(parsed.data));
         return { text, data: parsed.data };

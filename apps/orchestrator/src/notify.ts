@@ -1,5 +1,5 @@
 import { pushSubscriptions, settings, type Db } from "@nexi/db";
-import type { BridgeRequest, BridgeResult } from "@nexi/shared";
+import { normalizeOwnerChat, type BridgeRequest, type BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
 import * as webpush from "web-push";
 
@@ -46,7 +46,7 @@ export function createNotifier(deps: {
 
   async function whatsappOwner(event: NotifyEvent) {
     const [row] = await db.select().from(settings).where(eq(settings.key, "ownerWhatsappChatId"));
-    const chatId = typeof row?.value === "string" ? row.value.trim() : "";
+    const chatId = normalizeOwnerChat(row?.value);
     if (!chatId) return;
     try {
       const res = await deps.bridge.request({ type: "wa.send", chatId, text: `Nexi: ${event.title}\n${event.body}` });

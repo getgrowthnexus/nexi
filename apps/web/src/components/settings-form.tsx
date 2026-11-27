@@ -9,12 +9,13 @@ export function SettingsForm({
   initial,
   timezones,
 }: {
-  initial: { timezone: string; ownerWhatsappChatId: string; nexiTone: "playful" | "professional" };
+  initial: { timezone: string; ownerWhatsappChatId: string; nexiTone: "playful" | "professional"; autoReplies: boolean };
   timezones: SelectOption[];
 }) {
   const [timezone, setTimezone] = useState(initial.timezone);
   const [chatId, setChatId] = useState(initial.ownerWhatsappChatId);
   const [tone, setTone] = useState(initial.nexiTone);
+  const [autoReplies, setAutoReplies] = useState(initial.autoReplies);
   const [state, setState] = useState<"idle" | "busy" | "saved" | "error">("idle");
 
   async function save(e: React.FormEvent) {
@@ -23,7 +24,7 @@ export function SettingsForm({
     const res = await fetch("/api/settings", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ timezone, ownerWhatsappChatId: chatId, nexiTone: tone }),
+      body: JSON.stringify({ timezone, ownerWhatsappChatId: chatId, nexiTone: tone, autoReplies }),
     });
     setState(res.ok ? "saved" : "error");
   }
@@ -51,14 +52,42 @@ export function SettingsForm({
         </div>
         <span className="block text-[12px] text-ink-soft">Switch to Professional when someone else can see your screen. Client messages are never affected.</span>
       </fieldset>
+      <fieldset className="space-y-2 text-[14px]">
+        <legend className="font-semibold">Client replies</legend>
+        <div className="grid grid-cols-2 gap-2 pt-2">
+          {(
+            [
+              [false, "Ask me first", "Every reply waits for your approval"],
+              [true, "Send simple ones", "Greetings and thanks go out by themselves"],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <label
+              key={String(value)}
+              className={`cursor-pointer rounded-md border px-3 py-3 ${autoReplies === value ? "border-rust bg-blush" : "border-line bg-cream"}`}
+            >
+              <input
+                type="radio"
+                name="autoReplies"
+                value={String(value)}
+                checked={autoReplies === value}
+                onChange={() => setAutoReplies(value)}
+                className="sr-only"
+              />
+              <span className="block font-semibold">{label}</span>
+              <span className="block text-[12px] text-ink-soft">{hint}</span>
+            </label>
+          ))}
+        </div>
+        <span className="block text-[12px] text-ink-soft">Replies about money, numbers, dates or links always wait for you.</span>
+      </fieldset>
       <div className="space-y-2">
         <Select label="Timezone" value={timezone} options={timezones} onChange={setTimezone} searchPlaceholder="Search city or region" />
         <span className="block text-[12px] text-ink-soft">Nexi sends your daily brief at 08:00 in this timezone.</span>
       </div>
       <label className="block space-y-2 text-[14px]">
         <span className="font-semibold">Your own WhatsApp chat id</span>
-        <input value={chatId} onChange={(e) => setChatId(e.target.value)} placeholder="923001234567@s.whatsapp.net" className={input} />
-        <span className="block text-[12px] text-ink-soft">Urgent alerts go here. It must be a chat allowed in your WhatsApp connector.</span>
+        <input value={chatId} onChange={(e) => setChatId(e.target.value)} placeholder="923001234567 or a wa.me link" className={input} />
+        <span className="block text-[12px] text-ink-soft">Urgent alerts go here. Your number must be in the WhatsApp connector's allowlist.</span>
       </label>
       <div className="flex items-center gap-3">
         <button

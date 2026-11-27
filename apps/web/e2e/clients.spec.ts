@@ -58,22 +58,26 @@ test("theme toggle persists after reload", async ({ page }) => {
   await expect(html).toHaveClass(after.includes("dark") ? /dark/ : /^(?!.*dark).*$/);
 });
 
-test("settings saves the timezone and owner WhatsApp chat", async ({ page }) => {
+test("settings saves the timezone, owner WhatsApp chat and the auto-reply switch", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: /Timezone/ }).click();
   await page.getByRole("combobox", { name: "Search timezone" }).fill("dubai");
   await page.getByRole("option", { name: /Dubai/ }).click();
   await expect(page.getByRole("button", { name: /Timezone/ })).toContainText("Dubai");
-  await page.getByLabel("Your own WhatsApp chat id").fill("923009999999@s.whatsapp.net");
+  // A pasted wa.me link is stored as the plain number the WhatsApp connector can match.
+  await page.getByLabel("Your own WhatsApp chat id").fill("https://wa.me/923009999999");
   await page.getByText("Professional", { exact: true }).click();
+  await page.getByText("Send simple ones", { exact: true }).click();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
   const db = sql();
-  const rows = await db`select key, value from settings where key in ('timezone', 'ownerWhatsappChatId', 'nexiTone') order by key`;
+  const rows = await db`select key, value from settings where key in ('timezone', 'ownerWhatsappChatId', 'nexiTone', 'autoReplies') order by key`;
   await db.end();
-  expect(rows.map((r) => [r.key, r.value])).toEqual([
+  // String(): a digits-only value comes back from jsonb as a number.
+  expect(rows.map((r) => [r.key, typeof r.value === "boolean" ? r.value : String(r.value)])).toEqual([
+    ["autoReplies", true],
     ["nexiTone", "professional"],
-    ["ownerWhatsappChatId", "923009999999@s.whatsapp.net"],
+    ["ownerWhatsappChatId", "923009999999"],
     ["timezone", "Asia/Dubai"],
   ]);
 });
@@ -93,7 +97,7 @@ test("timezone dropdown works with the keyboard alone", async ({ page }) => {
 
 test("settings API rejects a timezone that does not exist", async ({ page }) => {
   const res = await page.request.post("/api/settings", {
-    data: { timezone: "Mars/Olympus_Mons", ownerWhatsappChatId: "", nexiTone: "playful" },
+    data: { timezone: "Mars/Olympus_Mons", ownerWhatsappChatId: "", nexiTone: "playful", autoReplies: false },
     headers: { origin: "http://localhost:3100" },
   });
   expect(res.status()).toBe(400);

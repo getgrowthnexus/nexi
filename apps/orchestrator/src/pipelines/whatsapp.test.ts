@@ -22,8 +22,11 @@ async function setup(opts: {
   send?: (r: BridgeRequest) => Promise<BridgeResult>;
   agentError?: Error;
   ownerChat?: string;
+  /** The owner's Settings switch; these tests assume it is on unless they say otherwise. */
+  autoReplies?: boolean;
 }) {
   const db = await createTestDb();
+  await db.insert(settings).values({ key: "autoReplies", value: opts.autoReplies ?? true });
   if (opts.ownerChat) await db.insert(settings).values({ key: "ownerWhatsappChatId", value: opts.ownerChat });
   const enqueued: { type: string; data: Record<string, unknown>; key?: string }[] = [];
   const keys = new Set<string>();
@@ -86,6 +89,27 @@ describe("whatsapp pipeline", () => {
     const m = (await db.select().from(messages)).find((r) => r.direction === "in");
     expect(sent).toEqual([{ type: "wa.send", chatId: CHAT, text: "Wa alaikum salam! Kaam chal raha hai.", key: `msg:${m!.id}` }]);
     expect(await db.select().from(approvals)).toHaveLength(0);
+  });
+
+  it("with auto-replies off (the default) a simple reply waits for approval and nothing is sent", async () => {
+    const { db, pipeline, enqueued, sent, approvalsCreated } = await setup({ analysis: simple, autoReplies: false });
+    await pipeline.ingest([msg("WA-1")]);
+    await pipeline.handleClientReply(enqueued[0]!.data);
+    expect(sent).toHaveLength(0);
+    const rows = await db.select().from(approvals);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "client_reply", status: "pending", preview: "Wa alaikum salam! Kaam chal raha hai." });
+    expect(rows[0]!.reason).toMatch(/auto-replies are off/i);
+    expect(approvalsCreated).toEqual([rows[0]!.id]);
+  });
+
+  it("auto-replies count as off when the setting was never saved", async () => {
+    const { db, pipeline, enqueued, sent } = await setup({ analysis: simple });
+    await db.delete(settings);
+    await pipeline.ingest([msg("WA-1")]);
+    await pipeline.handleClientReply(enqueued[0]!.data);
+    expect(sent).toHaveLength(0);
+    expect(await db.select().from(approvals)).toHaveLength(1);
   });
 
   it("important message creates an approval and sends nothing", async () => {
@@ -168,6 +192,16 @@ describe("pipeline safety (final review fixes)", () => {
     expect(enqueued).toHaveLength(0);
     expect(await db.select().from(clients)).toHaveLength(0);
   });
+
+  it.each(["https://wa.me/923009999999", "+92 300 9999999", "923009999999"])(
+    "messages from the owner's chat are ignored when the owner typed %s",
+    async (ownerChat) => {
+      const { db, pipeline, enqueued } = await setup({ analysis: simple, ownerChat });
+      await pipeline.ingest([msg("OWN-1", "ok", "2026-11-27T11:00:00Z", "923009999999@s.whatsapp.net")]);
+      expect(enqueued).toHaveLength(0);
+      expect(await db.select().from(clients)).toHaveLength(0);
+    },
+  );
 
   it("I9: a message older than a day never gets an automatic reply", async () => {
     const { db, pipeline, enqueued, sent } = await setup({ analysis: simple });

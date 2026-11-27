@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Mic, SendHorizontal, Square } from "lucide-react";
-import { TEAM, type AgentId } from "@nexi/shared";
+import { TEAM, toPlainText, type AgentId } from "@nexi/shared";
 import type { Brief, ChatLine, LiveStatus } from "@/lib/home-data";
 import { AgentAvatar } from "./agent-avatar";
 import { SectionTitle } from "./brand";
@@ -187,8 +187,8 @@ export function HomeLive(props: {
                 ) : (
                   <li key={l.id} className={`flex max-w-[88%] items-end gap-2 ${l.id > firstId.current ? "nexi-pop" : ""}`}>
                     <AgentAvatar id="manager" size={26} />
-                    <span className="whitespace-pre-wrap rounded-lg rounded-bl-sm bg-sand px-4 py-2 text-[14px] leading-6">{l.body}</span>
-                    <SpeakButton id={`chat-${l.id}`} agent="manager" text={l.body} compact ariaLabel="Listen to Nexi's reply" />
+                    <span className="whitespace-pre-wrap rounded-lg rounded-bl-sm bg-sand px-4 py-2 text-[14px] leading-6">{toPlainText(l.body)}</span>
+                    <SpeakButton id={`chat-${l.id}`} agent="manager" text={toPlainText(l.body)} compact ariaLabel="Listen to Nexi's reply" />
                   </li>
                 ),
               )}
@@ -241,10 +241,10 @@ export function HomeLive(props: {
                 <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-soft">
                   <AgentAvatar id="manager" size={22} />
                   <span className="flex-1">Updated {fmt(brief.createdAt)}</span>
-                  <SpeakButton id={`brief-${brief.createdAt}`} agent="manager" text={brief.text} ariaLabel="Listen to the brief" />
+                  <SpeakButton id={`brief-${brief.createdAt}`} agent="manager" text={toPlainText(brief.text)} ariaLabel="Listen to the brief" />
                 </div>
                 <p data-testid="brief-text" className="whitespace-pre-wrap text-[14px] leading-6">
-                  {brief.text}
+                  {toPlainText(brief.text)}
                 </p>
               </div>
             ) : (

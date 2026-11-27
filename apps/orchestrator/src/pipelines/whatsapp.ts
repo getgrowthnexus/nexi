@@ -1,5 +1,5 @@
 import { approvals, auditLog, clients, messages, projects, settings, tasks, type Db } from "@nexi/db";
-import { decide, needsOwnerReview, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
+import { decide, isOwnerChat, needsOwnerReview, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { runAgent as RunAgent } from "../agents/run-agent";
@@ -41,9 +41,15 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
   const audit = (action: string, target: string, details: Record<string, unknown>) =>
     db.insert(auditLog).values({ actor: "whatsapp-client", action, target, details });
 
-  async function ownerChatId(): Promise<string | null> {
+  async function ownerChatId(): Promise<unknown> {
     const [row] = await db.select().from(settings).where(eq(settings.key, "ownerWhatsappChatId"));
-    return typeof row?.value === "string" && row.value.trim() ? row.value.trim() : null;
+    return row?.value ?? null;
+  }
+
+  /** Owner's Settings switch. Off unless the owner turned it on: every reply waits for approval. */
+  async function autoRepliesOn(): Promise<boolean> {
+    const [row] = await db.select().from(settings).where(eq(settings.key, "autoReplies"));
+    return row?.value === true;
   }
 
   async function clientFor(m: WaMessage): Promise<number> {
@@ -151,6 +157,7 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
     const tooOld = now().getTime() - m.receivedAt.getTime() > AUTO_REPLY_MAX_AGE_MS;
     let reason: string | null = null;
     if (decide({ kind: "client_reply", category: analysis.category }) === "approval") reason = analysis.clientRequest ?? "Important client message";
+    else if (!(await autoRepliesOn())) reason = "Auto-replies are off, so every reply waits for you (Settings)";
     else if (tooOld) reason = "This message is older than a day, so it was not answered automatically";
     else if (needsOwnerReview(reply)) reason = "The reply mentions money, numbers, dates or a link, so it needs your eyes";
     if (reason) {
@@ -181,7 +188,7 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
       const owner = await ownerChatId();
       for (const m of batch) {
         // The owner's own alert chat is not a client.
-        if (owner && m.chatId === owner) continue;
+        if (owner && isOwnerChat(m.chatId, owner)) continue;
         const clientId = await clientFor(m);
         const at = new Date(m.at);
         const [row] = await db
