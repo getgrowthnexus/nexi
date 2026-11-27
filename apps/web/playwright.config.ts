@@ -20,6 +20,9 @@ export default defineConfig({
       DATABASE_URL: E2E_DATABASE_URL,
       BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-e2e",
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
+      ELEVENLABS_BASE_URL: "http://127.0.0.1:3199",
+      ELEVENLABS_API_KEY: "test-elevenlabs-key",
+      VOICE_CACHE_DIR: ".voice-cache-e2e",
     },
   },
 });

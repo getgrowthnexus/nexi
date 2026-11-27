@@ -3,7 +3,9 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { E2E_DATABASE_URL } from "../playwright.config";
+import { rm } from "node:fs/promises";
 import { resetDb } from "./helpers";
+import { startFakeElevenLabs } from "./fake-elevenlabs";
 
 /**
  * E2E runs in its own database (nexi_e2e) so it never touches the owner's local data.
@@ -22,6 +24,12 @@ export default async function globalSetup() {
   await migrate(drizzle(client), { migrationsFolder: resolve(process.cwd(), "../../packages/db/drizzle") });
   await client.end();
   await resetDb();
+
+  await rm(resolve(process.cwd(), ".voice-cache-e2e"), { recursive: true, force: true });
+  const fake = await startFakeElevenLabs();
+  return async () => {
+    await new Promise<void>((r) => fake.close(() => r()));
+  };
 }
 
 function parse(u: URL) {
