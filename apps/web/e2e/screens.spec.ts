@@ -29,6 +29,11 @@ test("capture main screens", async ({ page }) => {
     await page.screenshot({ path: out(`calendar-${scheme}`), fullPage: true });
   }
   await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: /Timezone/ }).click();
+  await page.keyboard.type("asia");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: out("settings-dropdown") });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.waitForTimeout(1500);

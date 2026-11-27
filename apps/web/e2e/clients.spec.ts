@@ -61,7 +61,10 @@ test("theme toggle persists after reload", async ({ page }) => {
 
 test("settings saves the timezone and owner WhatsApp chat", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByLabel("Timezone").selectOption("Asia/Dubai");
+  await page.getByRole("button", { name: /Timezone/ }).click();
+  await page.getByRole("combobox", { name: "Search timezone" }).fill("dubai");
+  await page.getByRole("option", { name: /Dubai/ }).click();
+  await expect(page.getByRole("button", { name: /Timezone/ })).toContainText("Dubai");
   await page.getByLabel("Your own WhatsApp chat id").fill("923009999999@s.whatsapp.net");
   await page.getByText("Professional", { exact: true }).click();
   await page.getByRole("button", { name: "Save settings" }).click();
@@ -74,4 +77,25 @@ test("settings saves the timezone and owner WhatsApp chat", async ({ page }) => 
     ["ownerWhatsappChatId", "923009999999@s.whatsapp.net"],
     ["timezone", "Asia/Dubai"],
   ]);
+});
+
+test("timezone dropdown works with the keyboard alone", async ({ page }) => {
+  await page.goto("/settings");
+  const trigger = page.getByRole("button", { name: /Timezone/ });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const search = page.getByRole("combobox", { name: "Search timezone" });
+  await expect(search).toBeFocused();
+  await page.keyboard.type("london");
+  await page.keyboard.press("Enter");
+  await expect(trigger).toContainText("London");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
+test("settings API rejects a timezone that does not exist", async ({ page }) => {
+  const res = await page.request.post("/api/settings", {
+    data: { timezone: "Mars/Olympus_Mons", ownerWhatsappChatId: "", nexiTone: "playful" },
+    headers: { origin: "http://localhost:3100" },
+  });
+  expect(res.status()).toBe(400);
 });

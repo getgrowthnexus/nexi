@@ -5,6 +5,7 @@ import { PageHeader, Panel } from "@/components/page-header";
 import { SettingsForm } from "@/components/settings-form";
 import { liveStatus } from "@/lib/home-data";
 import { getSettingsView } from "@/lib/settings-data";
+import { timezoneOptions } from "@/lib/timezones";
 
 export default async function SettingsPage() {
   const [values, status] = await Promise.all([getSettingsView(), liveStatus()]);
@@ -16,7 +17,7 @@ export default async function SettingsPage() {
         <section aria-labelledby="general">
           <SectionTitle id="general">General</SectionTitle>
           <Panel>
-            <SettingsForm initial={values} />
+            <SettingsForm initial={values} timezones={timezoneOptions()} />
           </Panel>
         </section>
         <section aria-labelledby="accounts">

@@ -3,7 +3,6 @@ import { getDb, settings } from "@nexi/db";
 import { inArray } from "drizzle-orm";
 import { putSetting } from "./home-data";
 
-export const TIMEZONES = ["Asia/Karachi", "Asia/Dubai", "Asia/Riyadh", "Europe/London", "America/New_York", "UTC"] as const;
 export const TONES = ["playful", "professional"] as const;
 export type SettingsView = { timezone: string; ownerWhatsappChatId: string; nexiTone: (typeof TONES)[number] };
 

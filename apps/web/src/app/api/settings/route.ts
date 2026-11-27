@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/session";
-import { saveSettings, TIMEZONES, TONES } from "@/lib/settings-data";
+import { saveSettings, TONES } from "@/lib/settings-data";
+import { isValidTimeZone } from "@/lib/timezones";
 
 const Body = z.object({
-  timezone: z.enum(TIMEZONES),
+  timezone: z.string().refine(isValidTimeZone, "unknown timezone"),
   ownerWhatsappChatId: z.string().trim().max(200),
   nexiTone: z.enum(TONES),
 });
