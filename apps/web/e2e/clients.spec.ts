@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+import { createOwnerAndLogin, resetDb, sql } from "./helpers";
+
+let clientId: number;
+
+test.beforeEach(async ({ page }) => {
+  await resetDb();
+  await createOwnerAndLogin(page);
+  const db = sql();
+  const [c] = await db`insert into clients (name, whatsapp_jid) values ('Ali Khan', '92300@s.whatsapp.net') returning id`;
+  clientId = c!.id as number;
+  const [p] = await db`insert into projects (client_id, title) values (${clientId}, 'Website redesign') returning id`;
+  await db`insert into tasks (project_id, title, due_at) values (${p!.id}, 'Homepage mockup', '2026-12-05T07:00:00Z')`;
+  await db`insert into invoices (client_id, amount, currency, due_at) values (${clientId}, 250, 'USD', '2026-12-10T07:00:00Z')`;
+  await db`insert into deliverables (project_id, title, url) values (${p!.id}, 'Logo v1', 'https://example.com/logo-v1.png')`;
+  await db`insert into messages (client_id, wa_message_id, direction, body, received_at) values (${clientId}, 'm1', 'in', 'logo kab tak?', now())`;
+  await db.end();
+});
+
+test("client page shows chat, projects, tasks, invoices and files", async ({ page }) => {
+  await page.goto("/clients");
+  await page.getByRole("link", { name: "Ali Khan" }).click();
+  await expect(page).toHaveURL(new RegExp(`/clients/${clientId}$`));
+  await expect(page.getByText("logo kab tak?")).toBeVisible();
+  await expect(page.getByText("Website redesign")).toBeVisible();
+  await expect(page.getByText("Homepage mockup")).toBeVisible();
+  await expect(page.getByText("USD 250.00")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Logo v1" })).toBeVisible();
+});
+
+test("marking an invoice sent creates a pending approval instead of changing it", async ({ page }) => {
+  await page.goto(`/clients/${clientId}`);
+  await page.getByRole("button", { name: "Mark sent" }).click();
+  await expect(page.getByText("Sent for approval")).toBeVisible();
+  const db = sql();
+  const approvals = await db`select kind, status, payload from approvals`;
+  const [inv] = await db`select status from invoices`;
+  await db.end();
+  expect(approvals).toHaveLength(1);
+  expect(approvals[0]).toMatchObject({ kind: "invoice", status: "pending", payload: { status: "sent" } });
+  expect(inv!.status).toBe("draft");
+});
+
+test("calendar lists task and invoice due dates", async ({ page }) => {
+  await page.goto("/calendar");
+  await expect(page.getByText("Homepage mockup")).toBeVisible();
+  await expect(page.getByText(/Invoice · Ali Khan · USD 250\.00/)).toBeVisible();
+  await expect(page.getByText("05 Dec 2026")).toBeVisible();
+});
+
+test("theme toggle persists after reload", async ({ page }) => {
+  await page.goto("/");
+  const html = page.locator("html");
+  const before = (await html.getAttribute("class")) ?? "";
+  await page.getByRole("button", { name: /switch to (dark|light) theme/i }).click();
+  const after = (await html.getAttribute("class")) ?? "";
+  expect(after.includes("dark")).not.toBe(before.includes("dark"));
+  await page.reload();
+  await expect(html).toHaveClass(after.includes("dark") ? /dark/ : /^(?!.*dark).*$/);
+});
+
+test("settings saves the timezone and owner WhatsApp chat", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Timezone").selectOption("Asia/Dubai");
+  await page.getByLabel("Your own WhatsApp chat id").fill("923009999999@s.whatsapp.net");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Saved")).toBeVisible();
+  const db = sql();
+  const rows = await db`select key, value from settings where key in ('timezone', 'ownerWhatsappChatId') order by key`;
+  await db.end();
+  expect(rows.map((r) => [r.key, r.value])).toEqual([
+    ["ownerWhatsappChatId", "923009999999@s.whatsapp.net"],
+    ["timezone", "Asia/Dubai"],
+  ]);
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvals, clients, decideApproval, messages } from "@nexi/db";
+import { approvals, clients, decideApproval, invoices, messages } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import type { BridgeRequest, BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
@@ -85,6 +85,35 @@ describe("approval decisions and execution", () => {
     expect(sent).toHaveLength(2);
     const [row] = await db.select().from(approvals).where(eq(approvals.id, id));
     expect(row!.status).toBe("executed");
+  });
+
+  it("an approved invoice change sets the invoice status and sends nothing", async () => {
+    const { db, sent, executor } = await setup();
+    const [c] = await db.select().from(clients);
+    const [inv] = await db.insert(invoices).values({ clientId: c!.id, amount: "120.00" }).returning();
+    const [a] = await db
+      .insert(approvals)
+      .values({ kind: "invoice", payload: { invoiceId: inv!.id, status: "sent", clientId: c!.id }, preview: "Mark invoice sent", reason: "Owner" })
+      .returning();
+    await decideApproval(db, a!.id, { decision: "approve" });
+    await executor.execute(a!.id);
+    const [after] = await db.select().from(invoices).where(eq(invoices.id, inv!.id));
+    expect(after!.status).toBe("sent");
+    expect(sent).toHaveLength(0);
+  });
+
+  it("an approved payment marks the invoice paid", async () => {
+    const { db, executor } = await setup();
+    const [c] = await db.select().from(clients);
+    const [inv] = await db.insert(invoices).values({ clientId: c!.id, amount: "80.00", status: "sent" }).returning();
+    const [a] = await db
+      .insert(approvals)
+      .values({ kind: "payment", payload: { invoiceId: inv!.id, status: "paid", clientId: c!.id }, preview: "Mark paid", reason: "Owner" })
+      .returning();
+    await decideApproval(db, a!.id, { decision: "approve" });
+    await executor.execute(a!.id);
+    const [after] = await db.select().from(invoices).where(eq(invoices.id, inv!.id));
+    expect(after!.status).toBe("paid");
   });
 
   it("a failed send keeps the approval approved and records the error", async () => {
