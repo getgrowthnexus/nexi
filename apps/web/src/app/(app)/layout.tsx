@@ -1,38 +1,56 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { Monitor } from "lucide-react";
+import { SideNav, TabBar } from "@/components/app-nav";
+import { Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
+import { liveStatus } from "@/lib/home-data";
 import { getSession } from "@/lib/session";
+import { redirect } from "next/navigation";
 
 // Every dashboard page is private and per-session, so the auth check blocks rendering on purpose.
 export const instant = false;
 
-const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/clients", label: "Clients" },
-  { href: "/calendar", label: "Calendar" },
-  { href: "/settings", label: "Settings" },
-];
-
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  await connection(); // sessions are checked against the clock on every request
   const session = await getSession();
   if (!session) redirect("/login");
   if (!session.twoFactorVerified) redirect("/setup");
+  const status = await liveStatus();
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-[var(--background)] dark:border-neutral-800">
-        <nav aria-label="Main" className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-4 py-2">
-          <span className="mr-3 font-semibold">Nexi</span>
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-2 py-1 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
-              {n.label}
-            </Link>
-          ))}
-          <span className="ml-auto">
-            <ThemeToggle />
-          </span>
+    <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
+      <div className="hidden border-r border-line bg-paper md:block">
+      <aside className="sticky top-0 flex h-screen flex-col px-4 py-5">
+        <div className="px-2">
+          <Wordmark />
+        </div>
+        <nav aria-label="Main" className="mt-8">
+          <SideNav pending={status.pending} />
         </nav>
+        <div className="mt-auto space-y-3">
+          <div className="flex items-center gap-2.5 rounded-lg border border-line bg-cream px-3 py-2.5 text-[12px]">
+            <Monitor size={16} aria-hidden="true" className="text-ink-soft" />
+            <span className="flex-1 font-semibold">Your PC</span>
+            <span className={`flex items-center gap-1.5 font-semibold ${status.bridgeOnline ? "text-ok" : "text-warn"}`}>
+              <span className={`h-2 w-2 rounded-full ${status.bridgeOnline ? "bg-ok" : "bg-warn"}`} aria-hidden="true" />
+              {status.bridgeOnline ? "Online" : "Offline"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between px-1">
+            <span className="truncate text-[12px] text-ink-soft">{session.user.name}</span>
+            <ThemeToggle />
+          </div>
+        </div>
+      </aside>
+      </div>
+
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-paper/95 px-4 py-3 backdrop-blur md:hidden">
+        <Wordmark />
+        <ThemeToggle />
       </header>
-      <div className="flex-1">{children}</div>
+
+      <div className="min-w-0 pb-24 md:pb-0">{children}</div>
+      <TabBar pending={status.pending} />
     </div>
   );
 }

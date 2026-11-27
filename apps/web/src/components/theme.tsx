@@ -1,6 +1,7 @@
 "use client";
 import { ThemeProvider, useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -10,19 +11,21 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const dark = mounted && resolvedTheme === "dark";
+  const Icon = dark ? Sun : Moon;
   return (
     <button
       type="button"
       onClick={() => setTheme(dark ? "light" : "dark")}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className="rounded-md px-2 py-1 text-sm opacity-70 hover:opacity-100"
+      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-[13px] font-semibold text-ink-soft hover:bg-sand hover:text-ink"
     >
-      {dark ? "Light" : "Dark"}
+      <Icon size={17} aria-hidden="true" />
+      {withLabel && <span>{dark ? "Light mode" : "Dark mode"}</span>}
     </button>
   );
 }

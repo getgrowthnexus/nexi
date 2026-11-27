@@ -1,6 +1,6 @@
 import "server-only";
 import { clients, deliverables, getDb, invoices, messages, projects, tasks } from "@nexi/db";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, ne, sum } from "drizzle-orm";
 
 export const OWNER_TZ = "Asia/Karachi";
 
@@ -32,6 +32,31 @@ export async function clientDetail(id: number) {
     db.select().from(messages).where(eq(messages.clientId, id)).orderBy(desc(messages.receivedAt)).limit(20),
   ]);
   return { client, projects: proj, tasks: taskRows, files, invoices: invs, chat: chat.reverse() };
+}
+
+/** Quick numbers for Home. Unpaid is grouped by currency so totals never mix currencies. */
+export async function homeStats(now = new Date()) {
+  const db = getDb();
+  const weekAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const [[c], [open], [due], unpaid] = await Promise.all([
+    db.select({ n: count() }).from(clients),
+    db.select({ n: count() }).from(tasks).where(ne(tasks.status, "done")),
+    db
+      .select({ n: count() })
+      .from(tasks)
+      .where(and(ne(tasks.status, "done"), isNotNull(tasks.dueAt), gte(tasks.dueAt, now), lte(tasks.dueAt, weekAhead))),
+    db
+      .select({ currency: invoices.currency, total: sum(invoices.amount) })
+      .from(invoices)
+      .where(ne(invoices.status, "paid"))
+      .groupBy(invoices.currency),
+  ]);
+  return {
+    clients: Number(c?.n ?? 0),
+    openTasks: Number(open?.n ?? 0),
+    dueThisWeek: Number(due?.n ?? 0),
+    unpaid: unpaid.map((u) => money(u.total ?? 0, u.currency)).join(" + ") || "None",
+  };
 }
 
 export type CalendarItem = { at: Date; kind: "task" | "invoice"; title: string; clientName: string | null };

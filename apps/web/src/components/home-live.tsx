@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Mic, SendHorizontal, Square } from "lucide-react";
+import { TEAM, type AgentId } from "@nexi/shared";
 import type { Brief, ChatLine, LiveStatus } from "@/lib/home-data";
+import { AgentAvatar } from "./agent-avatar";
+import { SectionTitle } from "./brand";
 
 const TZ = "Asia/Karachi";
 const fmt = (iso: string) =>
@@ -21,7 +25,55 @@ function getRecognition(): SpeechRecognitionLike | null {
   return Ctor ? new Ctor() : null;
 }
 
-export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status: LiveStatus }) {
+/** What each live agent is doing, from the live status. */
+function agentState(id: AgentId, s: LiveStatus): { text: string; ring: "online" | "idle" } {
+  if (s.pausedUntil.general) return { text: `Resting until ${fmt(s.pausedUntil.general)}`, ring: "idle" };
+  if (id === "whatsapp-client" && !s.bridgeOnline) return { text: "Waiting for your PC", ring: "idle" };
+  return { text: "Ready", ring: "online" };
+}
+
+function TeamStrip({ status }: { status: LiveStatus }) {
+  const live = TEAM.filter((a) => a.phase === 1);
+  const later = TEAM.filter((a) => a.phase > 1);
+  return (
+    <section aria-labelledby="team-heading" className="rounded-band border border-line bg-paper p-4 shadow-soft">
+      <h2 id="team-heading" className="sr-only">
+        Your team
+      </h2>
+      <ul className="flex gap-3 overflow-x-auto pb-1">
+        {live.map((a) => {
+          const st = agentState(a.id, status);
+          return (
+            <li key={a.id} className="flex min-w-[168px] items-center gap-3 rounded-lg bg-cream px-3 py-2.5">
+              <AgentAvatar id={a.id} size={38} ring={st.ring} />
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold leading-tight">{a.name}</p>
+                <p className="truncate text-[12px] text-ink-soft">{a.role}</p>
+                <p className={`text-[11px] font-semibold ${st.ring === "online" ? "text-ok" : "text-warn"}`}>{st.text}</p>
+              </div>
+            </li>
+          );
+        })}
+        <li className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2.5">
+          <span className="flex -space-x-2">
+            {later.slice(0, 4).map((a) => (
+              <span key={a.id} className="opacity-60 grayscale-[40%]">
+                <AgentAvatar id={a.id} size={28} />
+              </span>
+            ))}
+          </span>
+          <p className="text-[12px] leading-tight text-ink-soft">
+            {later.map((a) => a.name).join(", ")}
+            <br />
+            join in later phases
+          </p>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status: LiveStatus; approvals: React.ReactNode; stats: React.ReactNode }) {
   const [brief, setBrief] = useState(props.brief);
   const [chat, setChat] = useState(props.chat);
   const [status, setStatus] = useState(props.status);
@@ -30,6 +82,7 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const lastId = useRef(props.chat.at(-1)?.id ?? 0);
+  const listRef = useRef<HTMLOListElement>(null);
 
   // Ask for a fresh brief once per page open.
   useEffect(() => {
@@ -51,6 +104,10 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
     es.addEventListener("brief", (e) => setBrief(JSON.parse((e as MessageEvent).data) as Brief));
     return () => es.close();
   }, [props.brief?.createdAt]);
+
+  useEffect(() => {
+    listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [chat.length]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -88,77 +145,95 @@ export function HomeLive(props: { brief: Brief | null; chat: ChatLine[]; status:
   const waitingForReply = chat.at(-1)?.role === "owner";
 
   return (
-    <>
-      <section aria-label="Status" className="flex flex-wrap gap-2 text-xs">
-        <span className={`rounded-full px-2 py-1 ${status.bridgeOnline ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
-          {status.bridgeOnline ? "PC online" : "PC offline"}
-        </span>
-        {(["general", "coding"] as const).map((a) =>
-          status.pausedUntil[a] ? (
-            <span key={a} className="rounded-full bg-neutral-200 px-2 py-1 dark:bg-neutral-800">
-              {a === "general" ? "General" : "Coding"} account paused until {fmt(status.pausedUntil[a]!)}
-            </span>
-          ) : null,
-        )}
-      </section>
+    <div className="space-y-6">
+      <TeamStrip status={status} />
 
-      <section aria-labelledby="brief-heading" className="space-y-2">
-        <h2 id="brief-heading" className="text-lg font-medium">
-          Brief
-        </h2>
-        {brief ? (
-          <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-            <p className="mb-2 text-xs opacity-60">Updated {fmt(brief.createdAt)}</p>
-            <p data-testid="brief-text" className="whitespace-pre-wrap text-sm leading-6">
-              {brief.text}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm opacity-60">The Manager is preparing your first brief…</p>
-        )}
-      </section>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          {props.approvals}
 
-      <section aria-labelledby="chat-heading" className="space-y-3">
-        <h2 id="chat-heading" className="text-lg font-medium">
-          Ask the Manager
-        </h2>
-        <ol className="space-y-2" aria-live="polite">
-          {chat.map((l) => (
-            <li
-              key={l.id}
-              className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${l.role === "owner" ? "ml-auto bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "bg-neutral-100 dark:bg-neutral-900"}`}
-            >
-              {l.body}
-            </li>
-          ))}
-          {waitingForReply && <li className="text-xs opacity-60">Manager is thinking…</li>}
-        </ol>
-        <form onSubmit={send} className="flex gap-2">
-          <input
-            aria-label="Message to the Manager"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Kya update hai?"
-            className="min-w-0 flex-1 rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-sm dark:border-neutral-700"
-          />
-          <button
-            type="button"
-            onClick={toggleMic}
-            aria-pressed={listening}
-            aria-label={listening ? "Stop voice input" : "Start voice input"}
-            className="rounded-md border border-neutral-300 px-3 text-sm dark:border-neutral-700"
-          >
-            {listening ? "■" : "🎤"}
-          </button>
-          <button
-            type="submit"
-            disabled={sending || !text.trim()}
-            className="rounded-md bg-neutral-900 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
-          >
-            Send
-          </button>
-        </form>
-      </section>
-    </>
+          <section aria-labelledby="chat-heading" className="rounded-band border border-line bg-paper shadow-soft">
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+              <AgentAvatar id="manager" size={34} ring="online" />
+              <div>
+                <h2 id="chat-heading" className="text-[15px] font-bold">
+                  Ask Nexi
+                </h2>
+                <p className="text-[12px] text-ink-soft">She checks with the team and answers in Roman Urdu.</p>
+              </div>
+            </div>
+            <ol ref={listRef} className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+              {chat.length === 0 && (
+                <li className="text-[13px] text-ink-soft">Ask what happened today, what a client wants, or what is due this week.</li>
+              )}
+              {chat.map((l) =>
+                l.role === "owner" ? (
+                  <li key={l.id} className="ml-auto max-w-[80%] whitespace-pre-wrap rounded-lg rounded-br-sm bg-ink px-3.5 py-2 text-[14px] leading-6 text-cream">
+                    {l.body}
+                  </li>
+                ) : (
+                  <li key={l.id} className="flex max-w-[88%] items-end gap-2">
+                    <AgentAvatar id="manager" size={26} />
+                    <span className="whitespace-pre-wrap rounded-lg rounded-bl-sm bg-sand px-3.5 py-2 text-[14px] leading-6">{l.body}</span>
+                  </li>
+                ),
+              )}
+              {waitingForReply && (
+                <li className="flex items-center gap-2 text-[12px] text-ink-soft">
+                  <AgentAvatar id="manager" size={22} />
+                  Nexi is thinking…
+                </li>
+              )}
+            </ol>
+            <form onSubmit={send} className="flex gap-2 border-t border-line p-3">
+              <input
+                aria-label="Message to Nexi"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Kya update hai?"
+                className="min-w-0 flex-1 rounded-md border border-line bg-cream px-3 py-2.5 text-[14px] placeholder:text-ink-soft/70"
+              />
+              <button
+                type="button"
+                onClick={toggleMic}
+                aria-pressed={listening}
+                aria-label={listening ? "Stop voice input" : "Start voice input"}
+                className={`grid w-11 place-items-center rounded-md border ${listening ? "border-rust bg-rust text-on-rust" : "border-line text-ink-soft hover:text-ink"}`}
+              >
+                {listening ? <Square size={16} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+              </button>
+              <button
+                type="submit"
+                disabled={sending || !text.trim()}
+                aria-label="Send"
+                className="grid w-11 place-items-center rounded-md bg-rust text-on-rust hover:bg-rust-deep disabled:opacity-40"
+              >
+                <SendHorizontal size={18} aria-hidden="true" />
+              </button>
+            </form>
+          </section>
+        </div>
+
+        <aside className="space-y-6">
+          <section aria-labelledby="brief-heading">
+            <SectionTitle id="brief-heading">Nexi&apos;s brief</SectionTitle>
+            {brief ? (
+              <div className="rounded-band border border-line bg-paper p-4 shadow-soft">
+                <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-soft">
+                  <AgentAvatar id="manager" size={22} />
+                  Updated {fmt(brief.createdAt)}
+                </div>
+                <p data-testid="brief-text" className="whitespace-pre-wrap text-[14px] leading-6">
+                  {brief.text}
+                </p>
+              </div>
+            ) : (
+              <p className="rounded-band border border-dashed border-line p-4 text-[13px] text-ink-soft">Nexi is preparing your first brief.</p>
+            )}
+          </section>
+          {props.stats}
+        </aside>
+      </div>
+    </div>
   );
 }

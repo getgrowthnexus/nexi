@@ -1,94 +1,144 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { ArrowLeft, CheckCircle2, Circle, CircleDot, Paperclip } from "lucide-react";
+import { AgentAvatar } from "@/components/agent-avatar";
+import { SectionTitle } from "@/components/brand";
 import { InvoiceActions } from "@/components/invoice-actions";
+import { ClientBadge, Empty, Panel } from "@/components/page-header";
 import { clientDetail, day, money } from "@/lib/crm-data";
 
+const STATUS_STYLE = {
+  draft: "bg-sand text-ink-soft",
+  sent: "bg-warn-tint text-warn",
+  paid: "bg-ok-tint text-ok",
+} as const;
+
 export default async function ClientPage({ params }: PageProps<"/clients/[id]">) {
+  await connection();
   const { id } = await params;
   const data = await clientDetail(Number(id));
   if (!data) notFound();
   const { client, projects, tasks, files, invoices, chat } = data;
 
   return (
-    <main className="mx-auto max-w-3xl space-y-8 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold">{client.name}</h1>
-        {client.notes && <p className="mt-1 text-sm opacity-70">{client.notes}</p>}
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
+      <Link href="/clients" className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft hover:text-ink">
+        <ArrowLeft size={15} aria-hidden="true" /> Clients
+      </Link>
+      <header className="mb-6 flex items-center gap-4">
+        <ClientBadge name={client.name} size={56} />
+        <div>
+          <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[32px]">{client.name}</h1>
+          {client.notes && <p className="text-[15px] text-ink-soft">{client.notes}</p>}
+        </div>
       </header>
 
-      <section aria-labelledby="chat" className="space-y-2">
-        <h2 id="chat" className="text-lg font-medium">Recent chat</h2>
-        {chat.length === 0 ? (
-          <p className="text-sm opacity-60">No messages yet.</p>
-        ) : (
-          <ol className="space-y-1 text-sm">
-            {chat.map((m) => (
-              <li key={m.id} className={m.direction === "out" ? "opacity-70" : ""}>
-                <span className="mr-2 text-xs opacity-60">{m.direction === "in" ? client.name : "You"}:</span>
-                {m.body}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-6">
+          <section aria-labelledby="projects">
+            <SectionTitle id="projects">Projects and tasks</SectionTitle>
+            {projects.length === 0 && <Empty>No projects yet. New requests from this client become tasks here.</Empty>}
+            <div className="space-y-4">
+              {projects.map((p) => (
+                <Panel key={p.id}>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="text-[16px] font-bold tracking-[-0.01em]">{p.title}</p>
+                    <span className="rounded-full bg-sand px-2.5 py-0.5 text-[12px] font-semibold capitalize text-ink-soft">{p.status}</span>
+                  </div>
+                  <ul className="space-y-1">
+                    {tasks
+                      .filter((t) => t.projectId === p.id)
+                      .map((t) => {
+                        const Icon = t.status === "done" ? CheckCircle2 : t.status === "doing" ? CircleDot : Circle;
+                        return (
+                          <li key={t.id} className="flex items-center gap-3 rounded-md px-1 py-1.5">
+                            <Icon size={18} aria-hidden="true" className={t.status === "done" ? "text-ok" : t.status === "doing" ? "text-rust" : "text-ink-soft"} />
+                            <span className={`flex-1 text-[14px] ${t.status === "done" ? "text-ink-soft line-through" : ""}`}>{t.title}</span>
+                            {t.dueAt && <span className="text-[12px] font-semibold text-ink-soft">{day(t.dueAt)}</span>}
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </Panel>
+              ))}
+            </div>
+          </section>
 
-      <section aria-labelledby="projects" className="space-y-3">
-        <h2 id="projects" className="text-lg font-medium">Projects and tasks</h2>
-        {projects.length === 0 && <p className="text-sm opacity-60">No projects yet.</p>}
-        {projects.map((p) => (
-          <div key={p.id} className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
-            <p className="font-medium">
-              {p.title} <span className="text-xs font-normal opacity-60">({p.status})</span>
-            </p>
-            <ul className="mt-2 space-y-1 text-sm">
-              {tasks
-                .filter((t) => t.projectId === p.id)
-                .map((t) => (
-                  <li key={t.id} className="flex justify-between gap-2">
-                    <span className={t.status === "done" ? "line-through opacity-60" : ""}>{t.title}</span>
-                    {t.dueAt && <span className="text-xs opacity-60">due {day(t.dueAt)}</span>}
+          <section aria-labelledby="invoices">
+            <SectionTitle id="invoices">Invoices</SectionTitle>
+            {invoices.length === 0 ? (
+              <Empty>No invoices yet.</Empty>
+            ) : (
+              <ul className="overflow-hidden rounded-band border border-line bg-paper shadow-soft">
+                {invoices.map((inv, i) => (
+                  <li key={inv.id} className={`flex flex-wrap items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-line" : ""}`}>
+                    <span className="text-[17px] font-extrabold tracking-[-0.02em]">{money(inv.amount, inv.currency)}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold capitalize ${STATUS_STYLE[inv.status]}`}>{inv.status}</span>
+                    {inv.dueAt && <span className="text-[13px] text-ink-soft">due {day(inv.dueAt)}</span>}
+                    <span className="ml-auto">
+                      <InvoiceActions invoiceId={inv.id} status={inv.status} />
+                    </span>
                   </li>
                 ))}
-            </ul>
-          </div>
-        ))}
-      </section>
+              </ul>
+            )}
+            <p className="mt-2 text-[12px] text-ink-soft">Invoice changes always wait for your approval on Home.</p>
+          </section>
 
-      <section aria-labelledby="invoices" className="space-y-2">
-        <h2 id="invoices" className="text-lg font-medium">Invoices</h2>
-        {invoices.length === 0 ? (
-          <p className="text-sm opacity-60">No invoices yet.</p>
-        ) : (
-          <ul className="space-y-2">
-            {invoices.map((inv) => (
-              <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-800">
-                <span>
-                  {money(inv.amount, inv.currency)} <span className="opacity-60">· {inv.status}</span>
-                  {inv.dueAt && <span className="opacity-60"> · due {day(inv.dueAt)}</span>}
-                </span>
-                <InvoiceActions invoiceId={inv.id} status={inv.status} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section aria-labelledby="files">
+            <SectionTitle id="files">Files</SectionTitle>
+            {files.length === 0 ? (
+              <Empty>No files yet.</Empty>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {files.map((f) => (
+                  <li key={f.id}>
+                    <a href={f.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg border border-line bg-paper p-3 hover:border-ink-soft">
+                      <span className="grid h-9 w-9 place-items-center rounded-md bg-sand text-rust">
+                        <Paperclip size={17} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[14px] font-semibold">{f.title}</span>
+                        <span className="block text-[12px] text-ink-soft">{f.sentAt ? `Sent ${day(f.sentAt)}` : "Not sent yet"}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
 
-      <section aria-labelledby="files" className="space-y-2">
-        <h2 id="files" className="text-lg font-medium">Files</h2>
-        {files.length === 0 ? (
-          <p className="text-sm opacity-60">No files yet.</p>
-        ) : (
-          <ul className="space-y-1 text-sm">
-            {files.map((f) => (
-              <li key={f.id}>
-                <a href={f.url} target="_blank" rel="noreferrer" className="underline">
-                  {f.title}
-                </a>
-                {f.sentAt ? <span className="opacity-60"> · sent {day(f.sentAt)}</span> : <span className="opacity-60"> · not sent</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <aside aria-labelledby="chat">
+          <SectionTitle id="chat">WhatsApp</SectionTitle>
+          <Panel className="p-0 sm:p-0">
+            <div className="flex items-center gap-2 border-b border-line px-4 py-3 text-[12px] text-ink-soft">
+              <AgentAvatar id="whatsapp-client" size={24} />
+              Zen reads this chat and drafts replies with Dona.
+            </div>
+            {chat.length === 0 ? (
+              <p className="px-4 py-5 text-[13px] text-ink-soft">No messages yet.</p>
+            ) : (
+              <ol className="space-y-2.5 px-4 py-4">
+                {chat.map((m) => (
+                  <li
+                    key={m.id}
+                    className={`max-w-[88%] whitespace-pre-wrap rounded-lg px-3 py-2 text-[14px] leading-6 ${
+                      m.direction === "out" ? "ml-auto rounded-br-sm bg-ink text-cream" : "rounded-bl-sm bg-sand"
+                    }`}
+                  >
+                    {m.body}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+        </aside>
+      </div>
     </main>
   );
 }
+
+// Private, per-request page: render on each request instead of prerendering.
+export const instant = false;

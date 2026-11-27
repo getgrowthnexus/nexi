@@ -1,6 +1,12 @@
+import { connection } from "next/server";
+import { ListTodo, Receipt } from "lucide-react";
+import { Empty, PageHeader } from "@/components/page-header";
 import { day, OWNER_TZ, upcomingDeadlines } from "@/lib/crm-data";
 
+const part = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { timeZone: OWNER_TZ, ...opts });
+
 export default async function CalendarPage() {
+  await connection(); // "upcoming" depends on today's date
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
   const items = await upcomingDeadlines(startOfToday);
@@ -11,32 +17,48 @@ export default async function CalendarPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">Calendar</h1>
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
+      <PageHeader title="Calendar" subtitle="Open tasks and unpaid invoices, soonest first." />
       {items.length === 0 ? (
-        <p className="text-sm opacity-60">No upcoming deadlines.</p>
+        <Empty>No upcoming deadlines.</Empty>
       ) : (
-        [...byDay.entries()].map(([d, list]) => (
-          <section key={d} className="space-y-1">
-            <h2 className="text-sm font-medium opacity-70">{d}</h2>
-            <ul className="space-y-1">
-              {list.map((it, i) => (
-                <li key={i} className="rounded-md border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-800">
-                  <span className="mr-2 text-xs uppercase opacity-60">{it.kind}</span>
-                  {it.kind === "task" ? (
-                    <>
-                      {it.title}
-                      {it.clientName && <span className="opacity-60"> · {it.clientName}</span>}
-                    </>
-                  ) : (
-                    it.title
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        <ol className="space-y-4">
+          {[...byDay.entries()].map(([label, list]) => {
+            const d = list[0]!.at;
+            return (
+              <li key={label} className="grid grid-cols-[64px_1fr] gap-4">
+                <div className="h-fit rounded-lg border border-line bg-paper py-2 text-center shadow-soft">
+                  <p className="text-[11px] font-semibold text-rust">{part(d, { weekday: "short" })}</p>
+                  <p className="text-[24px] font-extrabold leading-none tracking-[-0.04em]">{part(d, { day: "numeric" })}</p>
+                  <p className="text-[11px] font-semibold text-ink-soft">{part(d, { month: "short" })}</p>
+                </div>
+                <div>
+                  <h2 className="mb-2 pt-1 text-[13px] font-semibold text-ink-soft">{label}</h2>
+                  <ul className="space-y-2">
+                    {list.map((it, i) => {
+                      const Icon = it.kind === "task" ? ListTodo : Receipt;
+                      return (
+                        <li key={i} className="flex items-center gap-3 rounded-lg border border-line bg-paper px-3.5 py-3">
+                          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${it.kind === "task" ? "bg-sand text-rust" : "bg-warn-tint text-warn"}`}>
+                            <Icon size={16} aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[14px] font-semibold">{it.title}</span>
+                            {it.kind === "task" && it.clientName && <span className="block text-[12px] text-ink-soft">{it.clientName}</span>}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </main>
   );
 }
+
+// Private, per-request page: render on each request instead of prerendering.
+export const instant = false;

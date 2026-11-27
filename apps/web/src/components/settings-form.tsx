@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
+import { Check } from "lucide-react";
 
 const TIMEZONES = ["Asia/Karachi", "Asia/Dubai", "Asia/Riyadh", "Europe/London", "America/New_York", "UTC"];
+const input = "block w-full rounded-md border border-line bg-cream px-3 py-2.5 text-[14px]";
 
 export function SettingsForm({ initial }: { initial: { timezone: string; ownerWhatsappChatId: string } }) {
   const [timezone, setTimezone] = useState(initial.timezone);
@@ -20,41 +22,37 @@ export function SettingsForm({ initial }: { initial: { timezone: string; ownerWh
   }
 
   return (
-    <form onSubmit={save} className="space-y-4">
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Timezone</span>
-        <select
-          value={timezone}
-          onChange={(e) => setTimezone(e.target.value)}
-          className="block w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
-        >
+    <form onSubmit={save} className="space-y-5">
+      <label className="block space-y-1.5 text-[14px]">
+        <span className="font-semibold">Timezone</span>
+        <select value={timezone} onChange={(e) => setTimezone(e.target.value)} className={input}>
           {TIMEZONES.map((t) => (
             <option key={t} value={t}>
               {t}
             </option>
           ))}
         </select>
+        <span className="block text-[12px] text-ink-soft">Nexi sends your daily brief at 08:00 in this timezone.</span>
       </label>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Your own WhatsApp chat id</span>
-        <input
-          value={chatId}
-          onChange={(e) => setChatId(e.target.value)}
-          placeholder="923001234567@s.whatsapp.net"
-          className="block w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
-        />
-        <span className="block text-xs opacity-60">Urgent alerts are sent here. It must be a chat allowed in your WhatsApp connector.</span>
+      <label className="block space-y-1.5 text-[14px]">
+        <span className="font-semibold">Your own WhatsApp chat id</span>
+        <input value={chatId} onChange={(e) => setChatId(e.target.value)} placeholder="923001234567@s.whatsapp.net" className={input} />
+        <span className="block text-[12px] text-ink-soft">Urgent alerts go here. It must be a chat allowed in your WhatsApp connector.</span>
       </label>
       <div className="flex items-center gap-3">
         <button
           type="submit"
           disabled={state === "busy"}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
+          className="rounded-md bg-rust px-4 py-2.5 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
         >
           Save settings
         </button>
-        {state === "saved" && <span className="text-sm opacity-70">Saved</span>}
-        {state === "error" && <span className="text-sm text-red-600">Could not save</span>}
+        {state === "saved" && (
+          <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-ok">
+            <Check size={15} aria-hidden="true" /> Saved
+          </span>
+        )}
+        {state === "error" && <span className="text-[13px] text-rust-deep">Could not save. Check the values and try again.</span>}
       </div>
     </form>
   );

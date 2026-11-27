@@ -12,7 +12,7 @@ test("shows the latest brief, PC status, and records the visit as a brief reques
   await db`insert into settings (key, value) values ('latestBrief', ${db.json(brief)})`;
   await page.goto("/");
   await expect(page.getByTestId("brief-text")).toHaveText(brief.text);
-  await expect(page.getByText("PC offline")).toBeVisible();
+  await expect(page.getByText("Waiting for your PC")).toBeVisible();
   await expect
     .poll(async () => (await db`select value from settings where key = 'briefRequest'`).length, { timeout: 10_000 })
     .toBe(1);
@@ -21,10 +21,10 @@ test("shows the latest brief, PC status, and records the visit as a brief reques
 
 test("owner message is saved and the Manager's reply arrives live", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Message to the Manager").fill("Kya update hai?");
+  await page.getByLabel("Message to Nexi").fill("Kya update hai?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.locator("li", { hasText: "Kya update hai?" })).toBeVisible();
-  await expect(page.getByText("Manager is thinking…")).toBeVisible();
+  await expect(page.getByText("Nexi is thinking…")).toBeVisible();
 
   const db = sql();
   const [q] = await db`select id from chat_messages where role = 'owner'`;
@@ -35,5 +35,5 @@ test("owner message is saved and the Manager's reply arrives live", async ({ pag
   await db.end();
 
   await expect(page.getByText("Sab theek hai, 1 approval baqi hai.")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("Manager is thinking…")).toHaveCount(0);
+  await expect(page.getByText("Nexi is thinking…")).toHaveCount(0);
 });
