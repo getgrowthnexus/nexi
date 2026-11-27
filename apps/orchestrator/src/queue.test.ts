@@ -9,6 +9,7 @@ import * as schema from "@nexi/db";
 import type { Db } from "@nexi/db";
 import { createQueue, JOB_ACCOUNT, JOB_PRIORITY, type NexiQueue } from "./queue";
 import { createUsageGate, UsageLimitError } from "./usage-gate";
+import { BridgeOfflineError } from "./bridge-errors";
 
 const migrationsFolder = fileURLToPath(new URL("../../../packages/db/drizzle", import.meta.url));
 
@@ -98,6 +99,25 @@ describe("queue with pg-boss", () => {
     const waiting = await queue.pendingFor("report");
     expect(waiting).toHaveLength(1);
     expect(waiting[0]!.startAfter.getTime()).toBe(resetAt.getTime());
+    expect(calls).toBe(1);
+  }, 60_000);
+
+  it("a job that needs the offline PC bridge is re-enqueued 60s later, not failed", async () => {
+    await gate().pause("general", new Date(0)); // clear the pause left by the usage-limit test
+    let calls = 0;
+    queue.registerWorker("youtube", async () => {
+      calls++;
+      throw new BridgeOfflineError();
+    });
+    const before = Date.now();
+    await queue.enqueue("youtube", { y: 1 });
+    await until(() => calls === 1);
+    await sleep(500);
+    const waiting = await queue.pendingFor("youtube");
+    expect(waiting).toHaveLength(1);
+    const delay = waiting[0]!.startAfter.getTime() - before;
+    expect(delay).toBeGreaterThanOrEqual(59_000);
+    expect(delay).toBeLessThan(75_000);
     expect(calls).toBe(1);
   }, 60_000);
 

@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it } from "vitest";
+import WebSocket from "ws";
+import { BridgeOfflineError, createBridgeServer, type BridgeServer } from "./bridge-server";
+
+const TOKEN = "test-bridge-token-0123456789";
+let server: BridgeServer | undefined;
+
+afterEach(async () => {
+  await server?.close();
+  server = undefined;
+});
+
+function connect(port: number) {
+  return new Promise<WebSocket>((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/bridge`);
+    ws.once("open", () => resolve(ws));
+    ws.once("error", reject);
+  });
+}
+const nextMessage = (ws: WebSocket) =>
+  new Promise<Record<string, unknown>>((r) => ws.once("message", (d) => r(JSON.parse(String(d)))));
+const closed = (ws: WebSocket) => new Promise<number>((r) => ws.once("close", (code) => r(code)));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("bridge server", () => {
+  it("rejects hello with wrong token", async () => {
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {} });
+    const ws = await connect(server.port);
+    const done = closed(ws);
+    ws.send(JSON.stringify({ type: "hello", token: "wrong" }));
+    expect(await done).toBe(4401);
+    expect(server.isOnline()).toBe(false);
+  });
+
+  it("goes online after a correct hello and delivers incoming messages", async () => {
+    const got: unknown[] = [];
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async (m) => void got.push(...m) });
+    const ws = await connect(server.port);
+    ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    await sleep(100);
+    expect(server.isOnline()).toBe(true);
+    ws.send(JSON.stringify({ type: "wa.incoming", messages: [{ id: "1", chatId: "c", from: "A", text: "hi", at: "t" }] }));
+    await sleep(100);
+    expect(got).toHaveLength(1);
+    ws.close();
+  });
+
+  it("request resolves with the bridge's result", async () => {
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {} });
+    const ws = await connect(server.port);
+    ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    await sleep(100);
+    ws.on("message", (d) => {
+      const m = JSON.parse(String(d));
+      if (m.type === "wa.send") ws.send(JSON.stringify({ type: "result", requestId: m.requestId, ok: true, data: { sent: true } }));
+    });
+    const res = await server.request({ type: "wa.send", chatId: "c", text: "hello" });
+    expect(res).toMatchObject({ ok: true, data: { sent: true } });
+    ws.close();
+  });
+
+  it("request rejects BridgeOfflineError when no bridge is connected", async () => {
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {} });
+    await expect(server.request({ type: "wa.send", chatId: "c", text: "x" })).rejects.toBeInstanceOf(BridgeOfflineError);
+  });
+
+  it("ignores messages before hello", async () => {
+    const got: unknown[] = [];
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async (m) => void got.push(...m) });
+    const ws = await connect(server.port);
+    const done = closed(ws);
+    ws.send(JSON.stringify({ type: "wa.incoming", messages: [{ id: "1", chatId: "c", from: "A", text: "hi", at: "t" }] }));
+    expect(await done).toBe(4401);
+    expect(got).toHaveLength(0);
+  });
+
+  it("goes offline when the bridge disconnects", async () => {
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {} });
+    const ws = await connect(server.port);
+    ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    await sleep(100);
+    ws.close();
+    await sleep(100);
+    expect(server.isOnline()).toBe(false);
+  });
+});

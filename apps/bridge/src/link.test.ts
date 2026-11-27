@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { WebSocketServer } from "ws";
+import { backoffDelay, createLink, type Link } from "./link";
+
+describe("backoffDelay", () => {
+  it("doubles from 1s and caps at 60s", () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 20].map(backoffDelay)).toEqual([
+      1000, 2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000,
+    ]);
+  });
+});
+
+let wss: WebSocketServer | undefined;
+let link: Link | undefined;
+afterEach(async () => {
+  link?.stop();
+  await new Promise<void>((r) => (wss ? wss.close(() => r()) : r()));
+  wss = undefined;
+});
+
+describe("link", () => {
+  it("sends hello with the token on connect and reconnects after the server drops it", async () => {
+    wss = new WebSocketServer({ port: 0 });
+    const port = (wss.address() as { port: number }).port;
+    const hellos: unknown[] = [];
+    let first = true;
+    wss.on("connection", (ws) => {
+      ws.on("message", (d) => {
+        const m = JSON.parse(String(d));
+        if (m.type === "hello") {
+          hellos.push(m);
+          if (first) {
+            first = false;
+            ws.terminate();
+          }
+        }
+      });
+    });
+    link = createLink({ url: `ws://127.0.0.1:${port}`, token: "tok", onMessage: async () => {}, delay: () => 50 });
+    link.start();
+    const end = Date.now() + 5000;
+    while (hellos.length < 2 && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    expect(hellos).toEqual([
+      { type: "hello", token: "tok" },
+      { type: "hello", token: "tok" },
+    ]);
+  });
+});

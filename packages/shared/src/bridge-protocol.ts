@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+/** Messages between the PC bridge and the VPS orchestrator. Anything else is rejected. */
+
+export const WaMessage = z.object({
+  id: z.string().min(1),
+  chatId: z.string().min(1),
+  from: z.string(),
+  text: z.string(),
+  at: z.string(),
+});
+export type WaMessage = z.infer<typeof WaMessage>;
+
+export const BridgeToVps = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("hello"), token: z.string() }),
+  z.object({ type: z.literal("wa.incoming"), messages: z.array(WaMessage) }),
+  z.object({
+    type: z.literal("result"),
+    requestId: z.string(),
+    ok: z.boolean(),
+    data: z.unknown().optional(),
+    error: z.string().optional(),
+  }),
+]);
+export type BridgeToVps = z.infer<typeof BridgeToVps>;
+
+export const VpsToBridge = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("wa.send"), requestId: z.string().min(1), chatId: z.string().min(1), text: z.string().min(1) }),
+  z.object({ type: z.literal("ping") }),
+]);
+export type VpsToBridge = z.infer<typeof VpsToBridge>;
+
+/** A VPS→bridge request before the server assigns its requestId. */
+export type BridgeRequest = { type: "wa.send"; chatId: string; text: string };
+export type BridgeResult = { ok: boolean; data?: unknown; error?: string };

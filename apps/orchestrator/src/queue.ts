@@ -1,7 +1,10 @@
 import { jobKeys, type Db } from "@nexi/db";
 import { eq } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
+import { BridgeOfflineError } from "./bridge-errors";
 import { UsageLimitError, type Account, type UsageGate } from "./usage-gate";
+
+const BRIDGE_RETRY_MS = 60_000;
 
 export type JobType =
   | "client_reply"
@@ -81,6 +84,11 @@ export function createQueue(opts: { boss: PgBoss; db: Db; gate: UsageGate; polli
       if (err instanceof UsageLimitError) {
         await gate.pause(account, err.resetAt);
         await send(env.type, env.data, { startAfter: err.resetAt });
+        return;
+      }
+      if (err instanceof BridgeOfflineError) {
+        // PC is off or offline: wait and try again. Never counts as a failure.
+        await send(env.type, env.data, { startAfter: new Date(Date.now() + BRIDGE_RETRY_MS) });
         return;
       }
       throw err;
