@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { TOTP } from "otpauth";
+import { resetDb } from "./helpers";
+
+test.beforeAll(async () => {
+  await resetDb();
+});
 
 const owner = { name: "Owner", email: "owner@example.com", password: "correct-horse-battery-1" };
 

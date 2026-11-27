@@ -12,3 +12,4 @@ coverage/
 apps/web/test-results/
 apps/web/playwright-report/
 apps/bridge/bridge.log
+pgdata-dev/

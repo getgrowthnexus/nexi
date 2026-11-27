@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// E2E runs against the local PGlite server (`pnpm db:dev` at the repo root, port 5433).
+// E2E runs against the local Postgres 17 from `pnpm db:dev` at the repo root (port 5433).
 export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/postgres";
 const PORT = 3100;
 

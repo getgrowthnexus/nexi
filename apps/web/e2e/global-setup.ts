@@ -1,9 +1,6 @@
-import postgres from "postgres";
-import { E2E_DATABASE_URL } from "../playwright.config";
+import { resetDb } from "./helpers";
 
-/** Start every E2E run from an empty owner/session state. */
+/** Start every E2E run from an empty database. Specs that need a clean state call resetDb() too. */
 export default async function globalSetup() {
-  const sql = postgres(E2E_DATABASE_URL, { max: 1 });
-  await sql`truncate table two_factor, session, account, verification, "user" cascade`;
-  await sql.end();
+  await resetDb();
 }

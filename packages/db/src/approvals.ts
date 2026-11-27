@@ -1,0 +1,36 @@
+import { and, eq, sql } from "drizzle-orm";
+import type { Db } from "./client";
+import { approvals } from "./schema/approvals";
+import { auditLog } from "./schema/agents";
+
+export type ApprovalDecision = { decision: "approve" | "reject"; editedText?: string };
+
+/**
+ * Records the owner's decision. Only a pending approval can be decided, so a double click
+ * or a second device gets "conflict" and nothing runs twice.
+ */
+export async function decideApproval(db: Db, id: number, d: ApprovalDecision): Promise<"ok" | "conflict" | "not_found"> {
+  const edited = d.decision === "approve" && d.editedText?.trim() ? d.editedText.trim() : undefined;
+  const rows = await db
+    .update(approvals)
+    .set({
+      status: d.decision === "approve" ? "approved" : "rejected",
+      decidedAt: new Date(),
+      ...(edited
+        ? { preview: edited, payload: sql`${approvals.payload} || jsonb_build_object('text', ${edited}::text)` }
+        : {}),
+    })
+    .where(and(eq(approvals.id, id), eq(approvals.status, "pending")))
+    .returning({ id: approvals.id });
+  if (rows.length === 1) {
+    await db.insert(auditLog).values({
+      actor: "owner",
+      action: `approval.${d.decision === "approve" ? "approved" : "rejected"}`,
+      target: String(id),
+      details: { edited: Boolean(edited) },
+    });
+    return "ok";
+  }
+  const [exists] = await db.select({ id: approvals.id }).from(approvals).where(eq(approvals.id, id));
+  return exists ? "conflict" : "not_found";
+}
