@@ -5,7 +5,9 @@
 .next/
 .superpowers/
 .turbo/
+.voice-cache/
 apps/bridge/bridge.log
+apps/web/.voice-cache/
 apps/web/playwright-report/
 apps/web/test-results/
 coverage/
