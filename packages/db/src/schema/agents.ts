@@ -21,6 +21,13 @@ export const auditLog = pgTable("audit_log", {
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** One row per singletonKey ever enqueued; makes enqueue idempotent. */
+export const jobKeys = pgTable("job_keys", {
+  key: text("key").primaryKey(),
+  jobId: text("job_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const accountsState = pgTable("accounts_state", {
   /** general | coding */
   account: text("account").primaryKey(),
