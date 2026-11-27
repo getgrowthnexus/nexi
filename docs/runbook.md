@@ -39,7 +39,19 @@ Make random values with `openssl rand -hex 32` (one per secret; use hex, because
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 docker compose -f docker-compose.prod.yml ps
 ```
-The first build takes several minutes. `migrate` runs once and exits; `web`, `orchestrator`, `postgres` and `caddy` stay up. Caddy gets the HTTPS certificate on first visit.
+The first build takes several minutes. `migrate` runs once and exits; `web`, `orchestrator` and `postgres` stay up.
+
+Then put HTTPS in front of it. Pick the case that fits the VPS:
+- **Another app already runs a Caddy on ports 80/443** (the owner's VPS: the JUC site's Caddy). Attach Nexi to it, and let cron repair the link if that app re-creates its Caddy:
+  ```bash
+  chmod +x deploy/caddy-attach.sh
+  deploy/caddy-attach.sh nexi.getgrowthnexus.com
+  echo '*/5 * * * * root /opt/nexi/deploy/caddy-attach.sh nexi.getgrowthnexus.com --quiet' > /etc/cron.d/nexi-caddy
+  ```
+  This appends one block (between `# BEGIN nexi` and `# END nexi`) to that app's Caddyfile; delete the block and `/etc/cron.d/nexi-caddy` to detach.
+- **Empty VPS** (nothing on 80/443): start with `--profile own-proxy` added to the command above; Nexi's own Caddy (`Caddyfile`) runs.
+
+Caddy gets the HTTPS certificate on first visit.
 
 ## 6. Sign in the two Claude accounts (once)
 Nexi uses the official Claude Code sign-in; it never sees your password or tokens.
@@ -97,4 +109,4 @@ crontab -e
 | "Your PC: Offline" | Check `apps\bridge\bridge.log` on the PC; token and URL must match the VPS. |
 | Account "paused until …" | The Claude plan limit was reached; Nexi resumes by itself after the reset time. |
 | "This month's voice limit is reached" | Raise the limit in Settings → Voices (costs ElevenLabs credits). |
-| No HTTPS certificate | DNS must point at the VPS and ports 80/443 must be open; see `logs caddy`. |
+| No HTTPS certificate | DNS must point at the VPS and ports 80/443 must be open; see the Caddy logs (`docker logs juc-caddy-1` on a shared Caddy). |

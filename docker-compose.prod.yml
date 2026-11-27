@@ -1,6 +1,7 @@
-# Production stack for the Hostinger VPS. Start with:
-#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-# See docs/runbook.md.
+# Production stack for the Hostinger VPS. See docs/runbook.md, step 5.
+#   VPS already runs a Caddy on 80/443 (shared):  docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#                                                 then deploy/caddy-attach.sh <domain>
+#   Empty VPS (Nexi owns 80/443):                 add --profile own-proxy to the command above
 
 name: nexi
 
@@ -47,6 +48,10 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
     volumes:
       - voice-cache:/data/voice-cache
+    networks:
+      default:
+        # Unique name for a Caddy shared with other apps (deploy/caddy-attach.sh).
+        aliases: [nexi-web]
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -62,6 +67,9 @@ services:
     volumes:
       # Claude sign-ins for the two accounts live here (owner signs in once; see runbook).
       - claude:/data/claude
+    networks:
+      default:
+        aliases: [nexi-orchestrator]
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -71,6 +79,8 @@ services:
       retries: 3
 
   caddy:
+    # Only on a VPS where nothing else owns ports 80/443 (--profile own-proxy).
+    profiles: [own-proxy]
     image: caddy:2
     restart: unless-stopped
     ports:
