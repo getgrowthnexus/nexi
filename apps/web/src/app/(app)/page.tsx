@@ -18,6 +18,7 @@ import {
   liveStatus,
 } from "@/lib/home-data";
 import { needsOwner, pendingApprovals } from "@/lib/queries";
+import { codingNeedsYou } from "@/lib/coding-data";
 import { requireOwner } from "@/lib/session";
 import { voicePrefs } from "@/lib/voice/service";
 
@@ -44,7 +45,7 @@ export default async function Home() {
   await connection(); // the greeting and numbers depend on the time of the request
   const now = new Date();
   const tz = await ownerTimezone();
-  const [pending, brief, status, chat, stats, voice, meeting, unanswered] =
+  const [pending, brief, status, chat, stats, voice, meeting, unanswered, coding] =
     await Promise.all([
       pendingApprovals(),
       latestBrief(),
@@ -54,12 +55,37 @@ export default async function Home() {
       voicePrefs(),
       latestMeeting(),
       needsOwner(),
+      codingNeedsYou(now),
     ]);
   const toDo = pending.length + unanswered.length;
   const firstName = owner.user.name.split(" ")[0] ?? "";
 
   const approvals = (
     <div className="space-y-8">
+      {coding.length > 0 && (
+        <section aria-labelledby="coding-heading">
+          <SectionTitle
+            id="coding-heading"
+            aside={
+              <Link href="/code" className="text-[13px] font-semibold text-rust hover:underline">
+                Open Code
+              </Link>
+            }
+          >
+            Coding needs you
+          </SectionTitle>
+          <ul className="space-y-2">
+            {coding.map((t) => (
+              <li key={t.id} className="rounded-band border border-line bg-paper p-4 text-[14px] shadow-soft">
+                <p className="text-[12px] font-semibold text-rust-deep">
+                  {t.project} · {t.status === "needs_ok" ? "Needs your OK" : t.status === "failed" ? "Not finished" : "Done, check it"}
+                </p>
+                <p className="font-semibold">{t.summary}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {unanswered.length > 0 && (
         <section aria-labelledby="unanswered-heading">
           <SectionTitle

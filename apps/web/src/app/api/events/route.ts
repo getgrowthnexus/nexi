@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { chatAfter, latestBrief, liveStatus } from "@/lib/home-data";
+import { codingLive } from "@/lib/coding-data";
 import { getSession } from "@/lib/session";
 
 const POLL_MS = 2000;
@@ -14,6 +15,11 @@ export async function GET(req: NextRequest) {
 
   let lastChatId = Number(req.nextUrl.searchParams.get("after") ?? 0) || 0;
   let lastBriefAt = req.nextUrl.searchParams.get("briefAt") ?? "";
+  // The Code page listens only to coding: new steps of any task and a signature of task statuses.
+  const onlyCoding = req.nextUrl.searchParams.get("only") === "coding";
+  const codingParam = req.nextUrl.searchParams.get("codingAfter");
+  let lastCodingEvent = Number(codingParam ?? 0) || 0;
+  let lastSignature: string | null = null;
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
@@ -35,6 +41,15 @@ export async function GET(req: NextRequest) {
       const push = async () => {
         if (closed) return;
         try {
+          if (codingParam !== null) {
+            const live = await codingLive(lastCodingEvent);
+            if (live.events.length || live.signature !== lastSignature) {
+              if (live.events.length) lastCodingEvent = live.events[live.events.length - 1]!.id;
+              send("coding", { events: live.events, signature: live.signature, changed: lastSignature !== null && live.signature !== lastSignature });
+              lastSignature = live.signature;
+            }
+          }
+          if (onlyCoding) return;
           const lines = await chatAfter(lastChatId);
           if (lines.length) {
             lastChatId = lines[lines.length - 1]!.id;

@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, House, Settings, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, House, Settings, Users, type LucideIcon, Code2 } from "lucide-react";
 
 export const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/code", label: "Code", icon: Code2 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

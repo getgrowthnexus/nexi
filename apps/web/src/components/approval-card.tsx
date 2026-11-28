@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { stamp, useTimezone } from "./timezone";
-import { Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
+import { Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon, Code2 } from "lucide-react";
 
 export type ApprovalView = {
   id: number;
@@ -15,8 +15,9 @@ export type ApprovalView = {
   lastError?: string | null;
 };
 
-const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string }> = {
+const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string; noEdit?: boolean }> = {
   client_reply: { label: "Client reply", icon: MessageCircle, draftBy: "Dona's draft" },
+  coding_start: { label: "Start coding", icon: Code2, noEdit: true },
   send_file: { label: "Send file", icon: FileText },
   payment: { label: "Payment", icon: Wallet },
   invoice: { label: "Invoice", icon: Receipt },
@@ -124,6 +125,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           {busy === "approve" ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <Check size={16} aria-hidden="true" />}
           {editing ? "Approve edited" : "Approve"}
         </button>
+        {!kind.noEdit && (
         <button
           type="button"
           disabled={busy !== null || leaving !== null}
@@ -133,6 +135,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           <Pencil size={15} aria-hidden="true" />
           {editing ? "Cancel edit" : "Edit"}
         </button>
+        )}
         <button
           type="button"
           disabled={busy !== null || leaving !== null}

@@ -30,6 +30,9 @@ test("capture main screens", async ({ page }) => {
     await page.goto("/calendar");
     await page.waitForTimeout(800);
     await page.screenshot({ path: out(`calendar-${scheme}`), fullPage: true });
+    await page.goto("/code");
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: out(`code-${scheme}`), fullPage: true });
   }
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/settings");
