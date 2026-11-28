@@ -1,7 +1,7 @@
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { agentRuns, auditLog, type Db } from "@nexi/db";
 import { eq } from "drizzle-orm";
-import { toPlainText } from "@nexi/shared";
+import { assertSubscription, toPlainText } from "@nexi/shared";
 import { z, type ZodType } from "zod";
 import { UsageLimitError, type Account } from "../usage-gate";
 import { rolePrompt, type AgentName } from "./roles";
@@ -117,14 +117,8 @@ export async function runAgent<T = undefined>(
 
     for await (const msg of stream as AsyncIterable<Record<string, unknown>>) {
       if (msg.type === "system" && msg.subtype === "init") {
-        // Owner rule: agents run on the Claude subscription login only, never on a paid API key.
-        // The init message arrives before the first request, so leaving here means nothing is billed.
-        const source = String(msg.apiKeySource ?? "none");
-        if (source !== "none") {
-          throw new Error(
-            `Claude account "${opts.account}" would use an API key (${source}), not the subscription login. Nexi runs on the subscription only: remove the key and sign in with claude /login.`,
-          );
-        }
+        // Owner rule: subscription login only. The init message comes before any request, so nothing is billed.
+        assertSubscription(msg, opts.account);
       } else if (msg.type === "rate_limit_event") {
         const info = msg.rate_limit_info as { status?: string; resetsAt?: number } | undefined;
         if (info?.status === "rejected") {

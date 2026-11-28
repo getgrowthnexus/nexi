@@ -11,6 +11,54 @@ export const WaMessage = z.object({
 });
 export type WaMessage = z.infer<typeof WaMessage>;
 
+export const CodeProjectRef = z.object({
+  kind: z.enum(["repo", "pc_git", "pc_folder"]),
+  repo: z.string().optional(),
+  pcPath: z.string().optional(),
+  liveUrl: z.string().optional(),
+  deployTarget: z.enum(["vercel", "netlify", "vps", "none"]),
+  deployProjectId: z.string().optional(),
+});
+
+/** VPS → PC: run one coding task. Credentials are for the bridge's own git/API calls, never for the agents. */
+export const CodeRun = z.object({
+  type: z.literal("code.run"),
+  taskId: z.number().int(),
+  project: CodeProjectRef,
+  summary: z.string().min(1),
+  credentials: z.object({
+    github: z.object({ token: z.string().min(1), login: z.string() }).optional(),
+    deploy: z.object({ kind: z.enum(["vercel", "netlify"]), token: z.string().min(1) }).optional(),
+  }),
+});
+export type CodeRun = z.infer<typeof CodeRun>;
+
+export const CodeCancel = z.object({ type: z.literal("code.cancel"), taskId: z.number().int() });
+export type CodeCancel = z.infer<typeof CodeCancel>;
+
+export const CodeProgress = z.object({
+  type: z.literal("code.progress"),
+  taskId: z.number().int(),
+  agent: z.enum(["alice", "iqra", "bridge"]),
+  text: z.string().max(500),
+});
+export type CodeProgress = z.infer<typeof CodeProgress>;
+
+export const CodeResult = z.object({
+  type: z.literal("code.result"),
+  taskId: z.number().int(),
+  status: z.enum(["done", "done_with_problem", "failed", "needs_ok", "limit", "busy"]),
+  summary: z.string(),
+  branch: z.string().optional(),
+  prUrl: z.string().optional(),
+  liveUrl: z.string().optional(),
+  backupPath: z.string().optional(),
+  attempts: z.number().int(),
+  resetAt: z.string().optional(),
+  error: z.string().optional(),
+});
+export type CodeResult = z.infer<typeof CodeResult>;
+
 export const BridgeToVps = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hello"), token: z.string() }),
   z.object({ type: z.literal("wa.incoming"), messages: z.array(WaMessage) }),
@@ -21,6 +69,8 @@ export const BridgeToVps = z.discriminatedUnion("type", [
     data: z.unknown().optional(),
     error: z.string().optional(),
   }),
+  CodeProgress,
+  CodeResult,
 ]);
 export type BridgeToVps = z.infer<typeof BridgeToVps>;
 
@@ -34,6 +84,8 @@ export const VpsToBridge = z.discriminatedUnion("type", [
     key: z.string().min(1).max(200).optional(),
   }),
   z.object({ type: z.literal("ping") }),
+  CodeRun,
+  CodeCancel,
 ]);
 export type VpsToBridge = z.infer<typeof VpsToBridge>;
 
