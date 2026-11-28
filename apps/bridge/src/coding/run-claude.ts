@@ -37,7 +37,17 @@ const ENV_KEYS = [
 export function codingEnv(): Record<string, string> {
   const env: Record<string, string> = {};
   for (const k of ENV_KEYS) if (process.env[k] !== undefined) env[k] = process.env[k]!;
-  return { ...env, CLAUDE_AGENT_SDK_CLIENT_APP: "nexi-bridge/0.1.0" };
+  return {
+    ...env,
+    CLAUDE_AGENT_SDK_CLIENT_APP: "nexi-bridge/0.1.0",
+    // The agents' git gets no credentials (empty credential.helper, no prompts): it cannot push or use
+    // the PC's saved GitHub login. The bridge pushes with its own per-task token after Iqra passes.
+    GIT_TERMINAL_PROMPT: "0",
+    GCM_INTERACTIVE: "never",
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "credential.helper",
+    GIT_CONFIG_VALUE_0: "",
+  };
 }
 
 const inside = (root: string, p: string) => {

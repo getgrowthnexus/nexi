@@ -57,6 +57,8 @@ describe("runClaude", () => {
     expect(seen.options!.cwd).toBe("C:\\work\\juc");
     expect(typeof seen.options!.canUseTool).toBe("function");
     expect(codingEnv().GITHUB_TOKEN).toBeUndefined();
+    // Final review C2: the agent's own git cannot use the PC's saved GitHub login, so it cannot push.
+    expect(env).toMatchObject({ GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "credential.helper", GIT_CONFIG_VALUE_0: "" });
     delete process.env.GITHUB_TOKEN;
   });
 

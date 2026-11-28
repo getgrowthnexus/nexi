@@ -27,13 +27,47 @@ describe("blockedCommand (agents never delete)", () => {
     ]) expect(blockedCommand(cmd), cmd).not.toBeNull();
   });
 
+  it("final review C1/C2: no way around the guard with git options, subshells, other tools or pushes", () => {
+    for (const cmd of [
+      "git rm -r src",
+      "git -C . clean -fdx",
+      "git -c core.x=y reset --hard",
+      "git --git-dir=.git branch -D x",
+      "git stash drop",
+      "git stash clear",
+      "git tag -d v1",
+      "git worktree remove ../w",
+      "git update-ref -d refs/heads/x",
+      "git checkout -f main",
+      "git switch --discard-changes main",
+      "git push origin HEAD:main",
+      "git push",
+      "xargs rm -rf",
+      "(rm -rf src)",
+      "echo $(rm -rf src)",
+      "env rm -rf src",
+      "find . -name '*.ts' -delete",
+      "find . -exec rm {} +",
+      `node -e "require('fs').rmSync('src', {recursive:true})"`,
+      `python -c "import shutil; shutil.rmtree('src')"`,
+      "gh api -X DELETE repos/o/r",
+      "gh api --method PUT repos/o/r/pulls/1/merge",
+      "gh pr merge 3",
+      "rm -rf C:/any/dist",
+      "rm -rf ~/.cache",
+      "rm -rf ../other/dist",
+    ]) expect(blockedCommand(cmd), cmd).not.toBeNull();
+  });
+
   it("allows builds, normal git and cleaning build output", () => {
     for (const cmd of [
       "rm -rf .next",
       "rm -rf node_modules dist",
       "Remove-Item -Recurse -Force .next",
       "pnpm build",
-      "git push origin nexi/4-fix",
+      "gh pr view 3",
+      "git log --oneline -5",
+      "git diff main",
       'git commit -m "remove old button"',
       "grep -r rmdir .",
       "npm test",
