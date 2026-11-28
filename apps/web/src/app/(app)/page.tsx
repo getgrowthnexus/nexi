@@ -9,7 +9,8 @@ import { MeetingButton, type Meeting } from "@/components/meeting-panel";
 import { ChaiCup } from "@/components/illustrations";
 import { Empty } from "@/components/page-header";
 import { dayPhase, Scene } from "@/components/scene";
-import { homeStats, OWNER_TZ } from "@/lib/crm-data";
+import { homeStats } from "@/lib/crm-data";
+import { ownerTimezone } from "@/lib/owner-timezone";
 import {
   chatAfter,
   latestBrief,
@@ -20,18 +21,18 @@ import { needsOwner, pendingApprovals } from "@/lib/queries";
 import { requireOwner } from "@/lib/session";
 import { voicePrefs } from "@/lib/voice/service";
 
-function ownerHour(now: Date) {
+function ownerHour(now: Date, tz: string) {
   return Number(
     new Intl.DateTimeFormat("en-GB", {
-      timeZone: OWNER_TZ,
+      timeZone: tz,
       hour: "2-digit",
       hourCycle: "h23",
     }).format(now),
   );
 }
 
-function greeting(now: Date) {
-  const hour = ownerHour(now);
+function greeting(now: Date, tz: string) {
+  const hour = ownerHour(now, tz);
   if (hour < 5) return "Good evening";
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
@@ -42,6 +43,7 @@ export default async function Home() {
   const owner = await requireOwner(); // pages check the login themselves; see lib/session.ts
   await connection(); // the greeting and numbers depend on the time of the request
   const now = new Date();
+  const tz = await ownerTimezone();
   const [pending, brief, status, chat, stats, voice, meeting, unanswered] =
     await Promise.all([
       pendingApprovals(),
@@ -151,21 +153,21 @@ export default async function Home() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
       <div className="mb-8">
-        <Scene phase={dayPhase(ownerHour(now))}>
+        <Scene phase={dayPhase(ownerHour(now, tz))}>
           <header className="max-w-[62%] px-6 py-8 sm:px-8 sm:py-10">
             <p
               className="text-[13px] font-semibold"
               style={{ color: "var(--scene-sub)" }}
             >
               {now.toLocaleDateString("en-GB", {
-                timeZone: OWNER_TZ,
+                timeZone: tz,
                 weekday: "long",
                 day: "numeric",
                 month: "long",
               })}
             </p>
             <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[38px]">
-              {greeting(now)}
+              {greeting(now, tz)}
               {firstName ? `, ${firstName}` : ""}
             </h1>
             <p

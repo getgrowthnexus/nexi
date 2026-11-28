@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, LoaderCircle, MessageCircleWarning } from "lucide-react";
+import { stamp, useTimezone } from "./timezone";
 
 export type NeedsOwnerView = {
   id: number;
@@ -13,6 +14,7 @@ export type NeedsOwnerView = {
 /** A client message Nexi could not handle: the owner answers it on WhatsApp, then clears it here. */
 export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
   const router = useRouter();
+  const tz = useTimezone();
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,14 +82,7 @@ export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
           className="ml-auto text-[12px] text-ink-soft"
           dateTime={message.receivedAt}
         >
-          {new Date(message.receivedAt).toLocaleString("en-GB", {
-            timeZone: "Asia/Karachi",
-            day: "2-digit",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-            hourCycle: "h23",
-          })}
+          {stamp(message.receivedAt, tz)}
         </time>
       </div>
     </article>

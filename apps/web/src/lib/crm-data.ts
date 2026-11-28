@@ -2,10 +2,8 @@ import "server-only";
 import { clients, deliverables, getDb, invoices, messages, projects, tasks } from "@nexi/db";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, ne, sum } from "drizzle-orm";
 
-export const OWNER_TZ = "Asia/Karachi";
-
 export const money = (amount: string | number, currency: string) => `${currency} ${Number(amount).toFixed(2)}`;
-export const day = (d: Date, tz = OWNER_TZ) =>
+export const day = (d: Date, tz: string) =>
   d.toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "numeric" });
 
 export async function listClients() {

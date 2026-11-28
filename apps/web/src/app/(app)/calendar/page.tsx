@@ -3,19 +3,30 @@ import { connection } from "next/server";
 import { ListTodo, Receipt } from "lucide-react";
 import { Sprout } from "@/components/illustrations";
 import { Empty, PageHeader } from "@/components/page-header";
-import { day, OWNER_TZ, upcomingDeadlines } from "@/lib/crm-data";
+import { day, upcomingDeadlines } from "@/lib/crm-data";
+import { ownerTimezone } from "@/lib/owner-timezone";
 
-const part = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { timeZone: OWNER_TZ, ...opts });
+/** Midnight today in the owner's timezone (the server runs in UTC). */
+function startOfOwnerDay(now: Date, tz: string): Date {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+      .formatToParts(now)
+      .map((x) => [x.type, Number(x.value)]),
+  );
+  const start = new Date(now.getTime() - ((p.hour ?? 0) * 3600 + (p.minute ?? 0) * 60 + (p.second ?? 0)) * 1000);
+  start.setMilliseconds(0);
+  return start;
+}
 
 export default async function CalendarPage() {
   await requireOwner(); // pages check the login themselves; see lib/session.ts
   await connection(); // "upcoming" depends on today's date
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const items = await upcomingDeadlines(startOfToday);
+  const tz = await ownerTimezone();
+  const part = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { timeZone: tz, ...opts });
+  const items = await upcomingDeadlines(startOfOwnerDay(new Date(), tz));
   const byDay = new Map<string, typeof items>();
   for (const it of items) {
-    const key = day(it.at, OWNER_TZ);
+    const key = day(it.at, tz);
     byDay.set(key, [...(byDay.get(key) ?? []), it]);
   }
 

@@ -8,6 +8,7 @@ import { SectionTitle } from "@/components/brand";
 import { InvoiceActions } from "@/components/invoice-actions";
 import { ClientBadge, Empty, Panel } from "@/components/page-header";
 import { clientDetail, day, money } from "@/lib/crm-data";
+import { ownerTimezone } from "@/lib/owner-timezone";
 
 const STATUS_STYLE = {
   draft: "bg-sand text-ink-soft",
@@ -19,7 +20,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
   await requireOwner(); // pages check the login themselves; see lib/session.ts
   await connection();
   const { id } = await params;
-  const data = await clientDetail(Number(id));
+  const [data, tz] = await Promise.all([clientDetail(Number(id)), ownerTimezone()]);
   if (!data) notFound();
   const { client, projects, tasks, files, invoices, chat } = data;
 
@@ -57,7 +58,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
                           <li key={t.id} className="flex items-center gap-3 rounded-md px-1 py-2">
                             <Icon size={18} aria-hidden="true" className={t.status === "done" ? "text-ok" : t.status === "doing" ? "text-rust" : "text-ink-soft"} />
                             <span className={`flex-1 text-[14px] ${t.status === "done" ? "text-ink-soft line-through" : ""}`}>{t.title}</span>
-                            {t.dueAt && <span className="text-[12px] font-semibold text-ink-soft">{day(t.dueAt)}</span>}
+                            {t.dueAt && <span className="text-[12px] font-semibold text-ink-soft">{day(t.dueAt, tz)}</span>}
                           </li>
                         );
                       })}
@@ -77,7 +78,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
                   <li key={inv.id} className={`flex flex-wrap items-center gap-3 px-4 py-4 ${i > 0 ? "border-t border-line" : ""}`}>
                     <span className="text-[17px] font-extrabold tracking-[-0.02em]">{money(inv.amount, inv.currency)}</span>
                     <span className={`rounded-full px-3 py-1 text-[12px] font-semibold capitalize ${STATUS_STYLE[inv.status]}`}>{inv.status}</span>
-                    {inv.dueAt && <span className="text-[13px] text-ink-soft">due {day(inv.dueAt)}</span>}
+                    {inv.dueAt && <span className="text-[13px] text-ink-soft">due {day(inv.dueAt, tz)}</span>}
                     <span className="ml-auto">
                       <InvoiceActions invoiceId={inv.id} status={inv.status} />
                     </span>
@@ -102,7 +103,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-[14px] font-semibold">{f.title}</span>
-                        <span className="block text-[12px] text-ink-soft">{f.sentAt ? `Sent ${day(f.sentAt)}` : "Not sent yet"}</span>
+                        <span className="block text-[12px] text-ink-soft">{f.sentAt ? `Sent ${day(f.sentAt, tz)}` : "Not sent yet"}</span>
                       </span>
                     </a>
                   </li>

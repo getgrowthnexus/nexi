@@ -5,6 +5,8 @@ import { Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
 import { liveStatus } from "@/lib/home-data";
 import { getSession } from "@/lib/session";
+import { ownerTimezone } from "@/lib/owner-timezone";
+import { TimezoneProvider } from "@/components/timezone";
 import { redirect } from "next/navigation";
 
 // Every dashboard page is private and per-session, so the auth check blocks rendering on purpose.
@@ -15,9 +17,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession();
   if (!session) redirect("/login");
   if (!session.twoFactorVerified) redirect("/setup");
-  const status = await liveStatus();
+  const [status, tz] = await Promise.all([liveStatus(), ownerTimezone()]);
 
   return (
+    <TimezoneProvider tz={tz}>
     <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
       <div className="hidden border-r border-line bg-paper md:block">
       <aside className="sticky top-0 flex h-screen flex-col px-4 py-6">
@@ -52,5 +55,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="min-w-0 pb-24 md:pb-0">{children}</div>
       <TabBar pending={status.pending} />
     </div>
+    </TimezoneProvider>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { stamp, useTimezone } from "./timezone";
 import { Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon } from "lucide-react";
 
 export type ApprovalView = {
@@ -24,6 +25,7 @@ const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string }
 
 export function ApprovalCard({ approval }: { approval: ApprovalView }) {
   const router = useRouter();
+  const tz = useTimezone();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(approval.preview);
   const [busy, setBusy] = useState<"approve" | "reject" | "retry" | null>(null);
@@ -143,7 +145,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
         </>
         )}
         <time className="ml-auto text-[12px] text-ink-soft" dateTime={approval.createdAt}>
-          {new Date(approval.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+          {stamp(approval.createdAt, tz)}
         </time>
       </div>
     </article>

@@ -7,10 +7,7 @@ import { AgentAvatar } from "./agent-avatar";
 import { SectionTitle } from "./brand";
 import { SpeakButton } from "./speak-button";
 import { speakLine } from "@/lib/audio-player";
-
-const TZ = "Asia/Karachi";
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { timeZone: TZ, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+import { stamp, useTimezone } from "./timezone";
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -28,13 +25,14 @@ function getRecognition(): SpeechRecognitionLike | null {
 }
 
 /** What each live agent is doing, from the live status. */
-function agentState(id: AgentId, s: LiveStatus): { text: string; ring: "online" | "idle" } {
-  if (s.pausedUntil.general) return { text: `Resting until ${fmt(s.pausedUntil.general)}`, ring: "idle" };
+function agentState(id: AgentId, s: LiveStatus, tz: string): { text: string; ring: "online" | "idle" } {
+  if (s.pausedUntil.general) return { text: `Resting until ${stamp(s.pausedUntil.general, tz)}`, ring: "idle" };
   if (id === "whatsapp-client" && !s.bridgeOnline) return { text: "Waiting for your PC", ring: "idle" };
   return { text: "Ready", ring: "online" };
 }
 
 function TeamStrip({ status }: { status: LiveStatus }) {
+  const tz = useTimezone();
   const live = TEAM.filter((a) => a.phase === 1);
   const later = TEAM.filter((a) => a.phase > 1);
   return (
@@ -44,7 +42,7 @@ function TeamStrip({ status }: { status: LiveStatus }) {
       </h2>
       <ul className="flex gap-3 overflow-x-auto pb-1">
         {live.map((a) => {
-          const st = agentState(a.id, status);
+          const st = agentState(a.id, status, tz);
           return (
             <li key={a.id} className="flex min-w-[168px] items-center gap-3 rounded-lg bg-cream px-3 py-3 transition-colors hover:bg-sand">
               <AgentAvatar id={a.id} size={38} ring={st.ring} />
@@ -83,6 +81,7 @@ export function HomeLive(props: {
   stats: React.ReactNode;
   autoRead?: boolean;
 }) {
+  const tz = useTimezone();
   const [brief, setBrief] = useState(props.brief);
   const [chat, setChat] = useState(props.chat);
   const [status, setStatus] = useState(props.status);
@@ -240,7 +239,7 @@ export function HomeLive(props: {
               <div className="rounded-band border border-line bg-paper p-4 shadow-soft">
                 <div className="mb-3 flex items-center gap-2 text-[12px] text-ink-soft">
                   <AgentAvatar id="manager" size={22} />
-                  <span className="flex-1">Updated {fmt(brief.createdAt)}</span>
+                  <span className="flex-1">Updated {stamp(brief.createdAt, tz)}</span>
                   <SpeakButton id={`brief-${brief.createdAt}`} agent="manager" text={toPlainText(brief.text)} ariaLabel="Listen to the brief" />
                 </div>
                 <p data-testid="brief-text" className="whitespace-pre-wrap text-[14px] leading-6">
