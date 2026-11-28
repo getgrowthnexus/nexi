@@ -140,11 +140,11 @@ describe("publish", () => {
   });
 
   it("final review I4: a local merge only goes into the base branch, and a failed merge is aborted", async () => {
-    const ws: Workspace = { dir: "C:\w\worktrees\3", kind: "pc_git", branch: "nexi/3-fix", baseBranch: "main", hasRemote: false, ownerDir: "C:\app" };
-    const pcRun = { ...run("none"), project: { kind: "pc_git" as const, pcPath: "C:\app", deployTarget: "none" as const } };
+    const ws: Workspace = { dir: "C:/w/worktrees/3", kind: "pc_git", branch: "nexi/3-fix", baseBranch: "main", hasRemote: false, ownerDir: "C:/app" };
+    const pcRun = { ...run("none"), project: { kind: "pc_git" as const, pcPath: "C:/app", deployTarget: "none" as const } };
 
     const other = fakeDeps(() => undefined);
-    other.d.git = async (args, cwd) => (other.gitCalls.push(args), args[0] === "status" ? (cwd === "C:\app" ? "" : " M a") : args[0] === "rev-parse" ? "feature-x" : "");
+    other.d.git = async (args, cwd) => (other.gitCalls.push(args), args[0] === "status" ? (cwd === "C:/app" ? "" : " M a") : args[0] === "rev-parse" ? "feature-x" : "");
     const r1 = await publish(ws, pcRun, "x", other.d);
     expect(r1.status).toBe("failed");
     expect(r1.note).toContain("feature-x");
@@ -153,7 +153,7 @@ describe("publish", () => {
     const conflict = fakeDeps(() => undefined);
     conflict.d.git = async (args, cwd) => {
       conflict.gitCalls.push(args);
-      if (args[0] === "status") return cwd === "C:\app" ? "" : " M a";
+      if (args[0] === "status") return cwd === "C:/app" ? "" : " M a";
       if (args[0] === "rev-parse") return "main";
       if (args[0] === "merge" && !args.includes("--abort")) throw new Error("CONFLICT in a.ts");
       return "";
