@@ -68,10 +68,10 @@ Recorded 2026-11-27 from the build ledger. Each line: what was decided, why, and
 - ~~M1 web UI hardcodes Asia/Karachi~~ fixed 2026-11-28 (ownerTimezone + TimezoneProvider; e2e/timezone.spec.ts RED→GREEN).
 - M2 voice cap 0 falls back to 7,000 (Number||default).
 - M3 releaseChars not under the advisory lock; concurrent identical cache misses both pay; replay needs listVoices when voice not pinned.
-- M4 no Origin check on POST routes (SameSite=Lax only).
+- ~~M4 no Origin check on POST routes~~ fixed 2026-11-28 (lib/same-origin.ts in proxy.ts; same-origin.test + e2e "M4: a POST from another site" RED→GREEN).
 - M5 crash windows between claim and send, and between createApproval and markHandled.
 - M6 empty reply hits bridge schema and times out (largely closed by C1 fix).
 - M7 bridge JSON.parse outside try.
-- M8 agent subprocess inherits all env secrets.
+- ~~M8 agent subprocess inherits all env secrets~~ fixed 2026-11-28 (agentEnv allowlist in run-agent.ts; run-agent.test "M8" RED→GREEN).
 - M9 push endpoint accepts any URL (owner-only SSRF).
 - M10 no auto-restart of unhealthy orchestrator; claude-code CLI unpinned; voice cache never shrinks; ok:false path leaves an MCP draft.
