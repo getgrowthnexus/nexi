@@ -37,6 +37,10 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Dashboard UI language: English. Dark/light theme toggle.
 - All code, comments, docs and commits in English.
 - Login: password + 2FA, single user.
+- OWNER RULE (2026-11-28): agent text never shows "*" or other markdown, anywhere. Every role prompt gets PLAIN_TEXT_RULE (agents/roles.ts), runAgent passes all text and structured strings through toPlainText (packages/shared/src/plain-text.ts), Home strips stored text on display.
+- Structured agent output: the Claude CLI validates --json-schema with Ajv draft-07. Always build schemas with cliJsonSchema() (draft-7, no "$schema"); run-agent.test compiles the real schemas with Ajv. Mocked SDK tests cannot catch CLI-side errors.
+- Settings jsonb gotcha: a digits-only string (a phone number) comes back as a number. Read settings with type-tolerant helpers (normalizeOwnerChat accepts numbers).
+- Auto-replies: Settings "Client replies" (key `autoReplies`, default off = every reply is an approval card). The whatsapp-mcp connector's own allowFromClaude is ON because Claude Desktop uses it, so Nexi's switch is the one that matters.
 
 ## Key decisions
 - 2026-11-27: Design follows the Growth Nexus agency site: cream #FAF9E4, paper #FFFDF8, blush #F8E6DE, line #E0CAB5, ink #33241F, rust #BA4C33 (deep #8E3E2C); Manrope; radii 4/8/12/18; arch "n" mark. Dark mode = roasted coffee (#1E1512). Tokens in apps/web/src/app/globals.css. App shell: sidebar (desktop) + bottom tab bar (mobile), lucide icons.
@@ -68,19 +72,21 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-28: VPS secrets live only in /opt/nexi/.env.production (mode 600, symlinked as .env so plain `docker compose` reads it). VAPID_SUBJECT is the site URL (no email shared). The VPS clones over SSH alias `github-nexi` with read-only deploy key "nexi-vps (read-only)".
 
 ## Current status
-Phase 1 complete, reviewed and merged into `main` (2026-11-27). 153 unit + 32 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
-Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy, HTTPS, both Claude accounts signed in (Pro), owner account with 2FA created. PC bridge runs as the "Nexi Bridge" scheduled task (headless, apps/bridge/bridge.log) and is online. `allowFromClaude` in whatsapp-mcp stays OFF (owner's choice, 2026-11-28): every client reply is an approval card for now. Nightly DB backup at 03:15 to /opt/nexi-backups (14 days, /etc/cron.d/nexi-backup).
+Phase 1 complete (2026-11-27). 177 unit + 32 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
+Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy, HTTPS, both Claude accounts signed in (Pro), owner account with 2FA created. PC bridge runs as the "Nexi Bridge" scheduled task (headless, apps/bridge/bridge.log) and is online. Auto-replies OFF (owner's choice): every client reply is an approval card. A real structured agent call was checked on the VPS after the schema fix. Owner's number 923271129295 added to the whatsapp-mcp allowlist for urgent alerts (backup config.json.bak-nexi); the owner chat setting holds it as a wa.me link, which Nexi now normalizes. Nightly DB backup at 03:15 to /opt/nexi-backups (14 days, /etc/cron.d/nexi-backup).
+The first live test message (messages.id 106) gave up after 3 failed attempts (schema bug) and was not answered.
 
 ## Next steps
-1. Owner, in Settings: own WhatsApp chat id for urgent alerts, phone alerts (add to Home Screen first), voices.
-2. Owner test (runbook step 10): a WhatsApp message from a second phone should show an approval card and a phone alert.
-3. Later, when the owner trusts the replies: turn `approvals.allowFromClaude` on in the whatsapp-mcp config.json.
+1. Owner test: a new WhatsApp message from a second phone should show an approval card and a WhatsApp alert; turn on phone alerts in Settings (add to Home Screen first) and pick voices.
+2. Show "gave up" client messages on Home, not only as an alert (today an unanswered message is visible only in the brief/audit when alerts fail).
+3. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 4. Check the review's "declined to judge" items live (SSE through Caddy encode, bridge auto-restart after a PC reboot).
 5. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
 6. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
 7. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-28: Owner's first live test got no card: every structured agent call failed on the real CLI (zod 2020-12 $schema) and the owner alert failed (wa.me link, +92 number not allowlisted). Fixed with tests, added the auto-reply switch (default off) and the no-markdown rule, allowlisted the owner's number, redeployed.
 - 2026-11-28: Both Claude logins and owner /setup done; PC bridge installed (fixed install-service.ps1: cmd /c quoting made the task exit 0x1; now headless via conhost) and online; nightly backup cron.
 - 2026-11-28: Deployed to the VPS beside JUC and Studio (shared Caddy via caddy-attach.sh). Fixed the Docker build (embedded-postgres linux script) and an orchestrator start crash (web-push default import) with a plain-Node module-load test.
 - 2026-11-28: Created private repo getgrowthnexus/nexi (gh CLI login as getgrowthnexus), pushed main, runbook now clones with a read-only deploy key.
