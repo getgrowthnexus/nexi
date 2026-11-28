@@ -75,4 +75,14 @@ describe("coding intake from Nexi's chat turn", () => {
     const { db } = await setup();
     expect(await knownProjectsText(db)).toContain("juc site (also: juc) - repo getgrowthnexus/juc");
   });
+
+  it("final review I8: a name that matches two projects creates no task", async () => {
+    const { db, onApprovalCreated } = await setup();
+    await db.insert(codeProjects).values({ name: "juc admin", aliases: ["juc"], kind: "repo", repo: "x/juc-admin", deployTarget: "none" });
+    const r = await intakeCoding(db, turn({ projectName: "juc", summary: "x", size: "small" }), { onApprovalCreated });
+    expect(r.taskId).toBeUndefined();
+    expect(r.unknownProject).toBe("juc");
+    expect(await db.select().from(codingTasks)).toHaveLength(0);
+  });
 });
+

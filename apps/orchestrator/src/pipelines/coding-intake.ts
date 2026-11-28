@@ -42,10 +42,14 @@ export async function knownProjectsText(db: Db): Promise<string> {
     .join("\n");
 }
 
+/** The one project this name means, or undefined when none or more than one match (then Nexi asks). */
 async function findProject(db: Db, name: string) {
   const n = norm(name);
   const rows = await db.select().from(codeProjects);
-  return rows.find((p) => p.name === n || p.aliases.some((a) => norm(a) === n));
+  const byName = rows.filter((p) => p.name === n);
+  if (byName.length === 1) return byName[0];
+  const matches = rows.filter((p) => p.name === n || p.aliases.some((a) => norm(a) === n));
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 async function onlyAccount(db: Db, kind: "vercel" | "netlify") {
