@@ -22,6 +22,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - `docs/runbook.md` — VPS deploy and operations guide
 - `docs/phase-1-decisions.md` — every build decision, review fixes, deferred minor issues
 - `docs/superpowers/specs/2026-11-28-phase-2-coding-design.md` + `docs/superpowers/plans/2026-11-28-phase-2-coding.md` — Phase 2 (Alice + Iqra) design and plan
+- `docs/phase-2-decisions.md` — Phase 2 rulings, review fixes, deferred minors
 - `apps/bridge/src/coding/` — coding on the PC: workspace (clone/branch/worktree/zip backup), run-claude (agent runner + tool guard), task-runner (Alice → Iqra → 2 fix rounds), publish (push, PR, squash-merge, Vercel/Netlify deploy), coding-host (one task at a time, outbox), roles/alice.md + iqra.md
 - `apps/orchestrator/src/coding-dispatch.ts` (picks the next task, records progress/results), `src/pipelines/coding-intake.ts` (Nexi's chat turn → project + task)
 - `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`, `.env.production.example` — production deploy
@@ -96,7 +97,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
 4. Owner: add a GitHub token in Settings > Connected accounts, then give Nexi a small task on a test repo in Home chat (Phase 2 real check).
-5. Phase 2 deferred minors (ledger .superpowers/sdd/2026-11-28-phase-2-coding/progress.md, "minor (deferred)"): Vercel deploy name field, cancel during deploy wait, retry button on Code page, PATCH project accounts + 409 on duplicate name, validate repo name, Iqra without Write/Edit.
+5. Phase 2 deferred minors (docs/phase-2-decisions.md): Vercel deploy name field, cancel during deploy wait, retry button on Code page, PATCH project accounts + 409 on duplicate name, validate repo name, Iqra without Write/Edit.
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
