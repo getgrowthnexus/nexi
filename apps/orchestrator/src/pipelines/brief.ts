@@ -1,5 +1,5 @@
-import { approvals, auditLog, chatMessages, clients, messages, settings, type Db } from "@nexi/db";
-import { and, asc, desc, eq, gte, isNull } from "drizzle-orm";
+import { approvals, auditLog, chatMessages, clients, codeProjects, codingTasks, messages, settings, type Db } from "@nexi/db";
+import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
 import type { runAgent as RunAgent } from "../agents/run-agent";
 import { intakeCoding, knownProjectsText, ManagerTurn } from "./coding-intake";
 
@@ -35,8 +35,19 @@ export async function buildBriefInput(db: Db, since: Date, tz: string) {
     .from(approvals)
     .where(eq(approvals.status, "pending"));
 
+  const coding = await db
+    .select({ name: codeProjects.name, summary: codingTasks.summary, status: codingTasks.status, prUrl: codingTasks.prUrl, liveUrl: codingTasks.liveUrl })
+    .from(codingTasks)
+    .innerJoin(codeProjects, eq(codeProjects.id, codingTasks.projectId))
+    .where(or(gte(codingTasks.createdAt, since), gte(codingTasks.endedAt, since)))
+    .orderBy(asc(codingTasks.createdAt));
+
   const lines: string[] = [`Since: ${formatTime(since, tz)} (${tz})`, `Pending approvals: ${pendingRows.length}`];
   for (const p of pendingRows) lines.push(`- waiting: ${p.reason} | draft: ${p.preview}`);
+  if (coding.length) {
+    lines.push("", "Coding work (Alice and Iqra):");
+    for (const c of coding) lines.push(`- ${c.name}: ${c.summary} - ${c.status}${c.prUrl ? ` - ${c.prUrl}` : ""}${c.liveUrl ? ` - live ${c.liveUrl}` : ""}`);
+  }
   if (msgs.length === 0 && events.length === 0) {
     lines.push("No new activity since the last visit.");
   } else {

@@ -11,6 +11,8 @@ type Deps = {
   tz: () => Promise<string>;
   now?: () => Date;
   intervalMs?: number;
+  /** Phase 2: picks the next coding task for the PC. */
+  coding?: { tick: () => Promise<void> };
 };
 
 const DAILY_BRIEF_HOUR = 8;
@@ -52,6 +54,7 @@ export function createScheduler(deps: Deps) {
       await setSetting(db, "lastDailyBrief", local.date);
     }
 
+    await deps.coding?.tick().catch((e) => console.error("coding dispatch failed", e));
     await setSetting(db, "status", { bridgeOnline: deps.isBridgeOnline(), at: t.toISOString() });
   }
 

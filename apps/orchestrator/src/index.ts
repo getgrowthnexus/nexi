@@ -9,6 +9,7 @@ import { PgBoss } from "pg-boss";
 import { runAgent } from "./agents/run-agent";
 import { createBridgeServer } from "./bridge-server";
 import { createApprovalExecutor } from "./execute-approval";
+import { createCodingDispatch, type CodingDispatch } from "./coding-dispatch";
 import { answerOwnerMessages, DEFAULT_TZ, getSetting, runBrief, setSetting } from "./pipelines/brief";
 import { runMeeting } from "./pipelines/meeting";
 import { createWhatsAppPipeline } from "./pipelines/whatsapp";
@@ -58,11 +59,18 @@ async function main() {
       void messageId;
     },
   });
+  // Created after the bridge (it sends through it); the bridge reports coding messages to it.
+  let coding: CodingDispatch | undefined;
   const bridge = await createBridgeServer({
     token: required("NEXI_BRIDGE_TOKEN"),
     server: http,
     onIncoming: (m) => whatsapp.ingest(m),
+    onCode: async (m) => {
+      if (m.type === "code.progress") await coding?.onProgress(m);
+      else await coding?.onResult(m);
+    },
   });
+  coding = createCodingDispatch({ db, bridge, gate, notify: (e) => notifier.notify(e) });
   const executor = createApprovalExecutor({
     db,
     bridge,
@@ -106,6 +114,7 @@ async function main() {
     executor,
     isBridgeOnline: () => bridge.isOnline(),
     tz,
+    coding,
     hasUnansweredChat: async () =>
       (await db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.role, "owner"), isNull(chatMessages.answeredAt)))).map(
         (r) => r.id,

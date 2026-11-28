@@ -76,6 +76,29 @@ describe("bridge server", () => {
     ws.close();
   });
 
+  it("code messages from an authed bridge reach onCode; before hello they are ignored; send reaches the bridge", async () => {
+    const got: unknown[] = [];
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {}, onCode: async (m) => void got.push(m) });
+    const ws = await connect(server.port);
+    ws.send(JSON.stringify({ type: "code.progress", taskId: 1, agent: "alice", text: "early" }));
+    await sleep(50);
+    expect(got).toHaveLength(0);
+    const ws2 = await connect(server.port);
+    ws2.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    await sleep(100);
+    const incoming = nextMessage(ws2);
+    expect(server.send({ type: "code.cancel", taskId: 4 })).toBe(true);
+    expect(await incoming).toEqual({ type: "code.cancel", taskId: 4 });
+    ws2.send(JSON.stringify({ type: "code.progress", taskId: 1, agent: "alice", text: "Reading files" }));
+    ws2.send(JSON.stringify({ type: "code.result", taskId: 1, status: "done", summary: "ok", attempts: 1 }));
+    await sleep(100);
+    expect(got).toEqual([
+      { type: "code.progress", taskId: 1, agent: "alice", text: "Reading files" },
+      { type: "code.result", taskId: 1, status: "done", summary: "ok", attempts: 1 },
+    ]);
+    ws2.close();
+  });
+
   it("request rejects BridgeOfflineError when no bridge is connected", async () => {
     server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {} });
     await expect(server.request({ type: "wa.send", chatId: "c", text: "x" })).rejects.toBeInstanceOf(BridgeOfflineError);

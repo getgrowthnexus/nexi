@@ -3,7 +3,7 @@ import { createTestDb } from "@nexi/db/testing";
 import { getSetting, setSetting } from "./pipelines/brief";
 import { createScheduler } from "./scheduler";
 
-async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]; online?: boolean }) {
+async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]; online?: boolean; codingTicks?: { n: number } }) {
   const db = await createTestDb();
   const jobs: { type: string; data: Record<string, unknown> }[] = [];
   const keys = new Set<string>();
@@ -24,6 +24,7 @@ async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]
     isBridgeOnline: () => opts.online ?? true,
     tz: async () => "Asia/Karachi",
     now: opts.now,
+    coding: opts.codingTicks ? { tick: async () => void opts.codingTicks!.n++ } : undefined,
   });
   return { db, jobs, scheduler };
 }
@@ -32,6 +33,14 @@ async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]
 const at = (iso: string) => () => new Date(iso);
 
 describe("scheduler tick", () => {
+  it("each tick also lets the coding dispatch pick the next task", async () => {
+    const codingTicks = { n: 0 };
+    const { scheduler } = await setup({ now: at("2026-11-28T02:00:00Z"), codingTicks });
+    await scheduler.tick();
+    await scheduler.tick();
+    expect(codingTicks.n).toBe(2);
+  });
+
   it("queues each approved approval once across ticks", async () => {
     const { jobs, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z"), ready: [7] });
     await scheduler.tick();

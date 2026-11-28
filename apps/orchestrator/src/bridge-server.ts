@@ -1,7 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
-import { BridgeToVps, VpsToBridge, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
+import { BridgeToVps, VpsToBridge, type BridgeRequest, type BridgeResult, type CodeProgress, type CodeResult, type WaMessage } from "@nexi/shared";
 import { BridgeOfflineError } from "./bridge-errors";
 
 export { BridgeOfflineError };
@@ -27,6 +27,8 @@ export async function createBridgeServer(opts: {
   port?: number;
   server?: Server;
   onIncoming: (messages: WaMessage[]) => Promise<void>;
+  /** Coding progress and results from the PC (fire-and-forget, not request/response). */
+  onCode?: (msg: CodeProgress | CodeResult) => Promise<void>;
   requestTimeoutMs?: number;
   /** Ping interval; a bridge that misses one pong is dropped (half-open connections). */
   heartbeatMs?: number;
@@ -88,6 +90,8 @@ export async function createBridgeServer(opts: {
       }
       if (msg.type === "wa.incoming") {
         await opts.onIncoming(msg.messages).catch((e) => console.error("bridge onIncoming failed", e));
+      } else if (msg.type === "code.progress" || msg.type === "code.result") {
+        await opts.onCode?.(msg).catch((e) => console.error("bridge onCode failed", e));
       } else if (msg.type === "result") {
         const p = pending.get(msg.requestId);
         if (p) {
@@ -115,6 +119,14 @@ export async function createBridgeServer(opts: {
 
     isOnline(): boolean {
       return active !== null && active.readyState === active.OPEN;
+    },
+
+    /** Fire-and-forget message to the bridge (coding). False when no bridge is connected. */
+    send(msg: VpsToBridge): boolean {
+      const ws = active;
+      if (!ws || ws.readyState !== ws.OPEN) return false;
+      ws.send(JSON.stringify(VpsToBridge.parse(msg)));
+      return true;
     },
 
     request(req: BridgeRequest): Promise<BridgeResult> {

@@ -140,6 +140,20 @@ describe("manager chat claims (I11)", () => {
   });
 });
 
+describe("brief lists coding work", () => {
+  it("tasks created or ended in the period appear with project, status and PR link", async () => {
+    const db = await createTestDb();
+    const [p] = await db.insert(codeProjects).values({ name: "juc site", kind: "repo", deployTarget: "vps" }).returning();
+    await db.insert(codingTasks).values([
+      { projectId: p!.id, summary: "Fix the button", size: "small", status: "done", prUrl: "https://github.com/x/juc/pull/9", createdAt: new Date("2026-11-27T21:00:00Z"), endedAt: new Date("2026-11-27T21:30:00Z") },
+      { projectId: p!.id, summary: "Old work", size: "small", status: "done", createdAt: new Date("2026-11-20T10:00:00Z"), endedAt: new Date("2026-11-20T11:00:00Z") },
+    ]);
+    const input = await buildBriefInput(db, new Date("2026-11-27T00:00:00Z"), TZ);
+    expect(input.text).toContain("juc site: Fix the button - done - https://github.com/x/juc/pull/9");
+    expect(input.text).not.toContain("Old work");
+  });
+});
+
 describe("manager chat hands coding work over", () => {
   it("the owner gets Nexi's reply and the coding task is created; the input lists known projects", async () => {
     const db = await createTestDb();
