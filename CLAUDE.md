@@ -39,6 +39,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Login: password + 2FA, single user.
 - OWNER RULE (2026-11-28): agent text never shows "*" or other markdown, anywhere. Every role prompt gets PLAIN_TEXT_RULE (agents/roles.ts), runAgent passes all text and structured strings through toPlainText (packages/shared/src/plain-text.ts), Home strips stored text on display.
 - Structured agent output: the Claude CLI validates --json-schema with Ajv draft-07. Always build schemas with cliJsonSchema() (draft-7, no "$schema"); run-agent.test compiles the real schemas with Ajv. Mocked SDK tests cannot catch CLI-side errors.
+- Times in the UI: server code uses `await ownerTimezone()` (lib/owner-timezone.ts), client components `useTimezone()` + `stamp()` (components/timezone.tsx). Never hardcode a timezone.
 - Settings jsonb gotcha: a digits-only string (a phone number) comes back as a number. Read settings with type-tolerant helpers (normalizeOwnerChat accepts numbers).
 - Auto-replies: Settings "Client replies" (key `autoReplies`, default off = every reply is an approval card). The whatsapp-mcp connector's own allowFromClaude is ON because Claude Desktop uses it, so Nexi's switch is the one that matters.
 
@@ -72,19 +73,19 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-28: VPS secrets live only in /opt/nexi/.env.production (mode 600, symlinked as .env so plain `docker compose` reads it). VAPID_SUBJECT is the site URL (no email shared). The VPS clones over SSH alias `github-nexi` with read-only deploy key "nexi-vps (read-only)".
 
 ## Current status
-Phase 1 complete (2026-11-27). 177 unit + 32 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
+Phase 1 complete (2026-11-27). 177 unit + 35 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
 Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy, HTTPS, both Claude accounts signed in (Pro), owner account with 2FA created. PC bridge runs as the "Nexi Bridge" scheduled task (headless, apps/bridge/bridge.log) and is online. Auto-replies OFF (owner's choice): every client reply is an approval card. A real structured agent call was checked on the VPS after the schema fix. Owner's number 923271129295 added to the whatsapp-mcp allowlist for urgent alerts (backup config.json.bak-nexi); the owner chat setting holds it as a wa.me link, which Nexi now normalizes. Nightly DB backup at 03:15 to /opt/nexi-backups (14 days, /etc/cron.d/nexi-backup).
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
-3. Check the review's "declined to judge" items live (SSE through Caddy encode, bridge auto-restart after a PC reboot).
-4. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
-5. Fix the deferred minors in docs/phase-1-decisions.md (timezone in UI first).
-6. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
+3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
+4. Fix the deferred minors in docs/phase-1-decisions.md (M2 onwards; M4 Origin check and M8 env secrets matter most).
+5. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-28: Checked live: SSE streams fine through Caddy 2.11 with gzip encode (throwaway test container); bridge task restarts at logon and every minute on failure. Fixed M1 (UI timezone follows Settings), deployed.
 - 2026-11-28: Owner confirmed the live test. Added "Needs your reply" on Home for messages Nexi gave up on (migration 0005 with backfill, API /api/messages/[id]/answered), deployed. Git push from this PC hangs on the Windows credential prompt: push with `-c credential.helper="!gh auth git-credential"`.
 - 2026-11-28: Owner's first live test got no card: every structured agent call failed on the real CLI (zod 2020-12 $schema) and the owner alert failed (wa.me link, +92 number not allowlisted). Fixed with tests, added the auto-reply switch (default off) and the no-markdown rule, allowlisted the owner's number, redeployed.
 - 2026-11-28: Both Claude logins and owner /setup done; PC bridge installed (fixed install-service.ps1: cmd /c quoting made the task exit 0x1; now headless via conhost) and online; nightly backup cron.

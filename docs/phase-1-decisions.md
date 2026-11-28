@@ -65,7 +65,7 @@ Recorded 2026-11-27 from the build ledger. Each line: what was decided, why, and
 - I12 audio overlap — audio-player tests (2) RED→GREEN
 
 ## Deferred minor issues (not fixed yet)
-- M1 web UI hardcodes Asia/Karachi instead of the timezone setting.
+- ~~M1 web UI hardcodes Asia/Karachi~~ fixed 2026-11-28 (ownerTimezone + TimezoneProvider; e2e/timezone.spec.ts RED→GREEN).
 - M2 voice cap 0 falls back to 7,000 (Number||default).
 - M3 releaseChars not under the advisory lock; concurrent identical cache misses both pay; replay needs listVoices when voice not pinned.
 - M4 no Origin check on POST routes (SameSite=Lax only).
