@@ -12,6 +12,19 @@ export function startFakeElevenLabs(): Promise<Server> {
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ tts: ttsCalls }));
       return;
     }
+    // Fake GitHub / Vercel / Netlify "who am I" for connected accounts: tokens starting "good-" are valid.
+    const provider = { "/github/user": "login", "/vercel/v2/user": "vercel", "/netlify/api/v1/user": "netlify" }[url.pathname];
+    if (provider) {
+      const auth = String(req.headers.authorization ?? "");
+      if (!/^(Bearer|token) good-/.test(auth)) {
+        res.writeHead(401, { "content-type": "application/json" }).end("{}");
+        return;
+      }
+      const body =
+        provider === "login" ? { login: "nexi-tester" } : provider === "vercel" ? { user: { username: "vercel-tester" } } : { full_name: "Netlify Tester", slug: "netlify-tester" };
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
+      return;
+    }
     if (req.headers["xi-api-key"] !== FAKE_ELEVENLABS_KEY) {
       res.writeHead(401).end("{}");
       return;

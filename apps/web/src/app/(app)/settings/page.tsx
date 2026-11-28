@@ -6,6 +6,8 @@ import { PageHeader, Panel } from "@/components/page-header";
 import { SettingsForm } from "@/components/settings-form";
 import { VoiceSettings } from "@/components/voice-settings";
 import { PushSettings } from "@/components/push-settings";
+import { IntegrationsSettings } from "@/components/integrations-settings";
+import { listIntegrations } from "@/lib/integrations";
 import { voicePrefs } from "@/lib/voice/service";
 import { liveStatus } from "@/lib/home-data";
 import { getSettingsView } from "@/lib/settings-data";
@@ -13,7 +15,7 @@ import { timezoneOptions } from "@/lib/timezones";
 
 export default async function SettingsPage() {
   await requireOwner(); // pages check the login themselves; see lib/session.ts
-  const [values, status, voice] = await Promise.all([getSettingsView(), liveStatus(), voicePrefs()]);
+  const [values, status, voice, accounts] = await Promise.all([getSettingsView(), liveStatus(), voicePrefs(), listIntegrations()]);
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: values.timezone, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return (
     <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
@@ -28,6 +30,7 @@ export default async function SettingsPage() {
         </section>
         <VoiceSettings initialVoices={voice.agentVoices} />
         <PushSettings publicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
+        <IntegrationsSettings initial={accounts} />
         </div>
         <section aria-labelledby="accounts">
           <SectionTitle id="accounts">Connections</SectionTitle>
