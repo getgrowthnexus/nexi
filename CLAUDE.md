@@ -22,6 +22,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - `docs/runbook.md` — VPS deploy and operations guide
 - `docs/phase-1-decisions.md` — every build decision, review fixes, deferred minor issues
 - `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`, `.env.production.example` — production deploy
+- `deploy/caddy-attach.sh` (shared Caddy link, cron 5 min), `deploy/heal.sh` (restarts an unhealthy Nexi container, cron 2 min)
 
 ## Conventions
 - Local dev DB: `pnpm db:dev` (embedded Postgres 17 on 127.0.0.1:5433). App data is in the UTF-8 database `nexi` (the cluster default on Windows is WIN1252, which cannot store Urdu). Migrate: `cd packages/db && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/nexi npx drizzle-kit migrate`. Unit tests use in-process PGlite (`@nexi/db/testing`).
@@ -43,6 +44,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - API writes must come from the site itself: proxy.ts refuses non-GET /api requests whose Origin host differs from the request host (lib/same-origin.ts). New clients of the API (scripts, the bridge) must send a matching Origin or use their own route outside /api.
 - OWNER RULE (2026-11-28): no Claude API, ever. Agents run only on the two Pro subscription logins. runAgent stops at the CLI init message when apiKeySource is not "none" (ANTHROPIC_API_KEY, apiKeyHelper, a Console /login key), before any request is billed. Never add an Anthropic API key to any env file.
 - Push alerts: only browser push services (FCM, Mozilla, Apple, WNS) are saved or called (isPushServiceEndpoint in packages/shared).
+- Claude Code CLI is pinned in the Dockerfile (2.1.332) to match the Agent SDK in pnpm-lock.yaml; bump both together.
 - Agents get only allowlisted env vars (agentEnv in run-agent.ts). If the Claude CLI needs a new variable, add it there; never pass process.env whole.
 - Settings jsonb gotcha: a digits-only string (a phone number) comes back as a number. Read settings with type-tolerant helpers (normalizeOwnerChat accepts numbers).
 - Auto-replies: Settings "Client replies" (key `autoReplies`, default off = every reply is an approval card). The whatsapp-mcp connector's own allowFromClaude is ON because Claude Desktop uses it, so Nexi's switch is the one that matters.
@@ -87,10 +89,10 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
-4. Fix the deferred minors in docs/phase-1-decisions.md (M2, M3, M5-M7, M10 left).
-5. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
+4. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
 
 ## Session log
+- 2026-11-28: Fixed all remaining deferred minors (M2, M3, M5, M6, M7, M10) with tests; heal cron on the VPS; deployed.
 - 2026-11-28: Owner rule "no Claude API": agents refuse to run on any API key (checked on the VPS: no key in env or Claude dirs). Fixed M9 (push endpoints limited to browser push services), deployed.
 - 2026-11-28: Fixed M4 (Origin check on API writes) and M8 (agent env allowlist), deployed, checked live (cross-site POST 403, real agent call works).
 - 2026-11-28: Checked live: SSE streams fine through Caddy 2.11 with gzip encode (throwaway test container); bridge task restarts at logon and every minute on failure. Fixed M1 (UI timezone follows Settings), deployed.

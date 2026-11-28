@@ -19,6 +19,21 @@ afterEach(async () => {
 });
 
 describe("link", () => {
+  it("M7: a message that is not JSON is ignored and later messages still arrive", async () => {
+    wss = new WebSocketServer({ port: 0 });
+    const port = (wss.address() as { port: number }).port;
+    wss.on("connection", (ws) => {
+      ws.send("not json {");
+      ws.send(JSON.stringify({ type: "wa.send", requestId: "r1", chatId: "c", text: "hi" }));
+    });
+    const got: unknown[] = [];
+    link = createLink({ url: `ws://127.0.0.1:${port}`, token: "tok", onMessage: async (m) => void got.push(m), delay: () => 50 });
+    link.start();
+    const end = Date.now() + 3000;
+    while (got.length < 1 && Date.now() < end) await new Promise((r) => setTimeout(r, 25));
+    expect(got).toEqual([{ type: "wa.send", requestId: "r1", chatId: "c", text: "hi" }]);
+  });
+
   it("sends hello with the token on connect and reconnects after the server drops it", async () => {
     wss = new WebSocketServer({ port: 0 });
     const port = (wss.address() as { port: number }).port;

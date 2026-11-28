@@ -4,6 +4,12 @@ import { eq, sql } from "drizzle-orm";
 /** Owner's choice (2026-11-27): stays inside the pay-as-you-go plan's 10,000 monthly characters. */
 export const DEFAULT_MONTHLY_CAP = 7_000;
 
+/** M2: the saved cap, where 0 is a real choice (no voice). Anything unreadable falls back to the default. */
+export function capFrom(value: unknown): number {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : DEFAULT_MONTHLY_CAP;
+}
+
 export class VoiceBudgetError extends Error {
   constructor(readonly used: number, readonly cap: number) {
     super(`Monthly voice limit reached (${used}/${cap} characters)`);
@@ -40,7 +46,13 @@ export async function reserveChars(db: Db, n: number, now = new Date(), cap = DE
 
 /** Gives characters back when the request failed after reserving. */
 export async function releaseChars(db: Db, n: number, now = new Date()): Promise<void> {
-  const u = await voiceUsage(db, now);
-  const next = { month: u.month, chars: Math.max(0, u.chars - n) };
-  await db.insert(settings).values({ key: "voiceUsage", value: next }).onConflictDoUpdate({ target: settings.key, set: { value: next } });
+  // M3: under the same lock as reserveChars, so a release never overwrites a reservation made meanwhile.
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(4206001)`);
+    const [row] = await tx.select().from(settings).where(eq(settings.key, "voiceUsage"));
+    const prev = row?.value as Usage | undefined;
+    if (!prev || prev.month !== monthOf(now)) return;
+    const next = { month: prev.month, chars: Math.max(0, prev.chars - n) };
+    await tx.update(settings).set({ value: next }).where(eq(settings.key, "voiceUsage"));
+  });
 }

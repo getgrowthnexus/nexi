@@ -1,7 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
-import { BridgeToVps, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
+import { BridgeToVps, VpsToBridge, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
 import { BridgeOfflineError } from "./bridge-errors";
 
 export { BridgeOfflineError };
@@ -121,13 +121,17 @@ export async function createBridgeServer(opts: {
       const ws = active;
       if (!ws || ws.readyState !== ws.OPEN) return Promise.reject(new BridgeOfflineError());
       const requestId = randomUUID();
+      // M6: check against the bridge's own schema first; the bridge drops invalid frames silently,
+      // which used to leave the caller waiting for the full timeout.
+      const frame = VpsToBridge.safeParse({ ...req, requestId });
+      if (!frame.success) return Promise.resolve({ ok: false, error: `invalid bridge request: ${frame.error.issues[0]?.message ?? "bad shape"}` });
       return new Promise<BridgeResult>((resolve, reject) => {
         const timer = setTimeout(() => {
           pending.delete(requestId);
           reject(new BridgeOfflineError("PC bridge did not answer in time"));
         }, opts.requestTimeoutMs ?? 60_000);
         pending.set(requestId, { resolve, reject, timer });
-        ws.send(JSON.stringify({ ...req, requestId }));
+        ws.send(JSON.stringify(frame.data));
       });
     },
 

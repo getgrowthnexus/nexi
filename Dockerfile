@@ -36,7 +36,8 @@ CMD ["pnpm", "--filter", "@nexi/web", "start", "--port", "3000", "--hostname", "
 # ---------- orchestrator: agents, queue, PC bridge endpoint ----------
 FROM source AS orchestrator
 # The official Claude Code CLI, used only by the owner to sign in each account (see docs/runbook.md).
-RUN npm install -g @anthropic-ai/claude-code && mkdir -p /data/claude && chown -R node:node /data
+# M10: pinned to the version the Agent SDK in pnpm-lock.yaml ships with; bump both together.
+RUN npm install -g @anthropic-ai/claude-code@2.1.332 && mkdir -p /data/claude && chown -R node:node /data
 ENV NODE_ENV=production PORT=4000 NEXI_CLAUDE_DIR=/data/claude
 EXPOSE 4000
 USER node

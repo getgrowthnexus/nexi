@@ -1,11 +1,11 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readdirSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createTestDb } from "@nexi/db/testing";
 import { listVoices, synthesize, VoiceBusyError, VoiceKeyError } from "./elevenlabs";
-import { audioCacheKey, readCached, writeCached } from "./cache";
-import { reserveChars, VoiceBudgetError, voiceUsage } from "./budget";
+import { audioCacheKey, onceFor, readCached, trimCache, writeCached } from "./cache";
+import { capFrom, DEFAULT_MONTHLY_CAP, releaseChars, reserveChars, VoiceBudgetError, voiceUsage } from "./budget";
 
 type Call = { url: string; init: RequestInit };
 function fakeFetch(res: { status: number; body?: unknown }, calls: Call[] = []) {
@@ -56,6 +56,35 @@ describe("ElevenLabs client", () => {
 });
 
 describe("audio cache", () => {
+  it("M3: two requests for the same missing line share one ElevenLabs call", async () => {
+    let calls = 0;
+    const make = async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 20));
+      return new Uint8Array([1]).buffer;
+    };
+    const [a, b] = await Promise.all([onceFor("k1", make), onceFor("k1", make)]);
+    expect(calls).toBe(1);
+    expect(a).toBe(b);
+    await onceFor("k1", make);
+    expect(calls).toBe(2);
+    await expect(onceFor("k2", async () => { throw new Error("x"); })).rejects.toThrow("x");
+    expect(await onceFor("k2", make)).toBeInstanceOf(ArrayBuffer);
+  });
+
+  it("M10: the cache drops its oldest files when it grows past the limit", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "nexi-voice-"));
+    for (const [i, k] of ["old", "mid", "new"].entries()) {
+      await writeCached(k, new Uint8Array(100).buffer, dir);
+      const t = new Date(Date.UTC(2026, 10, 1 + i));
+      utimesSync(join(dir, `${k}.mp3`), t, t);
+    }
+    await trimCache(dir, 250);
+    expect(readdirSync(dir).sort()).toEqual(["mid.mp3", "new.mp3"]);
+    await trimCache(dir, 1_000);
+    expect(readdirSync(dir)).toHaveLength(2);
+  });
+
   it("same inputs give the same key, different text a different key", () => {
     const a = audioCacheKey(["eleven_v4_turbo", "v1", "ur", "Salam"]);
     expect(audioCacheKey(["eleven_v4_turbo", "v1", "ur", "Salam"])).toBe(a);
@@ -73,6 +102,25 @@ describe("audio cache", () => {
 
 describe("monthly character cap", () => {
   const nov = new Date("2026-11-27T10:00:00Z");
+
+  it("M2: a cap of 0 means no voice at all, not the default", async () => {
+    expect(capFrom(0)).toBe(0);
+    expect(capFrom("0")).toBe(0);
+    expect(capFrom(12_000)).toBe(12_000);
+    expect(capFrom("12000")).toBe(12_000);
+    for (const v of [undefined, null, "", "abc", -5, 1.5, {}]) expect(capFrom(v), String(v)).toBe(DEFAULT_MONTHLY_CAP);
+    const db = await createTestDb();
+    await expect(reserveChars(db, 1, nov, capFrom(0))).rejects.toBeInstanceOf(VoiceBudgetError);
+  });
+
+  it("M3: releasing gives characters back and never goes below zero", async () => {
+    const db = await createTestDb();
+    await reserveChars(db, 300, nov, 1_000);
+    await releaseChars(db, 100, nov);
+    expect((await voiceUsage(db, nov)).chars).toBe(200);
+    await releaseChars(db, 500, nov);
+    expect((await voiceUsage(db, nov)).chars).toBe(0);
+  });
 
   it("adds characters up to the cap and refuses beyond it without counting", async () => {
     const db = await createTestDb();

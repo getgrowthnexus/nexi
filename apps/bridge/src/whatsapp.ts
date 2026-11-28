@@ -35,6 +35,23 @@ export function parseDraftId(text: string): number {
   throw new Error(`No draft id in draft_reply output: ${text.slice(0, 200)}`);
 }
 
+type ToolCall = (name: string, args: Record<string, unknown>) => Promise<string>;
+
+/**
+ * Sends through the connector's draft flow. If approving fails (kill switch, allowlist,
+ * approve-from-Claude off), the draft is discarded so no stale draft waits in the connector.
+ */
+export async function sendViaDraft(call: ToolCall, chatId: string, text: string): Promise<{ draftId: number; result: string }> {
+  const draftId = parseDraftId(await call("draft_reply", { chat: chatId, text }));
+  try {
+    const result = await call("approve_draft", { draft_id: draftId });
+    return { draftId, result };
+  } catch (err) {
+    await call("discard_draft", { draft_id: draftId }).catch(() => {});
+    throw err;
+  }
+}
+
 function textOf(result: unknown): { text: string; isError: boolean } {
   const r = result as { content?: { type: string; text?: string }[]; isError?: boolean };
   const text = (r.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
@@ -60,11 +77,7 @@ export async function connectWhatsApp(command: string, args: string[]) {
     async getUnread(): Promise<WaMessage[]> {
       return parseUnread(await call("get_unread", { limit_per_chat: 20 }));
     },
-    async send(chatId: string, text: string): Promise<{ draftId: number; result: string }> {
-      const draftId = parseDraftId(await call("draft_reply", { chat: chatId, text }));
-      const result = await call("approve_draft", { draft_id: draftId });
-      return { draftId, result };
-    },
+    send: (chatId: string, text: string) => sendViaDraft(call, chatId, text),
     close: () => client.close(),
   };
 }

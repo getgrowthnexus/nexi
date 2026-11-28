@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -23,6 +23,41 @@ export async function readCached(key: string, dir = cacheDir()): Promise<ArrayBu
   } catch {
     return null;
   }
+}
+
+/** M10: the cache keeps at most this much audio (about 3,000 short lines); oldest files go first. */
+export const CACHE_MAX_BYTES = 200 * 1024 * 1024;
+
+export async function trimCache(dir = cacheDir(), maxBytes = CACHE_MAX_BYTES): Promise<void> {
+  let names: string[];
+  try {
+    names = (await readdir(dir)).filter((n) => n.endsWith(".mp3"));
+  } catch {
+    return;
+  }
+  const files = await Promise.all(
+    names.map(async (n) => {
+      const s = await stat(join(dir, n)).catch(() => null);
+      return { n, size: s?.size ?? 0, at: s?.mtimeMs ?? 0 };
+    }),
+  );
+  let total = files.reduce((t, f) => t + f.size, 0);
+  for (const f of files.sort((a, b) => a.at - b.at)) {
+    if (total <= maxBytes) break;
+    await unlink(join(dir, f.n)).catch(() => {});
+    total -= f.size;
+  }
+}
+
+const inFlight = new Map<string, Promise<ArrayBuffer>>();
+
+/** M3: concurrent misses for the same line share one call, so ElevenLabs is paid once. */
+export function onceFor(key: string, make: () => Promise<ArrayBuffer>): Promise<ArrayBuffer> {
+  const running = inFlight.get(key);
+  if (running) return running;
+  const p = make().finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
 }
 
 export async function writeCached(key: string, audio: ArrayBuffer, dir = cacheDir()): Promise<void> {

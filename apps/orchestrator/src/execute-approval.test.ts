@@ -75,6 +75,24 @@ describe("approval decisions and execution", () => {
     expect(await executor.findReady()).toEqual([]);
   });
 
+  it("M5: a claim left behind by a crash is picked up again after 10 minutes, with the same send key", async () => {
+    const { db, id, sent, executor } = await setup();
+    await decideApproval(db, id, { decision: "approve" });
+    // The orchestrator claimed it and died before finishing.
+    await db.update(approvals).set({ executedAt: new Date(Date.now() - 2 * 60 * 1000) }).where(eq(approvals.id, id));
+    expect(await executor.findReady()).toEqual([]);
+    await executor.execute(id);
+    expect(sent).toHaveLength(0);
+    await db.update(approvals).set({ executedAt: new Date(Date.now() - 11 * 60 * 1000) }).where(eq(approvals.id, id));
+    const ready = await executor.findReady();
+    expect(ready.map((r) => r.id)).toEqual([id]);
+    await executor.execute(id);
+    expect(sent.map((r) => r.key)).toEqual([`approval:${id}`]);
+    const [row] = await db.select().from(approvals).where(eq(approvals.id, id));
+    expect(row!.status).toBe("executed");
+    expect(await executor.findReady()).toEqual([]);
+  });
+
   it("PC offline: the claim is released so a later run can send it", async () => {
     let offline = true;
     const { db, id, sent, executor } = await setup(async () => {

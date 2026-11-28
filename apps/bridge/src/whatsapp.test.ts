@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDraftId, parseUnread } from "./whatsapp";
+import { parseDraftId, parseUnread, sendViaDraft } from "./whatsapp";
 
 describe("whatsapp tool output parsing", () => {
   it("flattens get_unread groups into WaMessages", () => {
@@ -31,5 +31,30 @@ describe("whatsapp tool output parsing", () => {
 
   it("throws when the draft id is missing", () => {
     expect(() => parseDraftId("This contact has never messaged you")).toThrow(/draft id/i);
+  });
+});
+
+describe("sendViaDraft", () => {
+  it("M10: when approving fails, the draft is discarded so it does not linger in the connector", async () => {
+    const calls: [string, Record<string, unknown>][] = [];
+    const call = async (name: string, args: Record<string, unknown>) => {
+      calls.push([name, args]);
+      if (name === "draft_reply") return "Saved as draft #7";
+      if (name === "approve_draft") throw new Error("approve_draft: not allowed");
+      return "discarded";
+    };
+    await expect(sendViaDraft(call, "chat", "hello")).rejects.toThrow("not allowed");
+    expect(calls.map((c) => c[0])).toEqual(["draft_reply", "approve_draft", "discard_draft"]);
+    expect(calls[2]![1]).toEqual({ draft_id: 7 });
+  });
+
+  it("a normal send drafts then approves", async () => {
+    const names: string[] = [];
+    const call = async (name: string) => {
+      names.push(name);
+      return name === "draft_reply" ? "Saved as draft #3" : "sent";
+    };
+    expect(await sendViaDraft(call, "chat", "hello")).toEqual({ draftId: 3, result: "sent" });
+    expect(names).toEqual(["draft_reply", "approve_draft"]);
   });
 });

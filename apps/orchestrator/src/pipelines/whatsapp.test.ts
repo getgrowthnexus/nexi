@@ -24,6 +24,8 @@ async function setup(opts: {
   ownerChat?: string;
   /** The owner's Settings switch; these tests assume it is on unless they say otherwise. */
   autoReplies?: boolean;
+  /** Stands in for a crash right after the approval row is written. */
+  approvalHookFails?: boolean;
 }) {
   const db = await createTestDb();
   await db.insert(settings).values({ key: "autoReplies", value: opts.autoReplies ?? true });
@@ -58,7 +60,10 @@ async function setup(opts: {
       if (opts.agentError) throw opts.agentError;
       return o.agent === "whatsapp-client" ? { text: "", data: opts.analysis } : { text: opts.reply ?? "Wa alaikum salam! Kaam chal raha hai." };
     }) as never,
-    onApprovalCreated: async (id) => void approvalsCreated.push(id),
+    onApprovalCreated: async (id) => {
+      approvalsCreated.push(id);
+      if (opts.approvalHookFails) throw new Error("crashed after the approval was written");
+    },
     onGaveUp: async (messageId) => void gaveUp.push(messageId),
   });
   return { db, pipeline, enqueued, sent, approvalsCreated, gaveUp, agentCalls };
@@ -123,6 +128,20 @@ describe("whatsapp pipeline", () => {
     const rows = await db.select().from(approvals);
     expect(rows[0]).toMatchObject({ kind: "client_reply", status: "pending" });
     expect(approvalsCreated).toEqual([rows[0]!.id]);
+  });
+
+  it("M5: a failure right after the approval is written never makes a second card for the same message", async () => {
+    const { db, pipeline, enqueued } = await setup({
+      analysis: { needsReply: true, category: "important", clientRequest: "Asks for price" },
+      reply: "Ji, details confirm kar ke batati hoon.",
+      approvalHookFails: true,
+    });
+    await pipeline.ingest([msg("WA-M5", "logo ka kitna lenge?")]);
+    await pipeline.handleClientReply(enqueued[0]!.data).catch(() => {});
+    await pipeline.handleClientReply(enqueued[0]!.data).catch(() => {});
+    expect(await db.select().from(approvals)).toHaveLength(1);
+    const [m] = await db.select().from(messages);
+    expect(m!.handledAt).toBeInstanceOf(Date);
   });
 
   it("newTask creates one task on the client's active project", async () => {

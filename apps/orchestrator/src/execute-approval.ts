@@ -1,6 +1,6 @@
 import { approvals, auditLog, invoices, messages, type Db } from "@nexi/db";
 import type { BridgeRequest, BridgeResult } from "@nexi/shared";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
 import { BridgeOfflineError } from "./bridge-errors";
 
 type Deps = {
@@ -10,6 +10,15 @@ type Deps = {
   onFailed?: (approvalId: number) => Promise<void>;
 };
 
+/**
+ * M5: a claim older than this belongs to a run that died (a send waits 60s at most), so it may be
+ * taken again. The send key stays `approval:<id>`, so the PC still sends the message only once.
+ */
+export const STALE_CLAIM_MS = 10 * 60 * 1000;
+
+const unclaimedOrStale = () =>
+  or(isNull(approvals.executedAt), lt(approvals.executedAt, new Date(Date.now() - STALE_CLAIM_MS)));
+
 /** Runs approved actions exactly once. Phase 1 kinds: client_reply (WhatsApp send), invoice and payment (invoice status). */
 export function createApprovalExecutor({ db, bridge, onFailed }: Deps) {
   /** Claims the approval by setting executedAt; returns undefined when it is not ready or already claimed. */
@@ -17,7 +26,7 @@ export function createApprovalExecutor({ db, bridge, onFailed }: Deps) {
     const rows = await db
       .update(approvals)
       .set({ executedAt: new Date() })
-      .where(and(eq(approvals.id, id), eq(approvals.status, "approved"), isNull(approvals.executedAt)))
+      .where(and(eq(approvals.id, id), eq(approvals.status, "approved"), unclaimedOrStale()))
       .returning();
     return rows[0];
   }
@@ -37,11 +46,15 @@ export function createApprovalExecutor({ db, bridge, onFailed }: Deps) {
      */
     async findReady(): Promise<{ id: number; key: string }[]> {
       const rows = await db
-        .select({ id: approvals.id, decidedAt: approvals.decidedAt })
+        .select({ id: approvals.id, decidedAt: approvals.decidedAt, executedAt: approvals.executedAt })
         .from(approvals)
-        .where(and(eq(approvals.status, "approved"), isNull(approvals.executedAt)))
+        .where(and(eq(approvals.status, "approved"), unclaimedOrStale()))
         .orderBy(asc(approvals.decidedAt));
-      return rows.map((r) => ({ id: r.id, key: `approval:${r.id}:${r.decidedAt?.getTime() ?? 0}` }));
+      // A stale claim gets its own key, or the queue would skip it as already enqueued.
+      return rows.map((r) => ({
+        id: r.id,
+        key: `approval:${r.id}:${r.decidedAt?.getTime() ?? 0}${r.executedAt ? `:stale:${r.executedAt.getTime()}` : ""}`,
+      }));
     },
 
     async execute(id: number): Promise<void> {

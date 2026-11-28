@@ -77,10 +77,18 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
     return created!.id;
   }
 
-  async function createApproval(payload: Record<string, unknown>, text: string, reason: string) {
-    const [a] = await db.insert(approvals).values({ kind: "client_reply", payload, preview: text, reason }).returning({ id: approvals.id });
-    await audit("approval.created", String(a!.id), { reason });
-    await deps.onApprovalCreated?.(a!.id);
+  /**
+   * M5: the card and "message handled" are written together, so a crash between them can never
+   * leave the message open to be processed again into a second card. Alerts come after, best effort.
+   */
+  async function createApprovalAndHandle(messageId: number, payload: Record<string, unknown>, text: string, reason: string) {
+    const id = await db.transaction(async (tx) => {
+      const [a] = await tx.insert(approvals).values({ kind: "client_reply", payload, preview: text, reason }).returning({ id: approvals.id });
+      await tx.insert(auditLog).values({ actor: "whatsapp-client", action: "approval.created", target: String(a!.id), details: { reason } });
+      await tx.update(messages).set({ handledAt: now() }).where(eq(messages.id, messageId));
+      return a!.id;
+    });
+    await deps.onApprovalCreated?.(id).catch((e) => console.error("approval alert failed", e));
   }
 
   const markHandled = (id: number) => db.update(messages).set({ handledAt: now() }).where(eq(messages.id, id));
@@ -161,8 +169,7 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
     else if (tooOld) reason = "This message is older than a day, so it was not answered automatically";
     else if (needsOwnerReview(reply)) reason = "The reply mentions money, numbers, dates or a link, so it needs your eyes";
     if (reason) {
-      await createApproval(payload, reply, reason);
-      await markHandled(m.id);
+      await createApprovalAndHandle(m.id, payload, reply, reason);
       return;
     }
 
@@ -170,8 +177,7 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
     // The key makes the bridge send it once even if this request is retried after a timeout.
     const res = await deps.bridge.request({ type: "wa.send", chatId, text: reply, key: `msg:${m.id}` });
     if (!res.ok) {
-      await createApproval(payload, reply, `Auto-send failed: ${res.error ?? "unknown error"}`);
-      await markHandled(m.id);
+      await createApprovalAndHandle(m.id, payload, reply, `Auto-send failed: ${res.error ?? "unknown error"}`);
       return;
     }
     await db

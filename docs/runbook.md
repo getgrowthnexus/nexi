@@ -96,6 +96,13 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 **Logs**: `docker compose -f docker-compose.prod.yml logs -f orchestrator` (or `web`, `caddy`).
 **Restart**: `docker compose -f docker-compose.prod.yml restart orchestrator`.
 
+**Self-healing**: Docker never restarts an "unhealthy" container by itself, so cron does it for Nexi's own two containers (nothing else on the VPS is touched):
+```bash
+chmod +x /opt/nexi/deploy/heal.sh
+echo '*/2 * * * * root /opt/nexi/deploy/heal.sh' > /etc/cron.d/nexi-heal
+```
+Restarts are logged to syslog with the tag `nexi-heal` (`journalctl -t nexi-heal`).
+
 **Nightly database backup** (keeps 14 days):
 ```bash
 mkdir -p /opt/nexi-backups

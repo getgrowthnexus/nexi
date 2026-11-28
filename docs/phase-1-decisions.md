@@ -66,12 +66,12 @@ Recorded 2026-11-27 from the build ledger. Each line: what was decided, why, and
 
 ## Deferred minor issues (not fixed yet)
 - ~~M1 web UI hardcodes Asia/Karachi~~ fixed 2026-11-28 (ownerTimezone + TimezoneProvider; e2e/timezone.spec.ts RED→GREEN).
-- M2 voice cap 0 falls back to 7,000 (Number||default).
-- M3 releaseChars not under the advisory lock; concurrent identical cache misses both pay; replay needs listVoices when voice not pinned.
+- ~~M2 voice cap 0 falls back to 7,000~~ fixed 2026-11-28 (capFrom in voice/budget.ts; voice.test "M2" RED→GREEN).
+- ~~M3 voice budget races~~ fixed 2026-11-28: releaseChars takes the same advisory lock, identical misses share one call (onceFor), a pinned voice skips listVoices (voice.test "M3" RED→GREEN).
 - ~~M4 no Origin check on POST routes~~ fixed 2026-11-28 (lib/same-origin.ts in proxy.ts; same-origin.test + e2e "M4: a POST from another site" RED→GREEN).
-- M5 crash windows between claim and send, and between createApproval and markHandled.
-- M6 empty reply hits bridge schema and times out (largely closed by C1 fix).
-- M7 bridge JSON.parse outside try.
+- ~~M5 crash windows~~ fixed 2026-11-28: a claim older than 10 minutes is taken again with the same send key (execute-approval STALE_CLAIM_MS); the approval card and "message handled" are one transaction (tests "M5" RED→GREEN).
+- ~~M6 invalid bridge request waits for the timeout~~ fixed 2026-11-28: bridge-server checks VpsToBridge before sending and answers ok:false at once (bridge-server.test "M6" RED→GREEN).
+- ~~M7 bridge JSON.parse outside try~~ fixed 2026-11-28 (link.ts; link.test "M7" RED→GREEN).
 - ~~M8 agent subprocess inherits all env secrets~~ fixed 2026-11-28 (agentEnv allowlist in run-agent.ts; run-agent.test "M8" RED→GREEN).
 - ~~M9 push endpoint accepts any URL (owner-only SSRF).~~ Fixed 2026-11-28: only FCM, Mozilla, Apple and WNS endpoints are saved (packages/shared push-endpoint.ts), and the sender skips and removes any other row.
-- M10 no auto-restart of unhealthy orchestrator; claude-code CLI unpinned; voice cache never shrinks; ok:false path leaves an MCP draft.
+- ~~M10~~ fixed 2026-11-28: deploy/heal.sh (cron every 2 min) restarts an unhealthy Nexi container; Claude Code CLI pinned to 2.1.332 in the Dockerfile; voice cache trimmed to 200 MB oldest-first; a failed approve discards its WhatsApp draft (whatsapp.test "M10", voice.test "M10" RED→GREEN).

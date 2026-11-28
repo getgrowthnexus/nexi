@@ -3,8 +3,8 @@ import { getDb, settings } from "@nexi/db";
 import { TEAM, type AgentId } from "@nexi/shared";
 import { inArray } from "drizzle-orm";
 import { putSetting } from "../home-data";
-import { DEFAULT_MONTHLY_CAP, releaseChars, reserveChars, voiceUsage } from "./budget";
-import { audioCacheKey, readCached, writeCached } from "./cache";
+import { capFrom, releaseChars, reserveChars, voiceUsage } from "./budget";
+import { audioCacheKey, onceFor, readCached, trimCache, writeCached } from "./cache";
 import { listVoices, synthesize, VOICE_MODELS, type Voice } from "./elevenlabs";
 
 export type VoiceQuality = keyof typeof VOICE_MODELS;
@@ -21,7 +21,7 @@ export async function voicePrefs(): Promise<VoicePrefs> {
   return {
     agentVoices: (get("agentVoices") as VoicePrefs["agentVoices"]) ?? {},
     quality: get("voiceQuality") === "premium" ? "premium" : "standard",
-    cap: Number(get("voiceMonthlyCharCap")) || DEFAULT_MONTHLY_CAP,
+    cap: capFrom(get("voiceMonthlyCharCap")),
     autoRead: get("voiceAutoRead") === true,
   };
 }
@@ -50,7 +50,8 @@ export async function speak(agent: AgentId, text: string): Promise<{ audio: Arra
   const key = apiKey();
   if (!key) throw new NoVoiceKeyError();
   const prefs = await voicePrefs();
-  const voiceId = resolveVoiceId(agent, prefs, await femaleVoices(key));
+  // M3: a pinned voice needs no voice list, so replaying a cached line makes no ElevenLabs call.
+  const voiceId = prefs.agentVoices[agent] ?? resolveVoiceId(agent, prefs, await femaleVoices(key));
   if (!voiceId) throw new NoVoicesError();
   // Pin an automatic pick on first use: otherwise adding a voice to the account reorders the list
   // and agents silently swap voices.
@@ -60,16 +61,20 @@ export async function speak(agent: AgentId, text: string): Promise<{ audio: Arra
   const hit = await readCached(cacheKey);
   if (hit) return { audio: hit, cached: true };
 
-  const db = getDb();
-  await reserveChars(db, text.length, new Date(), prefs.cap);
-  try {
-    const audio = await synthesize({ apiKey: key, voiceId, text, modelId, languageCode: "ur" });
-    await writeCached(cacheKey, audio);
-    return { audio, cached: false };
-  } catch (err) {
-    await releaseChars(db, text.length);
-    throw err;
-  }
+  const audio = await onceFor(cacheKey, async () => {
+    const db = getDb();
+    await reserveChars(db, text.length, new Date(), prefs.cap);
+    try {
+      const fresh = await synthesize({ apiKey: key, voiceId, text, modelId, languageCode: "ur" });
+      await writeCached(cacheKey, fresh);
+      void trimCache();
+      return fresh;
+    } catch (err) {
+      await releaseChars(db, text.length);
+      throw err;
+    }
+  });
+  return { audio, cached: false };
 }
 
 export async function voiceStatus() {

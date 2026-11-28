@@ -54,7 +54,14 @@ export function createLink(opts: {
     });
     ws.on("message", async (raw) => {
       resetIdle(socket);
-      const parsed = VpsToBridge.safeParse(JSON.parse(String(raw)));
+      // M7: a frame that is not JSON is dropped, never thrown (it would crash the bridge).
+      let json: unknown;
+      try {
+        json = JSON.parse(String(raw));
+      } catch {
+        return;
+      }
+      const parsed = VpsToBridge.safeParse(json);
       if (!parsed.success) return;
       await opts.onMessage(parsed.data, send).catch((e) => console.error("bridge handler failed", e));
     });

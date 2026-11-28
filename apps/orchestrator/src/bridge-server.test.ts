@@ -59,6 +59,23 @@ describe("bridge server", () => {
     ws.close();
   });
 
+  it("M6: a request the bridge would refuse (empty text) fails at once instead of waiting for the timeout", async () => {
+    server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {}, requestTimeoutMs: 5_000 });
+    const ws = await connect(server.port);
+    ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    await sleep(100);
+    const sent: unknown[] = [];
+    ws.on("message", (d) => sent.push(JSON.parse(String(d))));
+    const started = Date.now();
+    const res = await server.request({ type: "wa.send", chatId: "c", text: "" });
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/invalid/i);
+    await sleep(50);
+    expect(sent.filter((m) => (m as { type: string }).type === "wa.send")).toHaveLength(0);
+    ws.close();
+  });
+
   it("request rejects BridgeOfflineError when no bridge is connected", async () => {
     server = await createBridgeServer({ token: TOKEN, port: 0, onIncoming: async () => {} });
     await expect(server.request({ type: "wa.send", chatId: "c", text: "x" })).rejects.toBeInstanceOf(BridgeOfflineError);
