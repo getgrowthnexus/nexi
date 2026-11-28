@@ -4,3 +4,4 @@ export * from "./bridge-protocol";
 export * from "./agents";
 export * from "./owner-chat";
 export * from "./plain-text";
+export * from "./push-endpoint";

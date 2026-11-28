@@ -116,7 +116,16 @@ export async function runAgent<T = undefined>(
     });
 
     for await (const msg of stream as AsyncIterable<Record<string, unknown>>) {
-      if (msg.type === "rate_limit_event") {
+      if (msg.type === "system" && msg.subtype === "init") {
+        // Owner rule: agents run on the Claude subscription login only, never on a paid API key.
+        // The init message arrives before the first request, so leaving here means nothing is billed.
+        const source = String(msg.apiKeySource ?? "none");
+        if (source !== "none") {
+          throw new Error(
+            `Claude account "${opts.account}" would use an API key (${source}), not the subscription login. Nexi runs on the subscription only: remove the key and sign in with claude /login.`,
+          );
+        }
+      } else if (msg.type === "rate_limit_event") {
         const info = msg.rate_limit_info as { status?: string; resetsAt?: number } | undefined;
         if (info?.status === "rejected") {
           limitHit = true;

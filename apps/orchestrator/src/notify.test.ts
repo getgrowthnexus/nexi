@@ -8,8 +8,8 @@ import { createNotifier, type PushSender } from "./notify";
 async function setup(opts: { pushStatus?: number; bridgeOffline?: boolean; ownerChat?: string } = {}) {
   const db = await createTestDb();
   await db.insert(pushSubscriptions).values([
-    { endpoint: "https://push.example/a", keys: { p256dh: "p", auth: "a" } },
-    { endpoint: "https://push.example/b", keys: { p256dh: "p", auth: "a" } },
+    { endpoint: "https://fcm.googleapis.com/fcm/send/a", keys: { p256dh: "p", auth: "a" } },
+    { endpoint: "https://fcm.googleapis.com/fcm/send/b", keys: { p256dh: "p", auth: "a" } },
   ]);
   if (opts.ownerChat) await db.insert(settings).values({ key: "ownerWhatsappChatId", value: opts.ownerChat });
   const pushed: { endpoint: string; payload: string }[] = [];
@@ -42,7 +42,7 @@ describe("notify", () => {
   it("sends a web push to every subscription with title, body and url", async () => {
     const { notifier, pushed } = await setup();
     await notifier.notify(event);
-    expect(pushed.map((p) => p.endpoint)).toEqual(["https://push.example/a", "https://push.example/b"]);
+    expect(pushed.map((p) => p.endpoint)).toEqual(["https://fcm.googleapis.com/fcm/send/a", "https://fcm.googleapis.com/fcm/send/b"]);
     expect(JSON.parse(pushed[0]!.payload)).toEqual(event);
   });
 
@@ -50,7 +50,15 @@ describe("notify", () => {
     const { db, notifier } = await setup({ pushStatus: 410 });
     await notifier.notify(event);
     const left = await db.select().from(pushSubscriptions);
-    expect(left.map((s) => s.endpoint)).toEqual(["https://push.example/b"]);
+    expect(left.map((s) => s.endpoint)).toEqual(["https://fcm.googleapis.com/fcm/send/b"]);
+  });
+
+  it("M9: a saved endpoint that is not a browser push service is never called and is removed", async () => {
+    const { db, notifier, pushed } = await setup();
+    await db.insert(pushSubscriptions).values({ endpoint: "http://169.254.169.254/latest", keys: { p256dh: "p", auth: "a" } });
+    await notifier.notify(event);
+    expect(pushed.map((p) => p.endpoint)).not.toContain("http://169.254.169.254/latest");
+    expect((await db.select().from(pushSubscriptions)).map((s) => s.endpoint)).not.toContain("http://169.254.169.254/latest");
   });
 
   it("a 404 response also deletes the subscription", async () => {

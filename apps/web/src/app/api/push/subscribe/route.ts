@@ -2,10 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getDb, pushSubscriptions } from "@nexi/db";
 import { eq } from "drizzle-orm";
+import { isPushServiceEndpoint } from "@nexi/shared";
 import { getSession } from "@/lib/session";
 
 const Sub = z.object({
-  endpoint: z.url().max(1000),
+  endpoint: z.url().max(1000).refine(isPushServiceEndpoint, "not a browser push service"),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
 

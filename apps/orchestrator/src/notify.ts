@@ -1,5 +1,5 @@
 import { pushSubscriptions, settings, type Db } from "@nexi/db";
-import { normalizeOwnerChat, type BridgeRequest, type BridgeResult } from "@nexi/shared";
+import { isPushServiceEndpoint, normalizeOwnerChat, type BridgeRequest, type BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
 import * as webpush from "web-push";
 
@@ -33,6 +33,11 @@ export function createNotifier(deps: {
     const subs = await db.select().from(pushSubscriptions);
     const payload = JSON.stringify({ title: event.title, body: event.body, url: event.url });
     for (const s of subs) {
+      // M9: never POST to anything but a browser push service (rows saved before the check included).
+      if (!isPushServiceEndpoint(s.endpoint)) {
+        await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, s.id));
+        continue;
+      }
       try {
         await deps.sendPush({ endpoint: s.endpoint, keys: s.keys }, payload);
       } catch (err) {

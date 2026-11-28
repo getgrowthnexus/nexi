@@ -62,6 +62,32 @@ describe("runAgent", () => {
     for (const k of ["DATABASE_URL", "NEXI_BRIDGE_TOKEN", "VAPID_PRIVATE_KEY", "ANTHROPIC_API_KEY"]) expect(env[k], k).toBeUndefined();
   });
 
+  it("subscription only: a run that would use an API key stops before it starts", async () => {
+    for (const source of ["ANTHROPIC_API_KEY", "apiKeyHelper", "/login managed key"]) {
+      const db = await createTestDb();
+      let reachedResult = false;
+      const query = (() =>
+        (async function* () {
+          yield { type: "system", subtype: "init", apiKeySource: source };
+          reachedResult = true;
+          yield success("billed to the API");
+        })()) as unknown as QueryFn;
+      await expect(runAgent({ agent: "guide", account: "general", input: "hi" }, { db, query }), source).rejects.toThrow(/subscription/);
+      expect(reachedResult, source).toBe(false);
+      const [run] = await db.select().from(agentRuns);
+      expect(run!.status).toBe("error");
+    }
+  });
+
+  it("subscription only: the normal claude.ai login (apiKeySource none) runs", async () => {
+    const db = await createTestDb();
+    const res = await runAgent(
+      { agent: "guide", account: "general", input: "hi" },
+      { db, query: fakeQuery([{ type: "system", subtype: "init", apiKeySource: "none" }, success("ok")]) },
+    );
+    expect(res.text).toBe("ok");
+  });
+
   it("uses NEXI_CLAUDE_DIR as the base folder when set", async () => {
     const captured: Captured[] = [];
     process.env.NEXI_CLAUDE_DIR = "C:/nexi-claude";

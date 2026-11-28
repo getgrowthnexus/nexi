@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { ORIGIN, ready, resetData, sql } from "./helpers";
 
 const headers = { origin: ORIGIN };
-const sub = { endpoint: "https://push.example.test/device-1", keys: { p256dh: "BPkey", auth: "authkey" } };
+const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/device-1", keys: { p256dh: "BPkey", auth: "authkey" } };
 
 test.beforeEach(async () => {
   await resetData();
@@ -36,6 +36,9 @@ test("a device subscription is saved once and can be removed", async ({ page }) 
 test("subscribing needs a session and a valid subscription", async ({ page, playwright }) => {
   const bad = await page.request.post("/api/push/subscribe", { data: { endpoint: "not-a-url" }, headers });
   expect(bad.status()).toBe(400);
+  // M9: only browser push services; an internal address is refused.
+  const internal = await page.request.post("/api/push/subscribe", { data: { ...sub, endpoint: "https://127.0.0.1/x" }, headers });
+  expect(internal.status()).toBe(400);
   const anon = await playwright.request.newContext({ baseURL: ORIGIN, storageState: { cookies: [], origins: [] } });
   expect((await anon.post("/api/push/subscribe", { data: sub, headers })).status()).toBe(401);
 });
