@@ -168,4 +168,28 @@ describe("coding dispatch", () => {
     const text = JSON.stringify([await db.select().from(codingEvents), await db.select().from(auditLog), await db.select().from(codingTasks)]);
     expect(text).not.toContain(TOKEN);
   });
+
+  it("final review I7: a result that arrives after the 30-minute 'PC stopped' timeout still replaces it", async () => {
+    const { db, dispatch, alerts, addTask, setNow } = await setup();
+    const t = await addTask("x");
+    await dispatch.tick();
+    setNow(new Date(NOW.getTime() + 31 * 60 * 1000));
+    await dispatch.tick();
+    expect((await statusOf(db, t.id)).status).toBe("failed");
+    await dispatch.onResult({ type: "code.result", taskId: t.id, status: "done", summary: "Merged after all", prUrl: "https://github.com/x/juc/pull/4", attempts: 1 });
+    const row = await statusOf(db, t.id);
+    expect(row).toMatchObject({ status: "done", prUrl: "https://github.com/x/juc/pull/4", lastError: null });
+    expect(alerts).toHaveLength(2);
+  });
+
+  it("final review I7: busy backs off for 2 minutes instead of retrying every tick", async () => {
+    const { db, dispatch, sent, addTask } = await setup();
+    const t = await addTask("x");
+    await dispatch.tick();
+    await dispatch.onResult({ type: "code.result", taskId: t.id, status: "busy", summary: "", attempts: 0 });
+    expect((await statusOf(db, t.id)).notBefore).toEqual(new Date(NOW.getTime() + 2 * 60 * 1000));
+    await dispatch.tick();
+    expect(sent.filter((m) => m.type === "code.run")).toHaveLength(1);
+  });
 });
+

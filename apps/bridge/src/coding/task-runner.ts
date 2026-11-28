@@ -95,14 +95,20 @@ export async function runCodingTask(run: CodeRun, deps: TaskDeps): Promise<void>
     const pub = await deps.publish(ws, run, alice);
     if (pub.status === "failed") return result({ status: "failed", summary: `${alice}\n\n${pub.note}`, ...(pub.prUrl ? { prUrl: pub.prUrl } : {}), error: pub.note });
 
+    // Merged from here on: nothing below may report the task as failed or "not merged".
     let status: "done" | "done_with_problem" = pub.status;
     let summary = `${alice}\n\n${pub.note}`;
     if (pub.liveUrl) {
       step("iqra", `Checking the live site ${pub.liveUrl}`);
-      const live = await deps.liveCheck(pub.liveUrl, run, ws);
-      if (!live.pass) {
+      try {
+        const live = await deps.liveCheck(pub.liveUrl, run, ws);
+        if (!live.pass) {
+          status = "done_with_problem";
+          summary += `\n\nThe live site check found:\n${live.problems.map((p) => `- ${p}`).join("\n")}`;
+        }
+      } catch {
         status = "done_with_problem";
-        summary += `\n\nThe live site check found:\n${live.problems.map((p) => `- ${p}`).join("\n")}`;
+        summary += "\n\nMerged, but Iqra could not finish checking the live site. Please open it once yourself.";
       }
     }
     return result({ status, summary, ...(pub.prUrl ? { prUrl: pub.prUrl } : {}), ...(pub.liveUrl ? { liveUrl: pub.liveUrl } : {}) });

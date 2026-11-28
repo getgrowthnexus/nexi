@@ -6,6 +6,8 @@ import type { UsageGate } from "./usage-gate";
 
 /** A running task with no progress for this long belongs to a PC that went away. */
 export const SILENT_TASK_MS = 30 * 60 * 1000;
+const SILENT_ERROR = "The PC stopped during the task";
+const BUSY_BACKOFF_MS = 2 * 60 * 1000;
 
 type Deps = {
   db: Db;
@@ -73,7 +75,7 @@ export function createCodingDispatch({ db, bridge, gate, notify, now = () => new
         if (silent(r)) {
           await finish(
             r.id,
-            { status: "failed", lastError: "The PC stopped during the task" },
+            { status: "failed", lastError: SILENT_ERROR },
             { title: `Alice stopped: ${await projectName(r.id)}`, body: "The PC stopped during the task. Nothing was merged. Start it again from the Code page.", url: "/code", urgent: true },
           );
         } else if (r.cancelRequestedAt && !r.cancelSentAt && bridge.send({ type: "code.cancel", taskId: r.id })) {
@@ -110,8 +112,11 @@ export function createCodingDispatch({ db, bridge, gate, notify, now = () => new
     },
 
     async onResult(m: CodeResult): Promise<void> {
-      const [task] = await db.select().from(codingTasks).where(and(eq(codingTasks.id, m.taskId), eq(codingTasks.status, "running")));
-      if (!task) return; // already ended (silent timeout, cancel) or unknown
+      const [task] = await db.select().from(codingTasks).where(eq(codingTasks.id, m.taskId));
+      // Running, or failed by the 30-minute "PC stopped" timeout while the PC was in fact still working.
+      const late = task?.status === "failed" && task.lastError === SILENT_ERROR;
+      if (!task || (task.status !== "running" && !late)) return;
+      if (late && (m.status === "limit" || m.status === "busy")) return;
       if (m.status === "limit") {
         const resetAt = m.resetAt ? new Date(m.resetAt) : new Date(now().getTime() + 60 * 60 * 1000);
         await gate.pause("general", resetAt);
@@ -120,7 +125,8 @@ export function createCodingDispatch({ db, bridge, gate, notify, now = () => new
         return;
       }
       if (m.status === "busy") {
-        await db.update(codingTasks).set({ status: "queued" }).where(eq(codingTasks.id, m.taskId));
+        // The PC is still on another task: try again in a little while, not on every tick.
+        await db.update(codingTasks).set({ status: "queued", notBefore: new Date(now().getTime() + BUSY_BACKOFF_MS) }).where(eq(codingTasks.id, m.taskId));
         return;
       }
       const name = await projectName(m.taskId);

@@ -108,4 +108,24 @@ describe("runCodingTask", () => {
     expect(JSON.stringify(t.reports)).not.toContain("ghp_T");
     expect(t.result()).toMatchObject({ status: "failed" });
   });
+
+  it("final review I6: once merged, a crashing live check, a usage limit or a cancel still reports the merge", async () => {
+    for (const failure of ["crash", "limit", "cancel"] as const) {
+      const t = deps([true]);
+      const ac = new AbortController();
+      t.d.signal = ac.signal;
+      t.d.publish = async () => ({ status: "done", prUrl: "https://github.com/x/juc/pull/5", liveUrl: "https://juc.example", note: "Merged and deployed." });
+      t.d.liveCheck = async () => {
+        if (failure === "limit") throw new CodingLimitError(new Date("2026-11-28T17:00:00Z"));
+        if (failure === "cancel") ac.abort();
+        throw new Error("live check crashed");
+      };
+      await runCodingTask(run, t.d);
+      const r = t.result();
+      expect(r.status, failure).toBe("done_with_problem");
+      expect(r.prUrl, failure).toBe("https://github.com/x/juc/pull/5");
+      expect(r.summary, failure).not.toContain("Nothing was merged");
+    }
+  });
 });
+
