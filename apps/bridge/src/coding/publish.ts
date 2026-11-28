@@ -131,7 +131,16 @@ export async function publish(ws: Workspace, run: CodeRun, aliceSummary: string,
     if ((await d.git(["status", "--porcelain"], ownerDir)).trim()) {
       return { status: "failed", note: `Your copy in ${ownerDir} has uncommitted changes, so I did not merge. The work is on branch ${ws.branch}.` };
     }
-    await d.git(["merge", "--no-ff", "--quiet", "-m", title, ws.branch!], ownerDir);
+    const current = await d.git(["rev-parse", "--abbrev-ref", "HEAD"], ownerDir);
+    if (current !== ws.baseBranch) {
+      return { status: "failed", note: `Your copy in ${ownerDir} is on ${current}, not ${ws.baseBranch}, so I did not merge. The work is on branch ${ws.branch}.` };
+    }
+    try {
+      await d.git(["merge", "--no-ff", "--quiet", "-m", title, ws.branch!], ownerDir);
+    } catch (err) {
+      await d.git(["merge", "--abort"], ownerDir).catch(() => {});
+      return { status: "failed", note: `The merge into ${ws.baseBranch} had conflicts, so I undid it. The work is on branch ${ws.branch}. (${err instanceof Error ? err.message.slice(0, 200) : ""})` };
+    }
     return { status: "done", note: `Merged into ${ws.baseBranch} in ${ownerDir}.` };
   }
 

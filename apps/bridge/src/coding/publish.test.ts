@@ -125,7 +125,7 @@ describe("publish", () => {
   it("pc_git without a remote and a clean owner copy: merged into the local branch", async () => {
     const ws: Workspace = { dir: "C:\\w\\worktrees\\3", kind: "pc_git", branch: "nexi/3-fix", baseBranch: "main", hasRemote: false, ownerDir: "C:\\app" };
     const { d, gitCalls } = fakeDeps(() => undefined);
-    d.git = async (args, cwd) => (gitCalls.push(args), args[0] === "status" ? (cwd === "C:\\app" ? "" : " M a") : "");
+    d.git = async (args, cwd) => (gitCalls.push(args), args[0] === "status" ? (cwd === "C:\\app" ? "" : " M a") : args[0] === "rev-parse" ? "main" : "");
     const r = await publish(ws, { ...run("none"), project: { kind: "pc_git", pcPath: "C:\\app", deployTarget: "none" } }, "x", d);
     expect(r.status).toBe("done");
     expect(gitCalls.some((g) => g[0] === "merge" && g.includes("nexi/3-fix"))).toBe(true);
@@ -138,4 +138,29 @@ describe("publish", () => {
     expect(r.status).toBe("done");
     expect(calls).toHaveLength(0);
   });
+
+  it("final review I4: a local merge only goes into the base branch, and a failed merge is aborted", async () => {
+    const ws: Workspace = { dir: "C:\w\worktrees\3", kind: "pc_git", branch: "nexi/3-fix", baseBranch: "main", hasRemote: false, ownerDir: "C:\app" };
+    const pcRun = { ...run("none"), project: { kind: "pc_git" as const, pcPath: "C:\app", deployTarget: "none" as const } };
+
+    const other = fakeDeps(() => undefined);
+    other.d.git = async (args, cwd) => (other.gitCalls.push(args), args[0] === "status" ? (cwd === "C:\app" ? "" : " M a") : args[0] === "rev-parse" ? "feature-x" : "");
+    const r1 = await publish(ws, pcRun, "x", other.d);
+    expect(r1.status).toBe("failed");
+    expect(r1.note).toContain("feature-x");
+    expect(other.gitCalls.some((g) => g[0] === "merge")).toBe(false);
+
+    const conflict = fakeDeps(() => undefined);
+    conflict.d.git = async (args, cwd) => {
+      conflict.gitCalls.push(args);
+      if (args[0] === "status") return cwd === "C:\app" ? "" : " M a";
+      if (args[0] === "rev-parse") return "main";
+      if (args[0] === "merge" && !args.includes("--abort")) throw new Error("CONFLICT in a.ts");
+      return "";
+    };
+    const r2 = await publish(ws, pcRun, "x", conflict.d);
+    expect(r2.status).toBe("failed");
+    expect(conflict.gitCalls.some((g) => g[0] === "merge" && g.includes("--abort"))).toBe(true);
+  });
 });
+

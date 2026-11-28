@@ -99,4 +99,59 @@ describe("prepareWorkspace", () => {
     expect(calls[0]!.args.join(" ")).not.toContain(b64);
     expect(calls[0]!.env).toMatchObject({ GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraheader", GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${b64}` });
   });
+
+  it("final review I3: a pc_git task with a remote branches from the remote default branch, not the owner's current branch", async () => {
+    const remote = bareRepo();
+    const owner = mkdtempSync(join(tmpdir(), "nexi-owner-"));
+    sh(owner, "clone", "-q", remote, "app");
+    const appDir = join(owner, "app");
+    sh(appDir, "checkout", "-q", "-b", "my-feature");
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const run: CodeRun = { type: "code.run", taskId: 9, summary: "Tidy", project: { kind: "pc_git", pcPath: appDir, deployTarget: "none" }, credentials: {} };
+    const ws = await prepareWorkspace(run, { work, backups: join(work, "b") });
+    expect(ws.baseBranch).toBe("master");
+    expect(sh(ws.dir, "merge-base", "--is-ancestor", "origin/master", "HEAD") === "").toBe(true);
+    expect(sh(appDir, "rev-parse", "--abbrev-ref", "HEAD")).toBe("my-feature");
+  });
+
+  it("final review I3: a pc_git folder on a detached HEAD without a remote is refused", async () => {
+    const owner = mkdtempSync(join(tmpdir(), "nexi-owner-"));
+    sh(owner, "init", "-q", "-b", "trunk");
+    sh(owner, "config", "user.email", "t@example.com");
+    sh(owner, "config", "user.name", "t");
+    writeFileSync(join(owner, "a.txt"), "a");
+    sh(owner, "add", ".");
+    sh(owner, "commit", "-q", "-m", "a");
+    sh(owner, "checkout", "-q", "--detach");
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const run: CodeRun = { type: "code.run", taskId: 10, summary: "x", project: { kind: "pc_git", pcPath: owner, deployTarget: "none" }, credentials: {} };
+    await expect(prepareWorkspace(run, { work, backups: work })).rejects.toThrow(/branch/i);
+  });
+
+  it("final review I5: leftovers from a failed task never reach the next task's branch", async () => {
+    const remote = bareRepo();
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const dirs = { work, backups: join(work, "backups"), remoteUrl: () => remote };
+    const first = await prepareWorkspace(repoRun(11), dirs);
+    writeFileSync(join(first.dir, "half-done.ts"), "x");
+    writeFileSync(join(first.dir, "README.md"), "changed");
+    const next = await prepareWorkspace(repoRun(12), dirs);
+    expect(sh(next.dir, "status", "--porcelain")).toBe("");
+    expect(existsSync(join(next.dir, "half-done.ts"))).toBe(false);
+    // Kept, not thrown away: the stash holds the old work.
+    expect(sh(next.dir, "stash", "list")).toContain("nexi leftover");
+  });
+
+  it("final review I5: a pc_git task retried after a pause reuses its worktree", async () => {
+    const remote = bareRepo();
+    const owner = mkdtempSync(join(tmpdir(), "nexi-owner-"));
+    sh(owner, "clone", "-q", remote, "app");
+    const appDir = join(owner, "app");
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const run: CodeRun = { type: "code.run", taskId: 13, summary: "Tidy", project: { kind: "pc_git", pcPath: appDir, deployTarget: "none" }, credentials: {} };
+    const a = await prepareWorkspace(run, { work, backups: work });
+    const b = await prepareWorkspace(run, { work, backups: work });
+    expect(b.dir).toBe(a.dir);
+  });
 });
+

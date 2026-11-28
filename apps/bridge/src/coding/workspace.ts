@@ -48,9 +48,21 @@ async function defaultBranch(dir: string, token?: string): Promise<string> {
   return m[1]!;
 }
 
-/** The current branch of a local repo (for pc_git without asking the network). */
-async function localBranch(dir: string): Promise<string> {
-  return git(["rev-parse", "--abbrev-ref", "HEAD"], { cwd: dir });
+/** A local repo without a remote: main or master when they exist, else the current branch (never a detached HEAD). */
+async function localDefaultBranch(dir: string): Promise<string> {
+  for (const b of ["main", "master"]) {
+    if (await git(["rev-parse", "--verify", "--quiet", `refs/heads/${b}`], { cwd: dir }).then(() => true, () => false)) return b;
+  }
+  const current = await git(["rev-parse", "--abbrev-ref", "HEAD"], { cwd: dir });
+  if (current === "HEAD") throw new Error("This folder is not on a branch (detached HEAD). Check out a branch first.");
+  return current;
+}
+
+/** Work left in a reused folder by a failed task is put in a stash (kept, never thrown away). */
+async function stashLeftovers(dir: string, taskId: number): Promise<void> {
+  if ((await git(["status", "--porcelain"], { cwd: dir })).trim()) {
+    await git(["stash", "push", "--include-untracked", "--quiet", "-m", `nexi leftover before task ${taskId}`], { cwd: dir });
+  }
 }
 
 function zipFolder(src: string, dest: string): Promise<void> {
@@ -86,6 +98,7 @@ export async function prepareWorkspace(run: CodeRun, dirs: WorkspaceDirs, now = 
       await git(["clone", "--quiet", url, dir], { cwd: dirs.work, token });
     } else {
       await git(["fetch", "--quiet", "--prune", "origin"], { cwd: dir, token });
+      await stashLeftovers(dir, run.taskId);
     }
     const base = await defaultBranch(dir, token);
     await git(["checkout", "--quiet", "-B", branch, `origin/${base}`], { cwd: dir });
@@ -95,11 +108,26 @@ export async function prepareWorkspace(run: CodeRun, dirs: WorkspaceDirs, now = 
   if (project.kind === "pc_git") {
     if (!project.pcPath) throw new Error("This project has no PC folder saved");
     const ownerDir = project.pcPath;
-    const base = await localBranch(ownerDir);
     const remote = await git(["remote", "get-url", "origin"], { cwd: ownerDir }).catch(() => "");
+    // With a remote: branch from the remote's default branch, not whatever the owner has checked out.
+    let base: string;
+    let startPoint: string;
+    if (remote) {
+      await git(["fetch", "--quiet", "origin"], { cwd: ownerDir, token });
+      base = await defaultBranch(ownerDir, token);
+      startPoint = `origin/${base}`;
+    } else {
+      base = await localDefaultBranch(ownerDir);
+      startPoint = base;
+    }
     const dir = join(dirs.work, "worktrees", String(run.taskId));
     mkdirSync(join(dirs.work, "worktrees"), { recursive: true });
-    await git(["worktree", "add", "--quiet", "-B", branch, dir, base], { cwd: ownerDir });
+    if (existsSync(join(dir, ".git"))) {
+      // Retried task (after a usage-limit pause): keep its worktree and branch.
+      await git(["checkout", "--quiet", branch], { cwd: dir });
+    } else {
+      await git(["worktree", "add", "--quiet", "-B", branch, dir, startPoint], { cwd: ownerDir });
+    }
     return { dir, kind: "pc_git", branch, baseBranch: base, hasRemote: /github\.com[:/]/i.test(remote), ownerDir };
   }
 
