@@ -4,11 +4,19 @@ const ALGO = "aes-256-gcm";
 const IV_LEN = 12;
 const TAG_LEN = 16;
 
+/** No usable NEXI_ENCRYPTION_KEY: features that store tokens refuse; the rest of Nexi runs. */
+export class SecretKeyMissingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SecretKeyMissingError";
+  }
+}
+
 function key(): Buffer {
   const raw = process.env.NEXI_ENCRYPTION_KEY;
-  if (!raw) throw new Error("NEXI_ENCRYPTION_KEY is not set");
+  if (!raw) throw new SecretKeyMissingError("NEXI_ENCRYPTION_KEY is not set");
   const k = Buffer.from(raw, "base64");
-  if (k.length !== 32) throw new Error("NEXI_ENCRYPTION_KEY must be 32 bytes (base64)");
+  if (k.length !== 32) throw new SecretKeyMissingError("NEXI_ENCRYPTION_KEY must be 32 bytes (base64)");
   return k;
 }
 
