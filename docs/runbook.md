@@ -77,6 +77,15 @@ Do this right after step 5. Open `https://nexi.yourdomain.com/setup`, enter the 
 
 The dashboard's sidebar shows **Your PC: Online** when the bridge is connected.
 
+**Coding on the PC (Phase 2).** The bridge also runs Alice and Iqra with the PC's own Claude login (`claude` signed in on this PC; no API key anywhere). Clones go to `%USERPROFILE%\NexiWork`, backups of non-git folders to `%USERPROFILE%\NexiBackups` (override with `NEXI_WORK_DIR` / `NEXI_BACKUP_DIR` in `apps\bridge\.env`). GitHub, Vercel and Netlify tokens are added in Settings > Connected accounts; the bridge gets them per task and never writes them to disk.
+
+**Restarting the bridge** (after pulling new code): stopping the scheduled task does not stop the node process it started. Do all three:
+```powershell
+Stop-ScheduledTask -TaskName "Nexi Bridge"
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like "*apps\bridge\src\index.ts*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Start-ScheduledTask -TaskName "Nexi Bridge"
+```
+
 ## 9. Finish in Settings
 - **Your own WhatsApp chat id** for urgent alerts (it must be a chat allowed in the connector).
 - **Phone alerts**: open the dashboard on your phone, add it to the Home Screen (iPhone needs this), tap **Turn on phone alerts**.
