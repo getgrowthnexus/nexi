@@ -61,3 +61,14 @@ test("I1: a failed approval stays on Home with the reason and can be retried", a
   await db.end();
   expect(row).toMatchObject({ status: "approved", last_error: null });
 });
+
+test("M4: a POST from another site is refused even with the owner's cookie", async ({ page }) => {
+  await resetData();
+  const id = await seedApproval();
+  const res = await page.request.post(`/api/approvals/${id}`, { data: { decision: "approve" }, headers: { origin: "https://evil.example" } });
+  expect(res.status()).toBe(403);
+  const db = sql();
+  const [row] = await db`select status from approvals where id = ${id}`;
+  await db.end();
+  expect(row!.status).toBe("pending");
+});

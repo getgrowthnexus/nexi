@@ -44,6 +44,26 @@ function plainDeep(v: unknown): unknown {
   return v;
 }
 
+/**
+ * M8: what the Claude CLI may see from our environment. Everything else (DATABASE_URL, bridge token,
+ * VAPID keys, ANTHROPIC_API_KEY, which would switch billing to the API) stays out of the agent process.
+ */
+const AGENT_ENV_KEYS = [
+  "PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "TZ", "TERM", "TMPDIR", "TEMP", "TMP",
+  "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS",
+  // Windows (local dev and the PC)
+  "SystemRoot", "SYSTEMROOT", "ComSpec", "PATHEXT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "ProgramFiles", "HOMEDRIVE", "HOMEPATH",
+];
+
+export function agentEnv(account: Account): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const k of AGENT_ENV_KEYS) {
+    const v = process.env[k];
+    if (v !== undefined) env[k] = v;
+  }
+  return { ...env, CLAUDE_CONFIG_DIR: claudeConfigDir(account), CLAUDE_AGENT_SDK_CLIENT_APP: "nexi/0.1.0" };
+}
+
 /** resetsAt arrives as a Unix timestamp; accept seconds or milliseconds. */
 function toDate(ts: number): Date {
   return new Date(ts < 1e12 ? ts * 1000 : ts);
@@ -88,7 +108,7 @@ export async function runAgent<T = undefined>(
         tools: [],
         settingSources: [],
         maxTurns: 3,
-        env: { ...process.env, CLAUDE_CONFIG_DIR: claudeConfigDir(opts.account), CLAUDE_AGENT_SDK_CLIENT_APP: "nexi/0.1.0" },
+        env: agentEnv(opts.account),
         ...(opts.outputSchema
           ? { outputFormat: { type: "json_schema" as const, schema: cliJsonSchema(opts.outputSchema) } }
           : {}),

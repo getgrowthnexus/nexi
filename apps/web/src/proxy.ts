@@ -1,11 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { allowedRequest } from "./lib/same-origin";
 
 const PUBLIC = ["/login", "/setup", "/2fa", "/api/auth"];
 
 /** Optimistic check only. The real check is getSession() in app/(app)/layout.tsx. */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/") && !allowedRequest(request.method, pathname, request.headers)) {
+    return NextResponse.json({ error: "cross-site request refused" }, { status: 403 });
+  }
   if (PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
   if (!getSessionCookie(request)) {
     // API callers get a status code; browsers get the login page.

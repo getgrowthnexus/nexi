@@ -38,6 +38,30 @@ describe("runAgent", () => {
     expect(captured[0]!.prompt).toBe("hi");
   });
 
+  it("M8: the agent process gets no server secrets, only what the CLI needs", async () => {
+    const captured: Captured[] = [];
+    const saved = { ...process.env };
+    Object.assign(process.env, {
+      DATABASE_URL: "postgres://secret",
+      NEXI_BRIDGE_TOKEN: "bridge-secret",
+      VAPID_PRIVATE_KEY: "vapid-secret",
+      ANTHROPIC_API_KEY: "would-bill-the-api",
+      PATH: "/usr/bin",
+      HOME: "/home/nexi",
+    });
+    try {
+      await runAgent({ agent: "guide", account: "general", input: "hi" }, { db: await createTestDb(), query: fakeQuery([success("ok")], captured) });
+    } finally {
+      for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+      Object.assign(process.env, saved);
+    }
+    const env = captured[0]!.options.env as Record<string, string>;
+    expect(env.PATH).toBe("/usr/bin");
+    expect(env.HOME).toBe("/home/nexi");
+    expect(env.CLAUDE_CONFIG_DIR).toBe("/data/claude/general");
+    for (const k of ["DATABASE_URL", "NEXI_BRIDGE_TOKEN", "VAPID_PRIVATE_KEY", "ANTHROPIC_API_KEY"]) expect(env[k], k).toBeUndefined();
+  });
+
   it("uses NEXI_CLAUDE_DIR as the base folder when set", async () => {
     const captured: Captured[] = [];
     process.env.NEXI_CLAUDE_DIR = "C:/nexi-claude";
