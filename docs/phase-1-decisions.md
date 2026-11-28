@@ -73,5 +73,5 @@ Recorded 2026-11-27 from the build ledger. Each line: what was decided, why, and
 - M6 empty reply hits bridge schema and times out (largely closed by C1 fix).
 - M7 bridge JSON.parse outside try.
 - ~~M8 agent subprocess inherits all env secrets~~ fixed 2026-11-28 (agentEnv allowlist in run-agent.ts; run-agent.test "M8" RED→GREEN).
-- M9 push endpoint accepts any URL (owner-only SSRF).
+- ~~M9 push endpoint accepts any URL (owner-only SSRF).~~ Fixed 2026-11-28: only FCM, Mozilla, Apple and WNS endpoints are saved (packages/shared push-endpoint.ts), and the sender skips and removes any other row.
 - M10 no auto-restart of unhealthy orchestrator; claude-code CLI unpinned; voice cache never shrinks; ok:false path leaves an MCP draft.
