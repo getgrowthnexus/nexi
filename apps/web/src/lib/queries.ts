@@ -1,7 +1,8 @@
 import "server-only";
-import { approvals, clients, getDb } from "@nexi/db";
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { approvals, clients, getDb, messages } from "@nexi/db";
+import { desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { ApprovalView } from "@/components/approval-card";
+import type { NeedsOwnerView } from "@/components/needs-owner-card";
 
 export async function pendingApprovals(): Promise<ApprovalView[]> {
   const rows = await getDb()
@@ -16,8 +17,31 @@ export async function pendingApprovals(): Promise<ApprovalView[]> {
       lastError: approvals.lastError,
     })
     .from(approvals)
-    .leftJoin(clients, eq(clients.id, sql`(${approvals.payload}->>'clientId')::int`))
+    .leftJoin(
+      clients,
+      eq(clients.id, sql`(${approvals.payload}->>'clientId')::int`),
+    )
     .where(inArray(approvals.status, ["pending", "failed"]))
     .orderBy(desc(approvals.createdAt));
-  return rows.map((r) => ({ ...r, status: r.status as "pending" | "failed", createdAt: r.createdAt.toISOString() }));
+  return rows.map((r) => ({
+    ...r,
+    status: r.status as "pending" | "failed",
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+/** Client messages Nexi gave up on: the owner answers them by hand, then clears them. */
+export async function needsOwner(): Promise<NeedsOwnerView[]> {
+  const rows = await getDb()
+    .select({
+      id: messages.id,
+      body: messages.body,
+      receivedAt: messages.receivedAt,
+      clientName: clients.name,
+    })
+    .from(messages)
+    .leftJoin(clients, eq(clients.id, messages.clientId))
+    .where(isNotNull(messages.needsOwnerSince))
+    .orderBy(desc(messages.receivedAt));
+  return rows.map((r) => ({ ...r, receivedAt: r.receivedAt.toISOString() }));
 }

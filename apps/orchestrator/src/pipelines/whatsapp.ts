@@ -215,7 +215,7 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
         if (attempts < MAX_ATTEMPTS) throw err;
         // Give up cleanly: never retry forever, and tell the owner to answer by hand.
         const error = err instanceof Error ? err.message : String(err);
-        await markHandled(messageId);
+        await db.update(messages).set({ handledAt: now(), needsOwnerSince: now() }).where(eq(messages.id, messageId));
         await audit("whatsapp.gave_up", String(messageId), { error });
         await deps.onGaveUp?.(messageId, error);
       }

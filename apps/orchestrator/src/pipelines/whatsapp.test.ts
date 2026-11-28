@@ -247,6 +247,7 @@ describe("pipeline safety (final review fixes)", () => {
     const [m] = await db.select().from(messages);
     expect(m!.attempts).toBe(3);
     expect(m!.handledAt).not.toBeNull();
+    expect(m!.needsOwnerSince).toBeInstanceOf(Date); // shown on Home until the owner clears it
     expect(gaveUp).toEqual([m!.id]);
   });
 });

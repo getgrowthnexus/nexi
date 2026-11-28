@@ -16,4 +16,6 @@ export const messages = pgTable("messages", {
   draft: text("draft"),
   taskId: integer("task_id"),
   attempts: integer("attempts").notNull().default(0),
+  /** Set when Nexi gave up on this message; Home lists it until the owner says they answered it. */
+  needsOwnerSince: timestamp("needs_owner_since", { withTimezone: true }),
 });
