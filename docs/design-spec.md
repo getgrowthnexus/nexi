@@ -99,7 +99,7 @@ Agents can hand work to each other without asking. Every handoff is logged.
 | Sending files/deliverables to a client | **Always approval** |
 | Payment or invoice action | **Always approval** |
 | Any delete (files, repos, data, messages) | **Always approval** |
-| Code changes | Branch + PR, auto-merge not allowed |
+| Code changes | Branch + PR; auto-merged once Iqra passes (owner, 2026-11-28; was "auto-merge not allowed") |
 | Deploy | Agent deploys on its own (owner's choice) |
 | YouTube upload | Agent does it on its own (owner's choice) |
 
@@ -137,7 +137,7 @@ UI language: English. Single user.
 | Phase | Scope | Target |
 |---|---|---|
 | 1 (MVP) | Repo, VPS setup, login + 2FA, Home screen, Manager, WhatsApp/Client + Reply Writer, approvals, brief, push alerts, Clients + Calendar | 1-2 weeks |
-| 2 | Coding agent, multi-GitHub, PC bridge for folders, Tester, deploys | +1-2 weeks |
+| 2 | Coding agent, multi-GitHub, PC bridge for folders, Tester, deploys (built 2026-11-28, see docs/superpowers/specs/2026-11-28-phase-2-coding-design.md) | +1-2 weeks |
 | 3 | YouTube agent (analytics, ideas, comments, upload) | +1 week |
 | 4 | PC/Desktop control, voice in Urdu | +1 week |
 | 5 | AI video pipeline (RunPod, ElevenLabs) | later |

@@ -21,6 +21,9 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - `docs/superpowers/plans/2026-11-27-voices.md` — voices plan (ElevenLabs)
 - `docs/runbook.md` — VPS deploy and operations guide
 - `docs/phase-1-decisions.md` — every build decision, review fixes, deferred minor issues
+- `docs/superpowers/specs/2026-11-28-phase-2-coding-design.md` + `docs/superpowers/plans/2026-11-28-phase-2-coding.md` — Phase 2 (Alice + Iqra) design and plan
+- `apps/bridge/src/coding/` — coding on the PC: workspace (clone/branch/worktree/zip backup), run-claude (agent runner + tool guard), task-runner (Alice → Iqra → 2 fix rounds), publish (push, PR, squash-merge, Vercel/Netlify deploy), coding-host (one task at a time, outbox), roles/alice.md + iqra.md
+- `apps/orchestrator/src/coding-dispatch.ts` (picks the next task, records progress/results), `src/pipelines/coding-intake.ts` (Nexi's chat turn → project + task)
 - `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`, `.env.production.example` — production deploy
 - `deploy/caddy-attach.sh` (shared Caddy link, cron 5 min), `deploy/heal.sh` (restarts an unhealthy Nexi container, cron 2 min)
 
@@ -45,6 +48,9 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - OWNER RULE (2026-11-28): no Claude API, ever. Agents run only on the two Pro subscription logins. runAgent stops at the CLI init message when apiKeySource is not "none" (ANTHROPIC_API_KEY, apiKeyHelper, a Console /login key), before any request is billed. Never add an Anthropic API key to any env file.
 - Push alerts: only browser push services (FCM, Mozilla, Apple, WNS) are saved or called (isPushServiceEndpoint in packages/shared).
 - Claude Code CLI is pinned in the Dockerfile (2.1.332) to match the Agent SDK in pnpm-lock.yaml; bump both together.
+- Phase 2 coding runs on the PC through the bridge, on the PC's own Claude login, which is the GENERAL Pro account: a usage limit during coding pauses `general` (Nexi chat and client replies too). Projects are learned from chat (table `code_projects`; CRM keeps `projects`). Small tasks start at once; big ones need the "Start coding" approval card. Iqra pass → PR squash-merged automatically (owner's choice). VPS projects: merge only, deploy is the owner's.
+- Coding tokens (GitHub/Vercel/Netlify) live in `integrations` (encrypted with NEXI_ENCRYPTION_KEY, only last4 shown). They go to the bridge per task and only the bridge uses them (git via GIT_CONFIG_* extraheader, never in a URL or on disk). Agents never see them: their git has an empty credential.helper and `git push`/deletes are blocked by blockedCommand (packages/shared/src/coding-guard.ts).
+- Restarting the PC bridge: Stop-ScheduledTask does not stop the node process. Stop the task, end the node processes running apps/bridge/src/index.ts, then Start-ScheduledTask (runbook section 8).
 - Agents get only allowlisted env vars (agentEnv in run-agent.ts). If the Claude CLI needs a new variable, add it there; never pass process.env whole.
 - Settings jsonb gotcha: a digits-only string (a phone number) comes back as a number. Read settings with type-tolerant helpers (normalizeOwnerChat accepts numbers).
 - Auto-replies: Settings "Client replies" (key `autoReplies`, default off = every reply is an approval card). The whatsapp-mcp connector's own allowFromClaude is ON because Claude Desktop uses it, so Nexi's switch is the one that matters.
@@ -81,7 +87,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-28: Owner rule: no Claude API (subscription logins only). ElevenLabs stays as the one paid API, for voices (owner confirmed).
 
 ## Current status
-Phase 1 complete (2026-11-27). 187 unit + 36 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
+Phase 1 complete (2026-11-27). Phase 2 (coding) built and deployed 2026-11-28; 275 unit + 50 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
 Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy, HTTPS, both Claude accounts signed in (Pro), owner account with 2FA created. PC bridge runs as the "Nexi Bridge" scheduled task (headless, apps/bridge/bridge.log) and is online. Auto-replies OFF (owner's choice): every client reply is an approval card. A real structured agent call was checked on the VPS after the schema fix. Owner's number 923271129295 added to the whatsapp-mcp allowlist for urgent alerts (backup config.json.bak-nexi); the owner chat setting holds it as a wa.me link, which Nexi now normalizes. Nightly DB backup at 03:15 to /opt/nexi-backups (14 days, /etc/cron.d/nexi-backup).
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
@@ -89,9 +95,12 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
-4. Phase 2: Alice (coding), multi-GitHub, Iqra (tester), deploys.
+4. Owner: add a GitHub token in Settings > Connected accounts, then give Nexi a small task on a test repo in Home chat (Phase 2 real check).
+5. Phase 2 deferred minors (ledger .superpowers/sdd/2026-11-28-phase-2-coding/progress.md, "minor (deferred)"): Vercel deploy name field, cancel during deploy wait, retry button on Code page, PATCH project accounts + 409 on duplicate name, validate repo name, Iqra without Write/Edit.
+6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
+- 2026-11-28: Built Phase 2 (Alice + Iqra coding on the PC, projects learned from chat, Code page, connected accounts) in 10 TDD tasks; final review (2 Critical, 6 Important) fixed with tests; 275 unit + 50 E2E green; merged to main and deployed.
 - 2026-11-28: Fixed all remaining deferred minors (M2, M3, M5, M6, M7, M10) with tests; heal cron on the VPS; deployed.
 - 2026-11-28: Owner rule "no Claude API": agents refuse to run on any API key (checked on the VPS: no key in env or Claude dirs). Fixed M9 (push endpoints limited to browser push services), deployed.
 - 2026-11-28: Fixed M4 (Origin check on API writes) and M8 (agent env allowlist), deployed, checked live (cross-site POST 403, real agent call works).
@@ -106,7 +115,4 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 - 2026-11-27: Task 12 (web push + WhatsApp alerts, installable app) and Task 13 (Docker, compose, Caddy, runbook) done; final review started.
 - 2026-11-27: Real ElevenLabs check: key works, Keshavi added as Nexi's voice, cap 7,000, Roman Urdu speech.
 - 2026-11-27: ElevenLabs voices (per-agent voices, listen buttons, morning meeting, cap + cache), fixed pre-2FA data leak (requireOwner on every page), E2E on production build, local DB moved to UTF-8.
-- 2026-11-27: Custom searchable dropdown + all timezones, themed scrollbars, motion/hover/skeleton system, time-of-day Home scene, calm empty-state art, 4/8px spacing pass.
-- 2026-11-27: Redesigned UI in Growth Nexus style, female agent team + Nexi persona with tone switch, fixed owner setup lockout, isolated E2E database.
-- 2026-11-27: Built Phase 1 tasks 1-11 (TDD), switched local DB to embedded Postgres 17, started local preview with demo data for owner review.
-- 2026-11-27: Gathered requirements, picked folder `Nexi`, created this brain, checked Claude policy, drafted design spec (approved), wrote Phase 1 plan.
+- 2026-11-27: Requirements, brain, policy check, design spec and Phase 1 plan; built Phase 1 tasks 1-11 (TDD) on embedded Postgres 17; Growth Nexus redesign, female agent team, motion/spacing pass.
