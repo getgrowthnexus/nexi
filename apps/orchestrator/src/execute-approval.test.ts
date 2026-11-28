@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvals, clients, decideApproval, invoices, messages, retryApproval } from "@nexi/db";
+import { approvals, clients, codeProjects, codingTasks, decideApproval, invoices, messages, retryApproval } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import type { BridgeRequest, BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
@@ -91,6 +91,33 @@ describe("approval decisions and execution", () => {
     const [row] = await db.select().from(approvals).where(eq(approvals.id, id));
     expect(row!.status).toBe("executed");
     expect(await executor.findReady()).toEqual([]);
+  });
+
+  it("approving coding_start queues the task; rejecting cancels it", async () => {
+    const { db, executor } = await setup();
+    const [p] = await db.insert(codeProjects).values({ name: "juc site", kind: "repo", deployTarget: "vps" }).returning();
+    const [t1, t2] = await db
+      .insert(codingTasks)
+      .values([
+        { projectId: p!.id, summary: "Add blog", size: "big", status: "waiting_start" },
+        { projectId: p!.id, summary: "Redo nav", size: "big", status: "waiting_start" },
+      ])
+      .returning();
+    const [a1, a2] = await db
+      .insert(approvals)
+      .values([
+        { kind: "coding_start", payload: { taskId: t1!.id }, preview: "Add blog", reason: "Big coding task" },
+        { kind: "coding_start", payload: { taskId: t2!.id }, preview: "Redo nav", reason: "Big coding task" },
+      ])
+      .returning();
+    await decideApproval(db, a1!.id, { decision: "approve" });
+    await executor.execute(a1!.id);
+    await decideApproval(db, a2!.id, { decision: "reject" });
+    const rows = await db.select().from(codingTasks);
+    expect(rows.find((r) => r.id === t1!.id)!.status).toBe("queued");
+    expect(rows.find((r) => r.id === t2!.id)!.status).toBe("cancelled");
+    const [done] = await db.select().from(approvals).where(eq(approvals.id, a1!.id));
+    expect(done!.status).toBe("executed");
   });
 
   it("PC offline: the claim is released so a later run can send it", async () => {

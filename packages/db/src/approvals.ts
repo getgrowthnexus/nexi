@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { approvals } from "./schema/approvals";
 import { auditLog } from "./schema/agents";
+import { codingTasks } from "./schema/coding";
 
 export type ApprovalDecision = { decision: "approve" | "reject"; editedText?: string };
 
@@ -21,8 +22,13 @@ export async function decideApproval(db: Db, id: number, d: ApprovalDecision): P
         : {}),
     })
     .where(and(eq(approvals.id, id), eq(approvals.status, "pending")))
-    .returning({ id: approvals.id });
+    .returning({ id: approvals.id, kind: approvals.kind, payload: approvals.payload });
   if (rows.length === 1) {
+    // Rejecting a big coding task's Start card cancels the task.
+    if (d.decision === "reject" && rows[0]!.kind === "coding_start") {
+      const taskId = Number((rows[0]!.payload as { taskId?: unknown }).taskId);
+      await db.update(codingTasks).set({ status: "cancelled", endedAt: new Date() }).where(and(eq(codingTasks.id, taskId), eq(codingTasks.status, "waiting_start")));
+    }
     await db.insert(auditLog).values({
       actor: "owner",
       action: `approval.${d.decision === "approve" ? "approved" : "rejected"}`,

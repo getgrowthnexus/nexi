@@ -1,8 +1,9 @@
 import { approvals, auditLog, chatMessages, clients, messages, settings, type Db } from "@nexi/db";
 import { and, asc, desc, eq, gte, isNull } from "drizzle-orm";
 import type { runAgent as RunAgent } from "../agents/run-agent";
+import { intakeCoding, knownProjectsText, ManagerTurn } from "./coding-intake";
 
-type Deps = { db: Db; runAgent: typeof RunAgent };
+type Deps = { db: Db; runAgent: typeof RunAgent; onApprovalCreated?: (approvalId: number) => Promise<void> };
 
 export const DEFAULT_TZ = "Asia/Karachi";
 
@@ -113,13 +114,17 @@ export async function answerOwnerMessages(deps: Deps, tz: string) {
       "Activity in the last 24 hours:",
       context.text,
       "",
+      "Code projects you know (for coding work):",
+      await knownProjectsText(db),
+      "",
       "Conversation so far:",
       ...history.map((h) => `${h.role === "owner" ? "Owner" : "Manager"}: ${h.body}`),
       "",
       `Answer the owner's latest message: ${q.body}`,
     ].join("\n");
-    const { text } = await deps.runAgent({ agent: "manager", account: "general", input }, { db });
-    await db.insert(chatMessages).values({ role: "manager", body: text });
+    const { text, data } = await deps.runAgent({ agent: "manager", account: "general", input, outputSchema: ManagerTurn }, { db });
+    await db.insert(chatMessages).values({ role: "manager", body: data?.reply ?? text });
+    if (data) await intakeCoding(db, data, { onApprovalCreated: deps.onApprovalCreated });
     await db.update(chatMessages).set({ answeredAt: new Date() }).where(eq(chatMessages.id, q.id));
   }
 }

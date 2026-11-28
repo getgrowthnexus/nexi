@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { z, type ZodType } from "zod";
 import { MeetingScript } from "../pipelines/meeting";
 import { ClientAnalysis } from "../pipelines/whatsapp";
+import { ManagerTurn } from "../pipelines/coding-intake";
 import { agentRuns, auditLog } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import { UsageLimitError } from "../usage-gate";
@@ -193,6 +194,7 @@ describe("runAgent", () => {
   it.each([
     ["ClientAnalysis", ClientAnalysis],
     ["MeetingScript", MeetingScript],
+    ["ManagerTurn", ManagerTurn],
   ] as const)("sends the %s schema in a form the Claude CLI accepts", async (_name, schema) => {
     // The CLI checks --json-schema with Ajv (draft-07) before it calls the API. zod's default output
     // names the 2020-12 meta-schema, which that Ajv rejects ("no schema with key or ref ..."):

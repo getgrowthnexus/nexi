@@ -73,7 +73,19 @@ async function main() {
 
   queue.registerWorker("client_reply", (job) => whatsapp.handleClientReply(job.data, job.id));
   queue.registerWorker("approval_followup", (job) => executor.execute(Number(job.data.approvalId)));
-  queue.registerWorker("manager_chat", async () => answerOwnerMessages({ db, runAgent }, await tz()));
+  queue.registerWorker("manager_chat", async () =>
+    answerOwnerMessages(
+      {
+        db,
+        runAgent,
+        onApprovalCreated: async (id) => {
+          const [a] = await db.select().from(approvals).where(eq(approvals.id, id));
+          await notifier.notify({ title: "Start a coding task?", body: a?.reason ?? "A big coding task is waiting for you", url: "/", urgent: true });
+        },
+      },
+      await tz(),
+    ),
+  );
   queue.registerWorker("brief", async (job) => {
     const since = new Date(String(job.data.since));
     const brief = await runBrief({ db, runAgent }, since, await tz());

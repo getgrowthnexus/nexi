@@ -1,4 +1,5 @@
 import { approvals, auditLog, invoices, messages, type Db } from "@nexi/db";
+import { startApprovedTask } from "./pipelines/coding-intake";
 import type { BridgeRequest, BridgeResult } from "@nexi/shared";
 import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
 import { BridgeOfflineError } from "./bridge-errors";
@@ -66,6 +67,12 @@ export function createApprovalExecutor({ db, bridge, onFailed }: Deps) {
           await db.update(invoices).set({ status: p.status }).where(eq(invoices.id, p.invoiceId));
           await db.update(approvals).set({ status: "executed" }).where(eq(approvals.id, id));
           await db.insert(auditLog).values({ actor: "owner", action: `invoice.${p.status}`, target: String(p.invoiceId), details: { approval: id } });
+          return;
+        }
+        if (a.kind === "coding_start") {
+          await startApprovedTask(db, Number((a.payload as { taskId: number }).taskId));
+          await db.update(approvals).set({ status: "executed" }).where(eq(approvals.id, id));
+          await db.insert(auditLog).values({ actor: "owner", action: "coding.started", target: String(id), details: { approval: id } });
           return;
         }
         if (a.kind !== "client_reply") throw new Error(`No executor for approval kind ${a.kind}`);

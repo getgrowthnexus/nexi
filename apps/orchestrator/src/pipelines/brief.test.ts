@@ -3,6 +3,7 @@ import { approvals, auditLog, chatMessages, clients, messages, settings } from "
 import { createTestDb } from "@nexi/db/testing";
 import { eq } from "drizzle-orm";
 import { answerOwnerMessages, buildBriefInput, runBrief } from "./brief";
+import { codeProjects, codingTasks } from "@nexi/db";
 
 const TZ = "Asia/Karachi";
 
@@ -138,3 +139,29 @@ describe("manager chat claims (I11)", () => {
     expect((await db.select().from(chatMessages)).filter((r) => r.role === "manager").map((r) => r.body)).toEqual(["ab jawab"]);
   });
 });
+
+describe("manager chat hands coding work over", () => {
+  it("the owner gets Nexi's reply and the coding task is created; the input lists known projects", async () => {
+    const db = await createTestDb();
+    await db.insert(codeProjects).values({ name: "juc site", aliases: ["juc"], kind: "repo", repo: "x/juc", deployTarget: "vps" });
+    await db.insert(chatMessages).values({ role: "owner", body: "juc par contact button theek karo" });
+    let input = "";
+    let schemaPassed = false;
+    const deps = {
+      db,
+      runAgent: (async (o: { input: string; outputSchema?: unknown }) => {
+        input = o.input;
+        schemaPassed = Boolean(o.outputSchema);
+        return { text: "", data: { reply: "Ji boss, Alice ko de diya.", coding: { projectName: "juc", summary: "Fix the contact button", size: "small" } } };
+      }) as never,
+    };
+    await answerOwnerMessages(deps, TZ);
+    expect(schemaPassed).toBe(true);
+    expect(input).toContain("juc site (also: juc)");
+    const lines = (await db.select().from(chatMessages)).sort((a, b) => a.id - b.id);
+    expect(lines.at(-1)).toMatchObject({ role: "manager", body: "Ji boss, Alice ko de diya." });
+    const [t] = await db.select().from(codingTasks);
+    expect(t).toMatchObject({ status: "queued", summary: "Fix the contact button" });
+  });
+});
+
