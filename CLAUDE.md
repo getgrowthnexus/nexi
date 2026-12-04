@@ -94,7 +94,7 @@ Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, pos
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
-0. Backup fix (2026-12-04) is pushed and the PC bridge was restarted on it (connected to VPS). Next: retry the coding tasks (owner to choose: Nexi itself or a throwaway repo first). Handoff: docs/handoff-2026-12-04.md.
+0. Backup fix (2026-12-04) is pushed and the PC bridge was restarted on it (connected to VPS). Owner chose (2026-12-04): first a tiny task on a throwaway test repo, then retry tasks 1-2 on Nexi. Waiting on the owner: test repo + fine-grained GitHub token in Settings > Connected accounts (pc_git with a GitHub remote also needs the token to push). Handoff: docs/handoff-2026-12-04.md.
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
