@@ -1,5 +1,5 @@
 import { pushSubscriptions, settings, type Db } from "@nexi/db";
-import { isPushServiceEndpoint, normalizeOwnerChat, type BridgeRequest, type BridgeResult } from "@nexi/shared";
+import { inQuietHours, isPushServiceEndpoint, normalizeOwnerChat, readQuietHours, type BridgeRequest, type BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
 import * as webpush from "web-push";
 
@@ -25,8 +25,17 @@ export function createNotifier(deps: {
   db: Db;
   sendPush: PushSender | null;
   bridge: { request: (r: BridgeRequest) => Promise<BridgeResult> };
+  /** Owner's timezone, for quiet hours. */
+  tz?: () => Promise<string>;
+  now?: () => Date;
 }) {
   const { db } = deps;
+
+  async function quietNow(): Promise<boolean> {
+    const [row] = await db.select().from(settings).where(eq(settings.key, "quietHours"));
+    const q = readQuietHours(row?.value);
+    return q.on && inQuietHours(q, (deps.now ?? (() => new Date()))(), deps.tz ? await deps.tz() : "Asia/Karachi");
+  }
 
   async function push(event: NotifyEvent) {
     if (!deps.sendPush) return;
@@ -63,8 +72,11 @@ export function createNotifier(deps: {
 
   return {
     async notify(event: NotifyEvent): Promise<void> {
+      // Quiet hours: urgent news still reaches the phone, nothing else, and no WhatsApp at all.
+      const quiet = await quietNow().catch(() => false);
+      if (quiet && !event.urgent) return;
       await push(event).catch((e) => console.error("push notify failed", e));
-      if (event.urgent) await whatsappOwner(event);
+      if (event.urgent && !quiet) await whatsappOwner(event);
     },
   };
 }

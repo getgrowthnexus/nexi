@@ -5,7 +5,7 @@ import type { BridgeRequest } from "@nexi/shared";
 import { BridgeOfflineError } from "./bridge-errors";
 import { createNotifier, type PushSender } from "./notify";
 
-async function setup(opts: { pushStatus?: number; bridgeOffline?: boolean; ownerChat?: string } = {}) {
+async function setup(opts: { pushStatus?: number; bridgeOffline?: boolean; ownerChat?: string; now?: Date } = {}) {
   const db = await createTestDb();
   await db.insert(pushSubscriptions).values([
     { endpoint: "https://fcm.googleapis.com/fcm/send/a", keys: { p256dh: "p", auth: "a" } },
@@ -25,6 +25,8 @@ async function setup(opts: { pushStatus?: number; bridgeOffline?: boolean; owner
   const notifier = createNotifier({
     db,
     sendPush,
+    tz: async () => "Asia/Karachi",
+    now: () => opts.now ?? new Date("2026-12-04T09:00:00Z"),
     bridge: {
       request: async (r) => {
         if (opts.bridgeOffline) throw new BridgeOfflineError();
@@ -92,5 +94,24 @@ describe("notify", () => {
     const noChat = await setup();
     await expect(noChat.notifier.notify({ ...event, urgent: true })).resolves.toBeUndefined();
     expect(noChat.whatsapp).toHaveLength(0);
+  });
+
+  // 20:00 UTC = 01:00 Karachi (inside 23-8); 09:00 UTC = 14:00 Karachi.
+  it("quiet hours: no WhatsApp and no ordinary push at night; urgent still reaches the phone", async () => {
+    const night = await setup({ ownerChat: "923001112222@s.whatsapp.net", now: new Date("2026-12-04T20:00:00Z") });
+    await night.db.insert(settings).values({ key: "quietHours", value: { on: true, from: 23, to: 8 } });
+    await night.notifier.notify(event);
+    expect(night.pushed).toHaveLength(0);
+    await night.notifier.notify({ ...event, urgent: true });
+    expect(night.pushed).toHaveLength(2);
+    expect(night.whatsapp).toHaveLength(0);
+  });
+
+  it("quiet hours change nothing in the day", async () => {
+    const day = await setup({ ownerChat: "923001112222@s.whatsapp.net" });
+    await day.db.insert(settings).values({ key: "quietHours", value: { on: true, from: 23, to: 8 } });
+    await day.notifier.notify({ ...event, urgent: true });
+    expect(day.pushed).toHaveLength(2);
+    expect(day.whatsapp).toHaveLength(1);
   });
 });

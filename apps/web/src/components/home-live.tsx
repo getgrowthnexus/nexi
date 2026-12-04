@@ -1,48 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Inbox as InboxIcon, MessagesSquare, Newspaper } from "lucide-react";
-import { TEAM, toPlainText, type AgentId } from "@nexi/shared";
+import { toPlainText, type AgentSwitches } from "@nexi/shared";
 import type { Brief, ChatLine, LiveStatus } from "@/lib/home-data";
 import { speakLine } from "@/lib/audio-player";
 import { AgentAvatar } from "./agent-avatar";
 import { NexiChat, NexiReply } from "./nexi-chat";
 import { SpeakButton } from "./speak-button";
+import { TeamControls } from "./team-controls";
 import { stamp, useTimezone } from "./timezone";
-
-/** What each live agent is doing, from the live status. */
-function agentState(id: AgentId, s: LiveStatus, tz: string): { text: string; ring: "online" | "idle" } {
-  if (s.pausedUntil.general) return { text: `Resting until ${stamp(s.pausedUntil.general, tz)}`, ring: "idle" };
-  if (id === "whatsapp-client" && !s.bridgeOnline) return { text: "Waiting for your PC", ring: "idle" };
-  return { text: "Ready", ring: "online" };
-}
-
-function TeamList({ status }: { status: LiveStatus }) {
-  const tz = useTimezone();
-  const live = TEAM.filter((a) => a.phase === 1);
-  const later = TEAM.filter((a) => a.phase > 1);
-  return (
-    <section aria-labelledby="team-heading" className="rounded-band border border-line bg-paper p-3 shadow-soft">
-      <h2 id="team-heading" className="mb-2 px-1 text-[12px] font-bold uppercase tracking-wide text-ink-soft">
-        Your team
-      </h2>
-      <ul className="grid grid-cols-2 gap-1">
-        {live.map((a) => {
-          const st = agentState(a.id, status, tz);
-          return (
-            <li key={a.id} className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1" title={`${a.name}, ${a.role}`}>
-              <AgentAvatar id={a.id} size={28} ring={st.ring} />
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-bold leading-tight">{a.name}</p>
-                <p className={`truncate text-[11px] font-semibold ${st.ring === "online" ? "text-ok" : "text-warn"}`}>{st.text}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-2 truncate px-1 text-[11px] text-ink-soft">{later.map((a) => a.name).join(", ")} join in later phases</p>
-    </section>
-  );
-}
 
 type Panel = "inbox" | "chat" | "side";
 
@@ -57,12 +23,20 @@ export function HomeLive(props: {
   inbox: React.ReactNode;
   stats: React.ReactNode;
   waiting: number;
+  switches: AgentSwitches;
   autoRead?: boolean;
 }) {
   const tz = useTimezone();
   const [brief, setBrief] = useState(props.brief);
   const [chat, setChat] = useState(props.chat);
   const [status, setStatus] = useState(props.status);
+  const [switches, setSwitches] = useState(props.switches);
+  // A pause ends by itself: re-check the clock so the team shows it without a reload.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
   const [phone, setPhone] = useState<Panel>("inbox");
   const [right, setRight] = useState<"chat" | "side">("chat");
   const lastId = useRef(props.chat.at(-1)?.id ?? 0);
@@ -128,10 +102,10 @@ export function HomeLive(props: {
           <NexiChat chat={chat} newAfter={firstId} onSent={(line) => setChat((prev) => (prev.some((l) => l.id === line.id) ? prev : [...prev, line]))} />
         </div>
 
-        <aside className={`${show("side")} min-h-0 flex-col gap-3`}>
+        <aside className={`${show("side")} min-h-0 flex-col gap-3 overflow-y-auto`}>
           <RightSwitch right={right} setRight={setRight} cls={switchBtn} />
-          <TeamList status={status} />
-          <section aria-labelledby="brief-heading" className="flex min-h-0 flex-1 flex-col rounded-band border border-line bg-paper shadow-soft">
+          <TeamControls status={status} switches={switches} now={now} onChange={(s) => { setSwitches(s); setNow(new Date()); }} />
+          <section aria-labelledby="brief-heading" className="flex min-h-[160px] flex-1 flex-col rounded-band border border-line bg-paper shadow-soft">
             <header className="flex items-center gap-2 border-b border-line px-4 py-3">
               <AgentAvatar id="manager" size={22} />
               <div className="min-w-0 flex-1">

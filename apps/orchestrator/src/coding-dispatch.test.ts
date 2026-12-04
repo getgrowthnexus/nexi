@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { auditLog, codeProjects, codingEvents, codingTasks, encrypt, integrations } from "@nexi/db";
+import { auditLog, codeProjects, codingEvents, codingTasks, encrypt, integrations, settings } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import type { VpsToBridge } from "@nexi/shared";
 import { eq } from "drizzle-orm";
@@ -70,6 +70,17 @@ describe("coding dispatch", () => {
     await paused.gate.pause("general", new Date("2026-11-28T15:00:00Z"));
     await paused.dispatch.tick();
     expect(paused.sent).toHaveLength(0);
+  });
+
+  it("Alice switched off: queued tasks wait, and go once she is on again", async () => {
+    const { db, dispatch, sent, addTask, setNow } = await setup();
+    await addTask("x");
+    await db.insert(settings).values({ key: "agentSwitches", value: { alice: { until: "2026-11-28T15:00:00.000Z" } } });
+    await dispatch.tick();
+    expect(sent).toHaveLength(0);
+    setNow(new Date("2026-11-28T15:00:01Z"));
+    await dispatch.tick();
+    expect(sent).toHaveLength(1);
   });
 
   it("a usage limit pauses general and requeues the task after the reset", async () => {

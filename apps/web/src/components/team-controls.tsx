@@ -1,0 +1,186 @@
+"use client";
+import { useState } from "react";
+import { LoaderCircle, Newspaper, Pause, Play } from "lucide-react";
+import { offUntil, type AgentId, type AgentSwitches, type SwitchId, type SwitchTarget } from "@nexi/shared";
+import type { LiveStatus } from "@/lib/home-data";
+import { AgentAvatar } from "./agent-avatar";
+import { stamp, useTimezone } from "./timezone";
+
+/** How long a pause lasts; null = until the owner turns it on. */
+const DURATIONS: { label: string; minutes: number | null }[] = [
+  { label: "1 hour", minutes: 60 },
+  { label: "24 hours", minutes: 24 * 60 },
+  { label: "48 hours", minutes: 48 * 60 },
+  { label: "7 days", minutes: 7 * 24 * 60 },
+  { label: "Until I turn it on", minutes: null },
+];
+
+type Row = { key: string; name: string; role: string; avatar?: AgentId; switchId?: SwitchId };
+const ROWS: Row[] = [
+  { key: "zen", name: "Zen", role: "Reads client chats", avatar: "whatsapp-client", switchId: "zen" },
+  { key: "dona", name: "Dona", role: "Drafts client replies", avatar: "reply-writer", switchId: "dona" },
+  { key: "alice", name: "Alice", role: "Codes on your PC", avatar: "coding", switchId: "alice" },
+  { key: "brief", name: "Daily brief", role: "08:00 summary", switchId: "brief" },
+];
+
+/** Shared by the switches: saves a flip and hands back the saved switches. */
+export async function flipSwitch(target: SwitchTarget, change: { off: true; minutes: number | null } | { off: false }): Promise<AgentSwitches | null> {
+  const res = await fetch("/api/agents/switch", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ target, ...change }),
+  });
+  if (!res.ok) return null;
+  return ((await res.json()) as { switches: AgentSwitches }).switches;
+}
+
+function untilText(until: string | "forever", tz: string) {
+  return until === "forever" ? "Off" : `Off until ${stamp(until, tz)}`;
+}
+
+function DurationChips({ onPick, busy }: { onPick: (minutes: number | null) => void; busy: boolean }) {
+  return (
+    <div role="group" aria-label="Pause for" className="nexi-pop mt-1 flex flex-wrap gap-1 px-1 pb-1">
+      {DURATIONS.map((d) => (
+        <button
+          key={d.label}
+          type="button"
+          disabled={busy}
+          onClick={() => onPick(d.minutes)}
+          className="rounded-full border border-line bg-cream px-3 py-1 text-[11px] font-semibold hover:border-ink-soft disabled:opacity-50"
+        >
+          {d.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The team with on/off switches. Turning an agent off asks for how long; it turns itself back on when
+ * the time passes. "Pause all" stops Zen, Dona, Alice and the daily brief at once (Nexi's chat keeps working).
+ */
+export function TeamControls(props: { status: LiveStatus; switches: AgentSwitches; now: Date; onChange: (s: AgentSwitches) => void }) {
+  const tz = useTimezone();
+  const { status, switches, now } = props;
+  const [asking, setAsking] = useState<SwitchTarget | null>(null);
+  const [busy, setBusy] = useState<SwitchTarget | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const allUntil = offUntil(switches, "all", now);
+
+  async function flip(target: SwitchTarget, change: { off: true; minutes: number | null } | { off: false }) {
+    setBusy(target);
+    setError(null);
+    const next = await flipSwitch(target, change);
+    setBusy(null);
+    setAsking(null);
+    if (next) props.onChange(next);
+    else setError("Could not save that. Try again.");
+  }
+
+  function stateOf(r: Row): { text: string; tone: "ok" | "warn" | "off" } {
+    if (r.switchId) {
+      const until = offUntil(switches, r.switchId, now);
+      if (until) return { text: untilText(until, tz), tone: "off" };
+    }
+    if (status.pausedUntil.general && r.key !== "brief") return { text: `Resting until ${stamp(status.pausedUntil.general, tz)}`, tone: "warn" };
+    if (r.key === "zen" && !status.bridgeOnline) return { text: "Waiting for your PC", tone: "warn" };
+    if (r.key === "alice" && !status.bridgeOnline) return { text: "PC is offline", tone: "warn" };
+    return { text: "Ready", tone: "ok" };
+  }
+
+  return (
+    <section aria-labelledby="team-heading" className={`rounded-band border p-3 shadow-soft ${allUntil ? "border-rust-tint bg-blush" : "border-line bg-paper"}`}>
+      <div className="mb-2 flex items-center gap-2 px-1">
+        <h2 id="team-heading" className="flex-1 text-[12px] font-bold uppercase tracking-wide text-ink-soft">
+          Your team
+        </h2>
+        {allUntil ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => flip("all", { off: false })}
+            className="inline-flex items-center gap-1 rounded-md bg-rust px-3 py-1 text-[12px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
+          >
+            {busy === "all" ? <LoaderCircle size={13} aria-hidden="true" className="animate-spin" /> : <Play size={13} aria-hidden="true" />}
+            Resume all
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={asking === "all"}
+            onClick={() => setAsking(asking === "all" ? null : "all")}
+            className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1 text-[12px] font-semibold hover:border-ink-soft"
+          >
+            <Pause size={13} aria-hidden="true" />
+            Pause all
+          </button>
+        )}
+      </div>
+      {allUntil && (
+        <p data-testid="paused-banner" className="mb-2 px-1 text-[12px] font-semibold text-rust-deep">
+          {allUntil === "forever" ? "Everything is paused until you resume." : `Everything is paused until ${stamp(allUntil, tz)}.`} Nexi still answers you.
+        </p>
+      )}
+      {asking === "all" && <DurationChips busy={busy !== null} onPick={(minutes) => flip("all", { off: true, minutes })} />}
+
+      <ul className="space-y-1">
+        {ROWS.map((r) => {
+          const st = stateOf(r);
+          const isOffNow = st.tone === "off";
+          const ownOff = r.switchId ? !!switches[r.switchId] : false;
+          return (
+            <li key={r.key}>
+              <div className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1">
+                {r.avatar ? (
+                  <span className={isOffNow ? "opacity-50 grayscale" : ""}>
+                    <AgentAvatar id={r.avatar} size={28} ring={st.tone === "ok" ? "online" : "idle"} />
+                  </span>
+                ) : (
+                  <span className={`grid h-7 w-7 place-items-center rounded-full bg-sand text-ink-soft ${isOffNow ? "opacity-50" : ""}`}>
+                    <Newspaper size={14} aria-hidden="true" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1" title={r.role}>
+                  <p className="truncate text-[13px] font-bold leading-tight">{r.name}</p>
+                  <p className={`truncate text-[11px] font-semibold ${st.tone === "ok" ? "text-ok" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}>{st.text}</p>
+                </div>
+                {r.switchId && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!isOffNow}
+                    aria-label={`${r.name} on or off`}
+                    disabled={busy !== null || (!!allUntil && !ownOff)}
+                    title={allUntil && !ownOff ? "Paused with everything. Use Resume all." : undefined}
+                    onClick={() => {
+                      const id = r.switchId!;
+                      if (isOffNow) void flip(id, { off: false });
+                      else setAsking(asking === id ? null : id);
+                    }}
+                    className={`relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-50 ${isOffNow ? "bg-line" : "bg-ok"}`}
+                  >
+                    <span className={`absolute top-1 h-4 w-4 rounded-full bg-paper shadow-soft transition-all ${isOffNow ? "left-1" : "left-5"}`} />
+                  </button>
+                )}
+              </div>
+              {asking === r.switchId && r.switchId && <DurationChips busy={busy !== null} onPick={(minutes) => flip(r.switchId!, { off: true, minutes })} />}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 flex items-center gap-2 px-1 text-[11px] text-ink-soft">
+        <span className="flex -space-x-2">
+          <AgentAvatar id="manager" size={20} />
+          <AgentAvatar id="guide" size={20} />
+        </span>
+        Nexi and Betsy are always on for you.
+      </p>
+      {error && (
+        <p role="alert" className="mt-1 px-1 text-[12px] text-rust-deep">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

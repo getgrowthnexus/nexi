@@ -16,6 +16,9 @@ import {
 import { needsOwner, pendingApprovals } from "@/lib/queries";
 import { codingNeedsYou } from "@/lib/coding-data";
 import { requireOwner } from "@/lib/session";
+import { agentSwitches } from "@/lib/agent-switches";
+import { usageView } from "@/lib/usage-data";
+import { UsageMeter } from "@/components/usage-meter";
 import { voicePrefs } from "@/lib/voice/service";
 
 function ownerHour(now: Date, tz: string) {
@@ -41,7 +44,7 @@ export default async function Home() {
   await connection(); // the greeting and numbers depend on the time of the request
   const now = new Date();
   const tz = await ownerTimezone();
-  const [pending, brief, status, chat, stats, voice, meeting, unanswered, coding] =
+  const [pending, brief, status, chat, stats, voice, meeting, unanswered, coding, switches, usage] =
     await Promise.all([
       pendingApprovals(),
       latestBrief(),
@@ -52,6 +55,8 @@ export default async function Home() {
       latestMeeting(),
       needsOwner(),
       codingNeedsYou(now),
+      agentSwitches(),
+      usageView(now),
     ]);
   const toDo = pending.length + unanswered.length;
   const firstName = owner.user.name.split(" ")[0] ?? "";
@@ -80,6 +85,8 @@ export default async function Home() {
     { label: "Unpaid", value: stats.unpaid, icon: Wallet, href: "/clients" },
   ];
   const statsPanel = (
+    <>
+    <UsageMeter usage={usage} />
     <section aria-labelledby="numbers-heading">
       <h2 id="numbers-heading" className="sr-only">
         At a glance
@@ -98,6 +105,7 @@ export default async function Home() {
         ))}
       </ul>
     </section>
+    </>
   );
 
   return (
@@ -131,6 +139,7 @@ export default async function Home() {
         inbox={inbox}
         stats={statsPanel}
         waiting={toDo + coding.length}
+        switches={switches}
         autoRead={voice.autoRead}
       />
     </main>

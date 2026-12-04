@@ -114,6 +114,41 @@ describe("whatsapp pipeline", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("Zen switched off: the message is saved and marked, but no agent reads it and nothing is sent", async () => {
+    const { db, pipeline, enqueued, sent, agentCalls } = await setup({ analysis: simple });
+    await db.insert(settings).values({ key: "agentSwitches", value: { zen: { until: null } } });
+    await pipeline.ingest([msg("WA-1")]);
+    await pipeline.handleClientReply(enqueued[0]!.data);
+    const [row] = await db.select().from(messages);
+    expect(row!.body).toContain("website");
+    expect(row!.analysis).toBeNull();
+    expect(row!.handledAt).not.toBeNull();
+    expect(agentCalls).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+    expect((await db.select().from(auditLog)).map((a) => a.action)).toContain("whatsapp.not_read");
+  });
+
+  it("Dona switched off (pause all, still running): analyzed but no draft and no card", async () => {
+    const { db, pipeline, enqueued, sent, agentCalls } = await setup({ analysis: simple });
+    await db.insert(settings).values({ key: "agentSwitches", value: { dona: { until: new Date(NOW.getTime() + 60_000).toISOString() } } });
+    await pipeline.ingest([msg("WA-1")]);
+    await pipeline.handleClientReply(enqueued[0]!.data);
+    const [row] = await db.select().from(messages);
+    expect(row!.analysis).toMatchObject({ category: "simple" });
+    expect(row!.draft).toBeNull();
+    expect(agentCalls.map((c) => c.agent)).toEqual(["whatsapp-client"]);
+    expect(sent).toHaveLength(0);
+    expect(await db.select().from(approvals)).toHaveLength(0);
+  });
+
+  it("a switch whose time ran out is on again", async () => {
+    const { db, pipeline, enqueued, sent } = await setup({ analysis: simple });
+    await db.insert(settings).values({ key: "agentSwitches", value: { all: { until: new Date(NOW.getTime() - 1000).toISOString() } } });
+    await pipeline.ingest([msg("WA-1")]);
+    await pipeline.handleClientReply(enqueued[0]!.data);
+    expect(sent).toHaveLength(1);
+  });
+
   it("same waMessageId ingested twice gives one row and one job", async () => {
     const { db, pipeline, enqueued } = await setup({ analysis: simple });
     await pipeline.ingest([msg("WA-1")]);

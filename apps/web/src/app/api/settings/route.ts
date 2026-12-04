@@ -9,6 +9,7 @@ const Body = z.object({
   ownerWhatsappChatId: z.string().trim().max(200),
   nexiTone: z.enum(TONES),
   autoReplies: z.boolean(),
+  quietHours: z.object({ on: z.boolean(), from: z.number().int().min(0).max(23), to: z.number().int().min(0).max(23) }).optional(),
 });
 
 export async function POST(req: NextRequest) {

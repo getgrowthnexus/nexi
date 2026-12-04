@@ -1,5 +1,5 @@
 import { approvals, auditLog, automationPaused, clients, messages, projects, settings, tasks, type Db } from "@nexi/db";
-import { decide, isOwnerChat, needsOwnerReview, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
+import { decide, isOff, isOwnerChat, needsOwnerReview, readSwitches, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { runAgent as RunAgent } from "../agents/run-agent";
@@ -50,6 +50,12 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
   async function autoRepliesOn(): Promise<boolean> {
     const [row] = await db.select().from(settings).where(eq(settings.key, "autoReplies"));
     return row?.value === true;
+  }
+
+  /** Home's agent switches (Zen, Dona, pause all). Read per message so a flip applies at once. */
+  async function switchedOff(id: "zen" | "dona"): Promise<boolean> {
+    const [row] = await db.select().from(settings).where(eq(settings.key, "agentSwitches"));
+    return isOff(readSwitches(row?.value), id, now());
   }
 
   async function clientFor(m: WaMessage): Promise<number> {
@@ -127,6 +133,12 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
 
     // Each step saves its result on the message row, so a retry (PC offline, crash) never repeats paid agent work.
     let analysis = m.analysis ? ClientAnalysis.parse(m.analysis) : null;
+    if (!analysis && (await switchedOff("zen"))) {
+      // Zen is off: the message stays saved (the owner sees it on the client page), nobody reads it.
+      await markHandled(m.id);
+      await audit("whatsapp.not_read", String(m.id), { reason: "zen_off" });
+      return;
+    }
     if (!analysis) {
       const { data } = await deps.runAgent({ agent: "whatsapp-client", account: "general", input, outputSchema: ClientAnalysis, jobId }, { db });
       analysis = data!;
@@ -152,6 +164,11 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
     // Monitor only / snooze: the message stays saved and analyzed above, but no draft or card is made.
     // Read fresh here so a switch the owner just flipped applies to messages already in the queue.
     const [fresh] = await db.select({ monitorOnly: clients.monitorOnly, snoozedUntil: clients.snoozedUntil }).from(clients).where(eq(clients.id, m.clientId));
+    if (!m.draft && (await switchedOff("dona"))) {
+      await markHandled(m.id);
+      await audit("whatsapp.not_drafted", String(m.id), { reason: "dona_off" });
+      return;
+    }
     if (fresh && automationPaused(fresh, now())) {
       await markHandled(m.id);
       await audit("whatsapp.not_drafted", String(m.id), { reason: fresh.monitorOnly ? "monitor_only" : "snoozed" });

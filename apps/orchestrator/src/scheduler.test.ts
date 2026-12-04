@@ -81,6 +81,17 @@ describe("scheduler tick", () => {
     expect(await getSetting(db, "lastDailyBrief")).toBe("2026-11-27");
   });
 
+  it("the daily brief waits while its switch is off, and goes out when it is on again", async () => {
+    let now = new Date("2026-11-27T03:00:00Z");
+    const { db, jobs, scheduler } = await setup({ now: () => now });
+    await setSetting(db, "agentSwitches", { all: { until: "2026-11-27T05:00:00.000Z" } });
+    await scheduler.tick();
+    expect(jobs.filter((j) => j.type === "brief")).toHaveLength(0);
+    now = new Date("2026-11-27T05:00:01Z");
+    await scheduler.tick();
+    expect(jobs.filter((j) => j.type === "brief")).toHaveLength(1);
+  });
+
   it("writes the live status with bridge state", async () => {
     const { db, scheduler } = await setup({ now: at("2026-11-27T02:00:00Z"), online: false });
     await scheduler.tick();

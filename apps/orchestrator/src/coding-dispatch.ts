@@ -1,5 +1,5 @@
-import { auditLog, codeProjects, codingEvents, codingTasks, decrypt, integrations, type Db } from "@nexi/db";
-import type { CodeProgress, CodeResult, CodeRun, VpsToBridge } from "@nexi/shared";
+import { auditLog, codeProjects, codingEvents, codingTasks, decrypt, integrations, settings, type Db } from "@nexi/db";
+import { isOff, readSwitches, type CodeProgress, type CodeResult, type CodeRun, type VpsToBridge } from "@nexi/shared";
 import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
 import type { NotifyEvent } from "./notify";
 import type { UsageGate } from "./usage-gate";
@@ -84,6 +84,9 @@ export function createCodingDispatch({ db, bridge, gate, notify, now = () => new
       }
       if (running.some((r) => !silent(r))) return; // one task at a time
       if (!bridge.isOnline() || (await gate.isPaused("general"))) return;
+      // Alice switched off on Home (or pause all): queued tasks wait.
+      const [sw] = await db.select().from(settings).where(eq(settings.key, "agentSwitches"));
+      if (isOff(readSwitches(sw?.value), "alice", t)) return;
 
       const [next] = await db
         .select()

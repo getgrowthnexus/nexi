@@ -1,4 +1,5 @@
 import type { Db } from "@nexi/db";
+import { isOff, readSwitches } from "@nexi/shared";
 import { getSetting, setSetting } from "./pipelines/brief";
 import type { NexiQueue } from "./queue";
 
@@ -48,7 +49,9 @@ export function createScheduler(deps: Deps) {
 
     const t = now();
     const local = localParts(t, await deps.tz());
-    if (local.hour >= DAILY_BRIEF_HOUR && (await getSetting<string>(db, "lastDailyBrief")) !== local.date) {
+    // A switched-off brief is not marked as sent: it goes out once the switch is on again that day.
+    const briefOff = isOff(readSwitches(await getSetting(db, "agentSwitches")), "brief", t);
+    if (!briefOff && local.hour >= DAILY_BRIEF_HOUR && (await getSetting<string>(db, "lastDailyBrief")) !== local.date) {
       const since = new Date(t.getTime() - DAY_MS).toISOString();
       await queue.enqueue("brief", { since, source: "daily" }, { singletonKey: `daily-brief:${local.date}` });
       await setSetting(db, "lastDailyBrief", local.date);

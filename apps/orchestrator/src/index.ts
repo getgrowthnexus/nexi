@@ -44,7 +44,7 @@ async function main() {
     res.writeHead(404).end();
   });
 
-  const notifier = createNotifier({ db, sendPush: vapidSender(), bridge: { request: (r) => bridge.request(r) } });
+  const notifier = createNotifier({ db, sendPush: vapidSender(), bridge: { request: (r) => bridge.request(r) }, tz });
   const whatsapp = createWhatsAppPipeline({
     db,
     queue,
