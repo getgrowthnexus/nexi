@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Code2, Newspaper } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, Code2, FileText, Inbox as InboxIcon, MessageCircle, MessageCircleWarning, Newspaper, Receipt, Trash2, Wallet, type LucideIcon } from "lucide-react";
 import { tabOf, TABS, type InboxItem, type InboxTab } from "@/lib/inbox";
 import type { CodingTaskView } from "@/lib/coding-data";
 import { ApprovalCard } from "./approval-card";
@@ -20,8 +20,30 @@ const KIND_LABEL: Record<string, string> = {
   delete: "Delete",
 };
 
+const KIND_ICON: Record<string, LucideIcon> = {
+  client_reply: MessageCircle,
+  coding_start: Code2,
+  send_file: FileText,
+  payment: Wallet,
+  invoice: Receipt,
+  delete: Trash2,
+};
+const TILE = {
+  calm: "bg-sand text-ink",
+  money: "bg-rust-deep/10 text-rust-deep",
+  warn: "bg-warn-tint text-warn",
+} as const;
+
+/** The icon tile for a row: what kind of thing it is, tinted only when it needs care. */
+function rowIcon(item: KeyedItem): { Icon: LucideIcon; tile: string } {
+  if (item.type === "needs") return { Icon: MessageCircleWarning, tile: TILE.warn };
+  if (item.type === "coding") return { Icon: Code2, tile: TILE.calm };
+  if (item.approval.status === "failed") return { Icon: CircleAlert, tile: TILE.money };
+  return { Icon: KIND_ICON[item.approval.kind] ?? FileText, tile: tabOf(item) === "money" ? TILE.money : TILE.calm };
+}
+
 /** One line per item in the list: who, what, when. */
-function rowText(item: KeyedItem): { title: string; sub: string; at: string | null; dot: string } {
+function rowText(item: KeyedItem): { title: string; sub: string; at: string | null } {
   if (item.type === "approval") {
     const a = item.approval;
     const failed = a.status === "failed";
@@ -29,11 +51,10 @@ function rowText(item: KeyedItem): { title: string; sub: string; at: string | nu
       title: a.clientName ?? KIND_LABEL[a.kind] ?? a.kind,
       sub: `${failed ? "Not sent" : (KIND_LABEL[a.kind] ?? a.kind)} · ${a.reason}`,
       at: a.createdAt,
-      dot: failed || tabOf(item) === "money" ? "bg-rust-deep" : "bg-rust",
     };
   }
-  if (item.type === "needs") return { title: item.message.clientName ?? "Client", sub: `Needs your reply · ${item.message.body}`, at: item.message.receivedAt, dot: "bg-warn" };
-  return { title: item.task.project, sub: `Coding · ${CODING_STATUS[item.task.status] ?? item.task.status}`, at: null, dot: "bg-ink-soft" };
+  if (item.type === "needs") return { title: item.message.clientName ?? "Client", sub: `Needs your reply · ${item.message.body}`, at: item.message.receivedAt };
+  return { title: item.task.project, sub: `Coding · ${CODING_STATUS[item.task.status] ?? item.task.status}`, at: null };
 }
 
 function ago(iso: string, now: Date): string {
@@ -59,12 +80,11 @@ export function InboxList(props: {
   const tz = useTimezone();
   return (
     <section aria-labelledby="approvals-heading" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="approvals-heading" className="text-[13px] font-semibold text-ink-soft">
-          Waiting for you
-        </h2>
-      </div>
-      <div role="tablist" aria-label="Kinds" className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <h2 id="approvals-heading" className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
+        <InboxIcon size={15} aria-hidden="true" />
+        Waiting for you
+      </h2>
+      <div role="tablist" aria-label="Kinds" className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {TABS.filter((t) => t.id === "all" || props.counts[t.id] > 0).map((t) => (
           <button
             key={t.id}
@@ -82,18 +102,18 @@ export function InboxList(props: {
         ))}
       </div>
 
-      <ul className="-mx-2 mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">
+      <ul className="-mx-2 mt-6 min-h-0 flex-1 space-y-3 overflow-y-auto px-2 pb-4">
         <li>
           <button
             type="button"
             onClick={props.onBrief}
             aria-current={props.briefOpen || undefined}
-            className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-4 text-left transition-colors ${
+            className={`flex w-full items-center gap-4 rounded-[20px] border px-5 py-5 text-left transition-colors ${
               props.briefOpen ? "border-rust-tint bg-blush" : "border-transparent hover:bg-paper"
             }`}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ok-tint text-rust">
-              <Newspaper size={15} aria-hidden="true" />
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-ink">
+              <Newspaper size={18} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-medium">Nexi&apos;s brief</span>
@@ -103,6 +123,7 @@ export function InboxList(props: {
         </li>
         {props.items.map((item, i) => {
           const r = rowText(item);
+          const { Icon, tile } = rowIcon(item);
           const active = !props.briefOpen && i === props.selected;
           return (
             <li key={item.key}>
@@ -110,14 +131,18 @@ export function InboxList(props: {
                 type="button"
                 onClick={() => props.onSelect(i)}
                 aria-current={active || undefined}
-                className={`w-full rounded-2xl border px-4 py-4 text-left transition-colors ${active ? "border-rust-tint bg-blush" : "border-transparent hover:bg-paper"}`}
+                className={`flex w-full items-center gap-4 rounded-[20px] border px-5 py-5 text-left transition-colors ${active ? "border-rust-tint bg-blush" : "border-transparent hover:bg-paper"}`}
               >
-                <span className="flex items-center gap-3">
-                  <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${r.dot}`} />
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{r.title}</span>
-                  {r.at && <span className="shrink-0 text-[11px] tabular-nums text-ink-soft">{ago(r.at, props.now)}</span>}
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tile}`}>
+                  <Icon size={18} aria-hidden="true" />
                 </span>
-                <span className="mt-1 block truncate pl-5 text-[12px] text-ink-soft">{r.sub}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{r.title}</span>
+                    {r.at && <span className="shrink-0 text-[11px] tabular-nums text-ink-soft">{ago(r.at, props.now)}</span>}
+                  </span>
+                  <span className="mt-1 block truncate text-[12px] text-ink-soft">{r.sub}</span>
+                </span>
               </button>
             </li>
           );

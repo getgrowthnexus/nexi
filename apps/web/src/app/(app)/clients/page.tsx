@@ -1,6 +1,6 @@
 import { requireOwner } from "@/lib/session";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Users } from "lucide-react";
 import { ClientBadge, Empty, PageHeader } from "@/components/page-header";
 import { Sprout } from "@/components/illustrations";
 import { listClients } from "@/lib/crm-data";
@@ -9,8 +9,8 @@ export default async function ClientsPage() {
   await requireOwner(); // pages check the login themselves; see lib/session.ts
   const rows = await listClients();
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <PageHeader title="Clients" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? "client" : "clients"}. Zen adds new ones when they message you.` : undefined} />
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <PageHeader icon={Users} title="Clients" subtitle={rows.length ? `${rows.length} ${rows.length === 1 ? "client" : "clients"}. Zen adds new ones when they message you.` : undefined} />
       {rows.length === 0 ? (
         <Empty art={<Sprout size={60} />}>No clients yet. Zen adds them here when they message you on WhatsApp.</Empty>
       ) : (

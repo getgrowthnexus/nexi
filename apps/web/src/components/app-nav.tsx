@@ -28,7 +28,7 @@ export function SideNav({ pending }: { pending: number }) {
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] font-medium transition-colors ${
+              className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-[14px] font-medium transition-colors ${
                 active ? "bg-sand text-ink" : "text-ink-soft hover:bg-paper hover:text-ink"
               }`}
             >

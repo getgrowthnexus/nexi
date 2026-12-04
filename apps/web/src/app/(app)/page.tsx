@@ -70,7 +70,7 @@ export default async function Home() {
 
   return (
     // No page scroll: Home fills the screen (phones: minus the top bar and the tab bar) and columns scroll inside.
-    <main className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-[1440px] flex-col gap-4 overflow-hidden px-4 py-4 sm:px-8 md:h-dvh lg:px-10 lg:py-8">
+    <main className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-[1480px] flex-col gap-4 overflow-hidden px-4 py-6 sm:px-8 md:h-dvh lg:px-12 lg:py-10">
       <HomeLive
         greeting={greetingText}
         meeting={<MeetingButton meeting={(meeting as Meeting | undefined) ?? null} />}

@@ -10,11 +10,11 @@ export function UsageMeter({ usage }: { usage: UsageView }) {
   const tz = useTimezone();
   const pct = usage.voice.cap > 0 ? Math.min(100, Math.round((usage.voice.used / usage.voice.cap) * 100)) : 0;
   return (
-    <section aria-labelledby="usage-heading" data-testid="usage-meter" className="rounded-band border border-line bg-paper p-3 shadow-soft">
-      <h2 id="usage-heading" className="mb-2 flex items-center gap-2 px-1 text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
+    <section aria-labelledby="usage-heading" data-testid="usage-meter" className="rounded-[20px] border border-line bg-paper p-4">
+      <h2 id="usage-heading" className="mb-3 flex items-center gap-2 px-1 text-[12px] font-medium text-ink-soft">
         <Gauge size={14} aria-hidden="true" /> Usage
       </h2>
-      <ul className="space-y-1 px-1 text-[12px]">
+      <ul className="space-y-2 px-1 text-[12px]">
         {usage.accounts.map((a) => (
           <li key={a.account} className="flex items-center justify-between gap-2">
             <span className="text-ink-soft">{NAMES[a.account]}</span>
@@ -33,7 +33,7 @@ export function UsageMeter({ usage }: { usage: UsageView }) {
             </span>
           </div>
           <div className="mt-1 h-1 overflow-hidden rounded-full bg-sand" role="progressbar" aria-label="Voice characters used" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className={`h-full rounded-full ${pct >= 90 ? "bg-rust" : "bg-ok"}`} style={{ width: `${pct}%` }} />
+            <div className={`h-full rounded-full ${pct >= 90 ? "bg-rust-deep" : "bg-rust"}`} style={{ width: `${pct}%` }} />
           </div>
         </li>
       </ul>

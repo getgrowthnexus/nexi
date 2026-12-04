@@ -21,7 +21,7 @@ export function Wordmark() {
 /** Section heading with the short rust rule the agency site uses. */
 export function SectionTitle({ id, children, aside }: { id?: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3">
+    <div className="mb-5 flex items-end justify-between gap-3">
       <div>
         <h2 id={id} className="text-[15px] font-semibold tracking-[-0.01em]">
           {children}

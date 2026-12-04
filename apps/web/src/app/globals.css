@@ -4,9 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nexi palette (2026-12-05, owner's pick): a calm pro tool, dark first, one mint accent.
- * Token names are older than the palette: "rust" is the accent (mint), "rust-deep" is attention/danger
- * text, "blush" is a raised or selected surface, "cream" the page, "paper" a panel.
+ * Nexi palette (2026-12-05, owner's pick): a calm pro tool, dark first, monochrome (white accent).
+ * Token names are older than the palette: "rust" is the accent (white in dark, ink in light), "rust-deep" is attention/danger
+ * text, "blush" is a raised or selected surface, "cream" the page, "paper" a panel. Green (ok) and
+ * amber (warn) stay only for status.
  */
 :root {
   --cream: #f5f6f7;
@@ -16,8 +17,8 @@
   --line: #e1e4e8;
   --ink: #14161a;
   --ink-soft: #676c75;
-  --rust: #23b26c;
-  --rust-hover: #1f9e60;
+  --rust: #14161a;
+  --rust-hover: #2c2f35;
   --rust-deep: #d9434b;
   --rust-tint: #d5d9de;
   --ok: #1f9e60;
@@ -37,15 +38,15 @@
   --line: #24262b;
   --ink: #e7e7ea;
   --ink-soft: #8b8f97;
-  --rust: #3dd68c;
-  --rust-hover: #5fe0a2;
+  --rust: #ededed;
+  --rust-hover: #ffffff;
   --rust-deep: #f0767b;
   --rust-tint: #2c2f35;
   --ok: #3dd68c;
   --ok-tint: #12291e;
   --warn: #f5b342;
   --warn-tint: #2e2412;
-  --on-rust: #08110c;
+  --on-rust: #0d0e10;
   --shadow-soft: 0 1px 0 #ffffff08 inset, 0 12px 32px -20px #00000099;
   --shadow-pop: 0 24px 60px -28px #000000cc;
 }

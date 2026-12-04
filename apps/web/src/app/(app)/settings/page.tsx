@@ -1,5 +1,5 @@
 import { requireOwner } from "@/lib/session";
-import { Monitor } from "lucide-react";
+import { Monitor, Settings } from "lucide-react";
 import { AgentAvatar } from "@/components/agent-avatar";
 import { SectionTitle } from "@/components/brand";
 import { PageHeader, Panel } from "@/components/page-header";
@@ -18,10 +18,10 @@ export default async function SettingsPage() {
   const [values, status, voice, accounts] = await Promise.all([getSettingsView(), liveStatus(), voicePrefs(), listIntegrations()]);
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: values.timezone, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <PageHeader title="Settings" />
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 space-y-8">
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <PageHeader icon={Settings} title="Settings" />
+      <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-12">
         <section aria-labelledby="general">
           <SectionTitle id="general">General</SectionTitle>
           <Panel>

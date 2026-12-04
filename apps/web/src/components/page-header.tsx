@@ -1,9 +1,17 @@
-export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) {
+import { Sparkles, type LucideIcon } from "lucide-react";
+export function PageHeader({ title, subtitle, icon: Icon, children }: { title: string; subtitle?: string; icon?: LucideIcon; children?: React.ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] sm:text-[34px]">{title}</h1>
-        {subtitle && <p className="mt-1 text-[15px] text-ink-soft">{subtitle}</p>}
+    <header className="mb-12 flex flex-wrap items-end justify-between gap-4">
+      <div className="flex items-center gap-4">
+        {Icon && (
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-line bg-paper text-ink">
+            <Icon size={22} aria-hidden="true" />
+          </span>
+        )}
+        <div>
+          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.035em]">{title}</h1>
+          {subtitle && <p className="mt-1 text-[14px] text-ink-soft">{subtitle}</p>}
+        </div>
       </div>
       {children}
     </header>
@@ -11,13 +19,13 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 }
 
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-band border border-line bg-paper p-4 shadow-soft sm:p-6 ${className}`}>{children}</div>;
+  return <div className={`rounded-[24px] border border-line bg-paper p-6 sm:p-8 ${className}`}>{children}</div>;
 }
 
 export function Empty({ children, art }: { children: React.ReactNode; art?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-4 rounded-band border border-dashed border-line px-4 py-4 text-[14px] text-ink-soft">
-      {art}
+    <div className="flex items-center gap-4 rounded-[24px] border border-dashed border-line px-6 py-6 text-[14px] text-ink-soft">
+      {art ?? <Sparkles size={18} aria-hidden="true" className="shrink-0" />}
       <p>{children}</p>
     </div>
   );

@@ -1,3 +1,4 @@
+import { Code2 } from "lucide-react";
 import { connection } from "next/server";
 import { requireOwner } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
@@ -10,9 +11,9 @@ export default async function CodePage() {
   await connection(); // live data
   const [overview, projects] = await Promise.all([codingOverview(), codeProjectsView()]);
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <PageHeader title="Code" subtitle="Alice writes the code, Iqra checks it, then it is merged." />
-      <div className="space-y-8">
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <PageHeader icon={Code2} title="Code" subtitle="Alice writes the code, Iqra checks it, then it is merged." />
+      <div className="space-y-12">
         <CodeLive running={overview.running} steps={overview.steps} queue={overview.queue} recent={overview.recent} />
         <ProjectsList projects={projects} />
       </div>

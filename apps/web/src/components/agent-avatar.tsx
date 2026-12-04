@@ -14,7 +14,7 @@ export function AgentAvatar({ id, size = 40, ring }: { id: AgentId; size?: numbe
   const index = TEAM.findIndex((a) => a.id === id);
   const agent = TEAM[index] ?? TEAM[0]!;
   const hair = HAIR[index % HAIR.length];
-  const ringColor = ring === "online" ? "var(--ok)" : ring === "idle" ? "var(--line)" : "transparent";
+  const ringColor = ring === "online" ? "var(--rust)" : ring === "idle" ? "var(--line)" : "transparent";
   return (
     <span
       className="relative inline-block shrink-0 rounded-full"

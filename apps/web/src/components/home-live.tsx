@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Inbox as InboxIcon, MessagesSquare, Users } from "lucide-react";
+import { CalendarClock, Inbox as InboxIcon, ListTodo, MessagesSquare, Users, Wallet, type LucideIcon } from "lucide-react";
 import { toPlainText, type AgentSwitches } from "@nexi/shared";
 import type { Brief, ChatLine, LiveStatus } from "@/lib/home-data";
 import type { CodingTaskView } from "@/lib/coding-data";
@@ -16,6 +16,9 @@ import { TeamPanel } from "./team-controls";
 import { stamp, useTimezone } from "./timezone";
 
 type Phone = "inbox" | "chat" | "team";
+
+/** Icons for the at-a-glance numbers, in the order the page sends them. */
+const GLANCE_ICONS: LucideIcon[] = [Users, ListTodo, CalendarClock, Wallet];
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
@@ -168,20 +171,27 @@ export function HomeLive(props: {
         {phoneTab("team", "Team", Users)}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-8 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 gap-10 lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] xl:gap-16">
         {/* Left: greeting, filters, list */}
         <div className={`${showList} min-h-0 flex-col lg:flex`}>
-          <header className="mb-6">
+          <header className="mb-10">
             <p className="text-[12px] text-ink-soft">{props.greeting.date}</p>
-            <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.03em]">{props.greeting.hello}</h1>
-            <p className="mt-1 text-[13px] text-ink-soft">{props.greeting.line}</p>
-            <div className="mt-4">{props.meeting}</div>
-            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-soft" aria-label="At a glance">
-              {props.stats.map((s) => (
-                <li key={s.label}>
-                  <span className="font-semibold text-ink tabular-nums">{s.value}</span> {s.label}
-                </li>
-              ))}
+            <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.035em]">{props.greeting.hello}</h1>
+            <p className="mt-2 text-[14px] text-ink-soft">{props.greeting.line}</p>
+            <div className="mt-6">{props.meeting}</div>
+            <ul className="mt-8 grid grid-cols-2 gap-3" aria-label="At a glance">
+              {props.stats.map((s, i) => {
+                const Icon = GLANCE_ICONS[i] ?? ListTodo;
+                return (
+                  <li key={s.label} className="flex items-center gap-3 rounded-2xl border border-line px-4 py-3">
+                    <Icon size={16} aria-hidden="true" className="shrink-0 text-ink-soft" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold tabular-nums">{s.value}</span>
+                      <span className="block truncate text-[11px] text-ink-soft">{s.label}</span>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </header>
           <InboxList
@@ -210,8 +220,8 @@ export function HomeLive(props: {
         </div>
 
         {/* Right: the selected item, then Nexi */}
-        <div className={`${showRight} min-h-0 flex-col gap-6 lg:flex`}>
-          <div className={`${phone === "chat" ? "hidden" : "flex"} max-h-[55%] min-h-0 flex-col rounded-band border border-line bg-blush p-6 lg:flex`}>
+        <div className={`${showRight} min-h-0 flex-col gap-8 lg:flex`}>
+          <div className={`${phone === "chat" ? "hidden" : "flex"} max-h-[55%] min-h-0 flex-col rounded-[24px] border border-line bg-blush p-8 lg:flex`}>
             {briefOpen ? (
               <BriefDetail brief={brief} />
             ) : (

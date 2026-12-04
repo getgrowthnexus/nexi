@@ -138,7 +138,19 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
       </header>
 
       <ol ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto py-2 pr-1" aria-live="polite">
-        {chat.length === 0 && <li className="text-[13px] text-ink-soft">Ask what happened today, what a client wants, or what is due this week.</li>}
+        {chat.length === 0 && (
+          <li className="flex h-full flex-col items-center justify-center py-8 text-center">
+            <svg width="120" height="72" viewBox="0 0 120 72" fill="none" aria-hidden="true" className="text-ink-soft">
+              <rect x="8" y="10" width="64" height="30" rx="15" stroke="currentColor" strokeOpacity="0.35" />
+              <rect x="20" y="22" width="28" height="4" rx="2" fill="currentColor" fillOpacity="0.35" />
+              <rect x="48" y="34" width="64" height="30" rx="15" stroke="currentColor" strokeOpacity="0.6" />
+              <rect x="60" y="46" width="40" height="4" rx="2" fill="currentColor" fillOpacity="0.6" />
+              <circle cx="104" cy="16" r="3" fill="currentColor" fillOpacity="0.6" />
+            </svg>
+            <p className="mt-4 text-[14px] font-medium text-ink">Ask Nexi anything</p>
+            <p className="mt-1 max-w-xs text-[13px] text-ink-soft">What happened today, what a client wants, or what is due this week.</p>
+          </li>
+        )}
         {chat.map((l) =>
           l.role === "owner" ? (
             <li key={l.id} className={`ml-auto flex max-w-[85%] flex-col items-end gap-1 ${l.id > newAfter ? "nexi-pop" : ""}`}>

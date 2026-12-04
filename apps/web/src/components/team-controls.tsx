@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { LoaderCircle, Newspaper, Pause, Play } from "lucide-react";
+import { LoaderCircle, Newspaper, Pause, Play, Users } from "lucide-react";
 import { offUntil, type AgentId, type AgentSwitches, type SwitchId, type SwitchTarget } from "@nexi/shared";
 import type { LiveStatus } from "@/lib/home-data";
 import type { UsageView } from "@/lib/usage-data";
@@ -92,9 +92,9 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
   }
 
   return (
-    <section aria-labelledby="team-heading" className={`rounded-band border p-3 shadow-soft ${allUntil ? "border-rust-tint bg-blush" : "border-line bg-paper"}`}>
-      <div className="mb-2 flex items-center gap-2 px-1">
-        <h2 id="team-heading" className="flex-1 text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
+    <section aria-labelledby="team-heading" className={`rounded-[20px] border p-4 ${allUntil ? "border-rust-tint bg-blush" : "border-line bg-paper"}`}>
+      <div className="mb-3 flex items-center gap-2 px-1">
+        <h2 id="team-heading" className="flex flex-1 items-center gap-2 text-[12px] font-medium text-ink-soft"><Users size={14} aria-hidden="true" />
           Your team
         </h2>
         {allUntil ? (
@@ -112,7 +112,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
             type="button"
             aria-expanded={asking === "all"}
             onClick={() => setAsking(asking === "all" ? null : "all")}
-            className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1 text-[12px] font-semibold hover:border-ink-soft"
+            className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1 text-[12px] font-medium hover:border-ink-soft"
           >
             <Pause size={13} aria-hidden="true" />
             Pause all
@@ -126,7 +126,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
       )}
       {asking === "all" && <DurationChips busy={busy !== null} onPick={(minutes) => flip("all", { off: true, minutes })} />}
 
-      <ul className="space-y-1">
+      <ul className="space-y-2">
         {ROWS.map((r) => {
           const st = stateOf(r);
           const isOffNow = st.tone === "off";
@@ -145,7 +145,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
                 )}
                 <div className="min-w-0 flex-1" title={r.role}>
                   <p className="truncate text-[13px] font-semibold leading-tight">{r.name}</p>
-                  <p className={`truncate text-[11px] font-semibold ${st.tone === "ok" ? "text-ok" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}>{st.text}</p>
+                  <p className={`truncate text-[11px] font-semibold ${st.tone === "ok" ? "text-ink-soft" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}>{st.text}</p>
                 </div>
                 {r.switchId && (
                   <button
@@ -160,9 +160,9 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
                       if (isOffNow) void flip(id, { off: false });
                       else setAsking(asking === id ? null : id);
                     }}
-                    className={`relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-50 ${isOffNow ? "bg-line" : "bg-ok"}`}
+                    className={`relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-50 ${isOffNow ? "bg-line" : "bg-rust"}`}
                   >
-                    <span className={`absolute top-1 h-4 w-4 rounded-full bg-paper shadow-soft transition-all ${isOffNow ? "left-1" : "left-5"}`} />
+                    <span className={`absolute top-1 h-4 w-4 rounded-full transition-all ${isOffNow ? "left-1 bg-ink-soft" : "left-5 bg-on-rust"}`} />
                   </button>
                 )}
               </div>

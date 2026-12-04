@@ -1,6 +1,6 @@
 import { requireOwner } from "@/lib/session";
 import { connection } from "next/server";
-import { ListTodo, Receipt } from "lucide-react";
+import { ListTodo, Receipt, CalendarDays } from "lucide-react";
 import { Sprout } from "@/components/illustrations";
 import { Empty, PageHeader } from "@/components/page-header";
 import { day, upcomingDeadlines } from "@/lib/crm-data";
@@ -31,8 +31,8 @@ export default async function CalendarPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-      <PageHeader title="Calendar" subtitle="Open tasks and unpaid invoices, soonest first." />
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <PageHeader icon={CalendarDays} title="Calendar" subtitle="Open tasks and unpaid invoices, soonest first." />
       {items.length === 0 ? (
         <Empty art={<Sprout size={60} />}>No upcoming deadlines. A calm week ahead.</Empty>
       ) : (

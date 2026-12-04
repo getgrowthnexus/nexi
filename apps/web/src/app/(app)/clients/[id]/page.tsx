@@ -26,7 +26,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
   const { client, projects, tasks, files, invoices, chat, pendingApprovals, activeSnoozeUntil } = data;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
       <Link href="/clients" className="mb-4 inline-flex items-center gap-2 text-[13px] font-semibold text-ink-soft hover:text-ink">
         <ArrowLeft size={15} aria-hidden="true" /> Clients
       </Link>
@@ -38,8 +38,8 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
         </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-8">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-12">
           <section aria-labelledby="controls">
             <SectionTitle id="controls">Automation</SectionTitle>
             <Panel>
