@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BridgeToVps, CodeRun } from "@nexi/shared";
-import { createCodingHost, createOutbox } from "./coding-host";
+import { codingLogLine, createCodingHost, createOutbox } from "./coding-host";
 
 const run = (taskId: number): CodeRun => ({
   type: "code.run",
@@ -64,5 +64,20 @@ describe("outbox", () => {
     expect(sent).toEqual([{ type: "code.result", taskId: 1, status: "done", summary: "ok", attempts: 1 }]);
     box.flush();
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe("codingLogLine", () => {
+  it("writes progress and results as one plain line for bridge.log, with tokens scrubbed", () => {
+    const at = new Date("2026-12-04T12:00:00Z");
+    expect(codingLogLine({ type: "code.progress", taskId: 3, agent: "alice", text: "Editing\nREADME.md" }, at)).toBe(
+      "2026-12-04T12:00:00.000Z task 3 alice: Editing README.md",
+    );
+    const line = codingLogLine({ type: "code.result", taskId: 3, status: "failed", summary: "Push failed", attempts: 1, error: "auth ghp_abcdefghijklmnopqrstuvwxyz0123456789 bad" }, at)!;
+    expect(line).toMatch(/^2026-12-04T12:00:00.000Z task 3 result failed: Push failed \| error: auth /);
+    expect(line).not.toContain("ghp_abcdefghijklmnopqrstuvwxyz0123456789");
+  });
+  it("ignores other messages", () => {
+    expect(codingLogLine({ type: "wa.incoming", messages: [] } as unknown as BridgeToVps)).toBeNull();
   });
 });

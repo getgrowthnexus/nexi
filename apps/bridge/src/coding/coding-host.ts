@@ -1,6 +1,20 @@
 import { scrubSecrets, type BridgeToVps, type CodeRun, type VpsToBridge } from "@nexi/shared";
 
-type RunFn = (run: CodeRun, signal: AbortSignal) => Promise<void>;
+/** GitHub, Vercel and Netlify token shapes, scrubbed again before anything reaches the log file. */
+const TOKEN_SHAPES = /\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|nfp_[A-Za-z0-9]{20,}|vercel_[A-Za-z0-9]{20,})\b/g;
+
+/** One plain line for bridge.log per coding step or result, so a task can be followed on the PC. */
+export function codingLogLine(m: BridgeToVps, at = new Date()): string | null {
+  const flat = (s: string) => s.replace(/\s+/g, " ").trim().replace(TOKEN_SHAPES, "***");
+  if (m.type === "code.progress") return `${at.toISOString()} task ${m.taskId} ${m.agent}: ${flat(m.text)}`;
+  if (m.type === "code.result") {
+    const extra = [m.prUrl && `pr: ${m.prUrl}`, m.error && `error: ${m.error}`].filter(Boolean).join(" | ");
+    return flat(`${at.toISOString()} task ${m.taskId} result ${m.status}: ${m.summary.slice(0, 600)}${extra ? ` | ${extra}` : ""}`);
+  }
+  return null;
+}
+
+type RunFn =(run: CodeRun, signal: AbortSignal) => Promise<void>;
 
 /**
  * Runs coding tasks next to WhatsApp, one at a time. code.run starts a task in the background (the link

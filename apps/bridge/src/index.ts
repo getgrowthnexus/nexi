@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CodeRun } from "@nexi/shared";
-import { createCodingHost, createOutbox } from "./coding/coding-host";
+import { codingLogLine, createCodingHost, createOutbox } from "./coding/coding-host";
 import { git } from "./coding/git";
 import { publish } from "./coding/publish";
 import { runClaude } from "./coding/run-claude";
@@ -90,7 +90,15 @@ async function main() {
       }
     },
   });
-  outbox = createOutbox({ isOpen: () => link.isOpen(), send: (m) => link.send(m) });
+  const vpsOutbox = createOutbox({ isOpen: () => link.isOpen(), send: (m) => link.send(m) });
+  outbox = {
+    ...vpsOutbox,
+    report: (m) => {
+      const line = codingLogLine(m);
+      if (line) console.log(line);
+      vpsOutbox.report(m);
+    },
+  };
   link.start();
 
   const poll = async () => {
