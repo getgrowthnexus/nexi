@@ -64,6 +64,7 @@ export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
         <button
           type="button"
           disabled={busy || leaving}
+          data-action="approve"
           onClick={answered}
           className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-[13px] font-semibold hover:border-ink-soft disabled:opacity-50"
         >

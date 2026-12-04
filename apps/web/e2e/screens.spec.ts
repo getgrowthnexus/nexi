@@ -50,6 +50,10 @@ test("capture main screens", async ({ page }) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: out("skeleton-clients") });
   await page.unroute(/_rsc=/);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: out("home-1024") });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.waitForTimeout(1500);

@@ -108,6 +108,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           <button
             type="button"
             disabled={busy !== null || leaving !== null}
+            data-action="approve"
             onClick={() => decide("retry")}
             className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
           >
@@ -119,6 +120,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
         <button
           type="button"
           disabled={busy !== null || leaving !== null}
+          data-action="approve"
           onClick={() => decide("approve")}
           className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
         >
@@ -129,6 +131,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
         <button
           type="button"
           disabled={busy !== null || leaving !== null}
+          data-action="edit"
           onClick={() => setEditing((v) => !v)}
           className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-[13px] font-semibold hover:border-ink-soft"
         >
@@ -139,6 +142,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
         <button
           type="button"
           disabled={busy !== null || leaving !== null}
+          data-action="reject"
           onClick={() => decide("reject")}
           className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-rust-deep hover:bg-paper"
         >
