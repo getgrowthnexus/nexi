@@ -98,7 +98,7 @@ Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, pos
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
-0. Phase 2 real check PASSED (2026-12-05): task 4 on getgrowthnexus/nexi-tests ran Alice -> Iqra -> PR #1 squash-merged in ~45s. Next: retry the Nexi tasks (#123 per-client switch, #124 Pause all) on the nexi project, which needs the owner's OK (they auto-merge into Nexi's own main) and a GitHub token covering getgrowthnexus/nexi.
+0. Next feature set (owner chose order 2026-12-05: Home redesign first, DONE and live): Controls next = per-agent on/off switches (Zen, Dona, Alice, brief), master "pause all automation" (24h/48h/7d, auto resume; replaces Alice task #124), quiet hours, usage meter. Then Code page retry + diff, activity timeline, Ctrl+K, approval snooze. Owner: link a GitHub account to the nexi project in Code > Projects, else Alice cannot push Nexi tasks (task 5 failed only at push; its branch was merged by hand).
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
@@ -107,6 +107,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
+- 2026-12-05: Task 5 (Alice: per-client monitor only, snooze, reject all) finished but could not push (no GitHub account on the nexi project); reviewed, added E2E, merged by hand with the Home redesign (all unit + 56 E2E green), deployed to the VPS (migration 0007). The 54 approvals that vanished were rejected one by one by the owner at 01:35 (audit log).
 - 2026-12-05: Owner asked for expert features (agent on/off, master switch, compact approvals, better Nexi box; 16-item list, owner chose Home redesign first). Built the no-scroll Home (inbox, new chat, brief layout), fixed the phone tab bar (5 links in 4 columns); 38 web unit + 54 E2E green on branch home-redesign. Found port 5433 held by an SSH tunnel to the VPS (E2E now run on 5434). Task 5 (Alice, per-client switch) running.
 - 2026-12-05: After the owner logged in the bundled claude.exe, test task 4 on nexi-tests passed end to end (Alice, Iqra, PR #1 merged, README checked on GitHub).
 - 2026-12-04: Owner made test repos nexi-test and nexi-tests; task 3 (README line on nexi-tests) cloned and branched at 12:37Z, then stopped with no commit and no visible reason. Added coding lines to bridge.log, restarted the bridge. Code page: task 3 failed "Claude error: authentication_failed" because the PC's standalone CLI was never logged in (only the desktop app is); owner to /login the bundled claude.exe.
