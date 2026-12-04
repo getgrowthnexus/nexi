@@ -96,7 +96,7 @@ Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, pos
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
-0. Backup fix (2026-12-04) is pushed and the PC bridge was restarted on it (connected to VPS). Owner chose (2026-12-04): first a tiny task on a throwaway test repo, then retry tasks 1-2 on Nexi. Waiting on the owner: test repo + fine-grained GitHub token in Settings > Connected accounts (pc_git with a GitHub remote also needs the token to push). Handoff: docs/handoff-2026-12-04.md.
+0. Phase 2 real check PASSED (2026-12-05): task 4 on getgrowthnexus/nexi-tests ran Alice -> Iqra -> PR #1 squash-merged in ~45s. Next: retry the Nexi tasks (#123 per-client switch, #124 Pause all) on the nexi project, which needs the owner's OK (they auto-merge into Nexi's own main) and a GitHub token covering getgrowthnexus/nexi.
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
@@ -105,6 +105,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
+- 2026-12-05: After the owner logged in the bundled claude.exe, test task 4 on nexi-tests passed end to end (Alice, Iqra, PR #1 merged, README checked on GitHub).
 - 2026-12-04: Owner made test repos nexi-test and nexi-tests; task 3 (README line on nexi-tests) cloned and branched at 12:37Z, then stopped with no commit and no visible reason. Added coding lines to bridge.log, restarted the bridge. Code page: task 3 failed "Claude error: authentication_failed" because the PC's standalone CLI was never logged in (only the desktop app is); owner to /login the bundled claude.exe.
 - 2026-12-04: Reproduced and fixed "Backup failed: no zip was written" (Compress-Archive silent on locked files; tar zip broken after a locked file); git folders saved as pc_folder now use a worktree; 279 unit tests green; pushed, bridge restarted.
 - 2026-12-04: Wrote docs/handoff-2026-12-04.md for the next session; found tasks 1-2 failed at the pc_folder zip backup (no GitHub token added yet).
