@@ -89,12 +89,12 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - 2026-11-28: Owner rule: no Claude API (subscription logins only). ElevenLabs stays as the one paid API, for voices (owner confirmed).
 
 ## Current status
-Phase 1 complete (2026-11-27). Phase 2 (coding) built and deployed 2026-11-28; 275 unit + 50 E2E tests green. Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
+Phase 1 complete (2026-11-27). Phase 2 (coding) built and deployed 2026-11-28; 279 unit + 50 E2E tests green (2026-12-04). Decisions and deferred minors: docs/phase-1-decisions.md. Code in the private repo https://github.com/getgrowthnexus/nexi.
 Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, postgres healthy, HTTPS, both Claude accounts signed in (Pro), owner account with 2FA created. PC bridge runs as the "Nexi Bridge" scheduled task (headless, apps/bridge/bridge.log) and is online. Auto-replies OFF (owner's choice): every client reply is an approval card. A real structured agent call was checked on the VPS after the schema fix. Owner's number 923271129295 added to the whatsapp-mcp allowlist for urgent alerts (backup config.json.bak-nexi); the owner chat setting holds it as a wa.me link, which Nexi now normalizes. Nightly DB backup at 03:15 to /opt/nexi-backups (14 days, /etc/cron.d/nexi-backup).
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
-0. Backup fix (2026-12-04) is committed; restart the PC bridge so it runs, then retry the coding tasks (owner to choose: Nexi itself or a throwaway repo first). Handoff: docs/handoff-2026-12-04.md.
+0. Backup fix (2026-12-04) is pushed and the PC bridge was restarted on it (connected to VPS). Next: retry the coding tasks (owner to choose: Nexi itself or a throwaway repo first). Handoff: docs/handoff-2026-12-04.md.
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
@@ -103,7 +103,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
-- 2026-12-04: Reproduced and fixed "Backup failed: no zip was written" (Compress-Archive silent on locked files; tar zip broken after a locked file); git folders saved as pc_folder now use a worktree; 279 unit tests green.
+- 2026-12-04: Reproduced and fixed "Backup failed: no zip was written" (Compress-Archive silent on locked files; tar zip broken after a locked file); git folders saved as pc_folder now use a worktree; 279 unit tests green; pushed, bridge restarted.
 - 2026-12-04: Wrote docs/handoff-2026-12-04.md for the next session; found tasks 1-2 failed at the pc_folder zip backup (no GitHub token added yet).
 - 2026-11-28: Built Phase 2 (Alice + Iqra coding on the PC, projects learned from chat, Code page, connected accounts) in 10 TDD tasks; final review (2 Critical, 6 Important) fixed with tests; 275 unit + 50 E2E green; merged to main and deployed.
 - 2026-11-28: Fixed all remaining deferred minors (M2, M3, M5, M6, M7, M10) with tests; heal cron on the VPS; deployed.
