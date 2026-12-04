@@ -55,6 +55,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Agents get only allowlisted env vars (agentEnv in run-agent.ts). If the Claude CLI needs a new variable, add it there; never pass process.env whole.
 - Settings jsonb gotcha: a digits-only string (a phone number) comes back as a number. Read settings with type-tolerant helpers (normalizeOwnerChat accepts numbers).
 - Folder backups (bridge, pc_folder): never Compress-Archive (exits 0 and writes nothing when one file is locked). zipFolder uses Windows tar.exe, but tar's zip writer drops every file after a locked one, so locked files are found first, excluded and reported ("Not in the backup"), and the zip listing is counted against the files. node_modules/.next/caches are left out. A pc_folder whose folder has .git is run as pc_git (worktree, no zip).
+- bridge.log (apps/bridge) now has one line per coding step and result ("task N alice: ...", "task N result failed: ..."), token shapes scrubbed (codingLogLine in coding-host.ts). Read it first when a coding task misbehaves.
 - Auto-replies: Settings "Client replies" (key `autoReplies`, default off = every reply is an approval card). The whatsapp-mcp connector's own allowFromClaude is ON because Claude Desktop uses it, so Nexi's switch is the one that matters.
 
 ## Key decisions
@@ -103,6 +104,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
+- 2026-12-04: Owner made test repos nexi-test and nexi-tests; task 3 (README line on nexi-tests) cloned and branched at 12:37Z, then stopped with no commit and no visible reason. Added coding lines to bridge.log, restarted the bridge; waiting for the Code page to read task 3's error.
 - 2026-12-04: Reproduced and fixed "Backup failed: no zip was written" (Compress-Archive silent on locked files; tar zip broken after a locked file); git folders saved as pc_folder now use a worktree; 279 unit tests green; pushed, bridge restarted.
 - 2026-12-04: Wrote docs/handoff-2026-12-04.md for the next session; found tasks 1-2 failed at the pc_folder zip backup (no GitHub token added yet).
 - 2026-11-28: Built Phase 2 (Alice + Iqra coding on the PC, projects learned from chat, Code page, connected accounts) in 10 TDD tasks; final review (2 Critical, 6 Important) fixed with tests; 275 unit + 50 E2E green; merged to main and deployed.
