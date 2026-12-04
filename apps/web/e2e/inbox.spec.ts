@@ -34,6 +34,7 @@ test("arrow keys move, A approves and the next card takes its place", async ({ p
   await seedThree();
   await page.goto("/");
   await ready(page);
+  await expect(page.getByTestId("inbox-counter")).toHaveText("1 / 3");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("approval-card")).toContainText("Second reply");
   await page.keyboard.press("ArrowLeft");
