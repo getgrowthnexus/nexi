@@ -1,4 +1,4 @@
-import { approvals, auditLog, clients, messages, projects, settings, tasks, type Db } from "@nexi/db";
+import { approvals, auditLog, automationPaused, clients, messages, projects, settings, tasks, type Db } from "@nexi/db";
 import { decide, isOwnerChat, needsOwnerReview, type BridgeRequest, type BridgeResult, type WaMessage } from "@nexi/shared";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -146,6 +146,15 @@ export function createWhatsAppPipeline(deps: WhatsAppPipelineDeps) {
 
     if (!analysis.needsReply) {
       await markHandled(m.id);
+      return;
+    }
+
+    // Monitor only / snooze: the message stays saved and analyzed above, but no draft or card is made.
+    // Read fresh here so a switch the owner just flipped applies to messages already in the queue.
+    const [fresh] = await db.select({ monitorOnly: clients.monitorOnly, snoozedUntil: clients.snoozedUntil }).from(clients).where(eq(clients.id, m.clientId));
+    if (fresh && automationPaused(fresh, now())) {
+      await markHandled(m.id);
+      await audit("whatsapp.not_drafted", String(m.id), { reason: fresh.monitorOnly ? "monitor_only" : "snoozed" });
       return;
     }
 

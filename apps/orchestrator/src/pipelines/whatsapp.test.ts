@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { approvals, auditLog, clients, messages, projects, settings, tasks } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import type { BridgeRequest, BridgeResult, WaMessage } from "@nexi/shared";
@@ -72,6 +73,47 @@ async function setup(opts: {
 const simple: ClientAnalysis = { needsReply: true, category: "simple", clientRequest: "Asks for website status" };
 
 describe("whatsapp pipeline", () => {
+  async function pausedRun(set: { monitorOnly?: boolean; snoozedUntil?: Date | null }) {
+    const t = await setup({ analysis: simple });
+    await t.pipeline.ingest([msg("WA-1"), msg("WA-9", "hello", "2026-11-27T11:00:00Z", "92399@s.whatsapp.net")]);
+    await t.db.update(clients).set(set).where(eq(clients.whatsappJid, CHAT));
+    for (const job of t.enqueued) await t.pipeline.handleClientReply(job.data);
+    return t;
+  }
+
+  it("monitor only: message is saved and analyzed, but no draft, no card and nothing sent; other clients unaffected", async () => {
+    const { db, sent, agentCalls } = await pausedRun({ monitorOnly: true });
+    const rows = await db.select().from(messages);
+    const mine = rows.find((r) => r.waMessageId === "WA-1")!;
+    expect(mine.analysis).toMatchObject({ category: "simple" });
+    expect(mine.draft).toBeNull();
+    expect(mine.handledAt).not.toBeNull();
+    expect(agentCalls.filter((c) => c.agent === "reply-writer")).toHaveLength(1);
+    // Only the other client got a reply (auto-sent), none for the monitored one.
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ chatId: "92399@s.whatsapp.net" });
+    expect(await db.select().from(approvals)).toHaveLength(0);
+  });
+
+  it("snooze: no draft while active, replies again after it expires", async () => {
+    const active = await pausedRun({ snoozedUntil: new Date(NOW.getTime() + 60_000) });
+    expect((await active.db.select().from(messages)).find((r) => r.waMessageId === "WA-1")!.draft).toBeNull();
+    expect(active.sent.map((s) => (s as { chatId: string }).chatId)).toEqual(["92399@s.whatsapp.net"]);
+
+    const expired = await pausedRun({ snoozedUntil: new Date(NOW.getTime() - 1000) });
+    expect(expired.sent).toHaveLength(2);
+    expect((await expired.db.select().from(messages)).find((r) => r.waMessageId === "WA-1")!.draft).not.toBeNull();
+  });
+
+  it("switching monitor only on after a message was queued still stops the draft", async () => {
+    const { db, pipeline, enqueued, sent } = await setup({ analysis: simple, autoReplies: false });
+    await pipeline.ingest([msg("WA-1")]);
+    await db.update(clients).set({ monitorOnly: true });
+    await pipeline.handleClientReply(enqueued[0]!.data);
+    expect(await db.select().from(approvals)).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+  });
+
   it("same waMessageId ingested twice gives one row and one job", async () => {
     const { db, pipeline, enqueued } = await setup({ analysis: simple });
     await pipeline.ingest([msg("WA-1")]);

@@ -1,6 +1,6 @@
 import "server-only";
-import { clients, deliverables, getDb, invoices, messages, projects, tasks } from "@nexi/db";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, ne, sum } from "drizzle-orm";
+import { approvals, clients, deliverables, getDb, invoices, messages, projects, tasks } from "@nexi/db";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, ne, sql, sum } from "drizzle-orm";
 
 export const money = (amount: string | number, currency: string) => `${currency} ${Number(amount).toFixed(2)}`;
 export const day = (d: Date, tz: string) =>
@@ -23,13 +23,20 @@ export async function clientDetail(id: number) {
   if (!client) return null;
   const proj = await db.select().from(projects).where(eq(projects.clientId, id)).orderBy(desc(projects.createdAt));
   const ids = proj.map((p) => p.id);
-  const [taskRows, files, invs, chat] = await Promise.all([
+  const [taskRows, files, invs, chat, [pending]] = await Promise.all([
     ids.length ? db.select().from(tasks).where(inArray(tasks.projectId, ids)).orderBy(asc(tasks.dueAt)) : Promise.resolve([]),
     ids.length ? db.select().from(deliverables).where(inArray(deliverables.projectId, ids)) : Promise.resolve([]),
     db.select().from(invoices).where(eq(invoices.clientId, id)).orderBy(desc(invoices.createdAt)),
     db.select().from(messages).where(eq(messages.clientId, id)).orderBy(desc(messages.receivedAt)).limit(20),
+    db
+      .select({ n: count() })
+      .from(approvals)
+      .where(and(eq(approvals.status, "pending"), sql`${approvals.payload}->>'clientId' = ${String(id)}`)),
   ]);
-  return { client, projects: proj, tasks: taskRows, files, invoices: invs, chat: chat.reverse() };
+  return { client, projects: proj, tasks: taskRows, files, invoices: invs, chat: chat.reverse(), pendingApprovals: Number(pending?.n ?? 0),
+    /** Only a snooze that is still running; an expired one counts as off. */
+    activeSnoozeUntil: client.snoozedUntil && client.snoozedUntil.getTime() > Date.now() ? client.snoozedUntil : null,
+  };
 }
 
 /** Quick numbers for Home. Unpaid is grouped by currency so totals never mix currencies. */

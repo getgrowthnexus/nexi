@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { ArrowLeft, CheckCircle2, Circle, CircleDot, Paperclip } from "lucide-react";
 import { AgentAvatar } from "@/components/agent-avatar";
 import { SectionTitle } from "@/components/brand";
+import { ClientControls } from "@/components/client-controls";
 import { InvoiceActions } from "@/components/invoice-actions";
 import { ClientBadge, Empty, Panel } from "@/components/page-header";
 import { clientDetail, day, money } from "@/lib/crm-data";
@@ -22,7 +23,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
   const { id } = await params;
   const [data, tz] = await Promise.all([clientDetail(Number(id)), ownerTimezone()]);
   if (!data) notFound();
-  const { client, projects, tasks, files, invoices, chat } = data;
+  const { client, projects, tasks, files, invoices, chat, pendingApprovals, activeSnoozeUntil } = data;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
@@ -39,6 +40,13 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-8">
+          <section aria-labelledby="controls">
+            <SectionTitle id="controls">Automation</SectionTitle>
+            <Panel>
+              <ClientControls clientId={client.id} monitorOnly={client.monitorOnly} snoozedUntil={activeSnoozeUntil?.toISOString() ?? null} pendingApprovals={pendingApprovals} />
+            </Panel>
+          </section>
+
           <section aria-labelledby="projects">
             <SectionTitle id="projects">Projects and tasks</SectionTitle>
             {projects.length === 0 && <Empty>No projects yet. New requests from this client become tasks here.</Empty>}

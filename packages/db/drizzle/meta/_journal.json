@@ -50,6 +50,13 @@
       "when": 1795868311697,
       "tag": "0006_coding",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796416307355,
+      "tag": "0007_client_controls",
+      "breakpoints": true
     }
   ]
 }

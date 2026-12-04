@@ -1,4 +1,4 @@
-import { integer, numeric, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, numeric, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 export const projectStatus = pgEnum("project_status", ["active", "done", "paused"]);
 export const taskStatus = pgEnum("task_status", ["todo", "doing", "done"]);
@@ -9,6 +9,10 @@ export const clients = pgTable("clients", {
   name: text("name").notNull(),
   whatsappJid: text("whatsapp_jid").unique(),
   notes: text("notes"),
+  /** Messages are still received, saved and analyzed, but no reply drafts are made. */
+  monitorOnly: boolean("monitor_only").notNull().default(false),
+  /** Same effect as monitorOnly until this time; it ends by itself when the time passes. */
+  snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
