@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +25,21 @@ function bareRepo(): string {
   return bare;
 }
 
-const repoRun = (taskId: number, token = "ghp_SECRET"): CodeRun => ({
+/** Holds a file open with no sharing (like a running log or database) until kill(). */
+function lockFile(path: string) {
+  const ps = `$f=[System.IO.File]::Open('${path.replace(/'/g, "''")}','Open','ReadWrite','None'); Write-Output locked; Start-Sleep 120`;
+  const child = spawn("powershell.exe", ["-NoProfile", "-Command", ps], { windowsHide: true });
+  const ready = new Promise<void>((resolve) => child.stdout.once("data", () => resolve()));
+  return Object.assign(child, { ready });
+}
+
+const zipEntries = (zip: string) =>
+  execFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-t", "-f", zip], { encoding: "utf8" })
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\.\//, "").replace(/\/$/, ""))
+    .filter(Boolean);
+
+const repoRun =(taskId: number, token = "ghp_SECRET"): CodeRun => ({
   type: "code.run",
   taskId,
   summary: "Fix the contact button!",
@@ -82,6 +96,69 @@ describe("prepareWorkspace", () => {
     expect(ws.backupPath).toMatch(/nexi-folder-.*-20261128-090503\.zip$/);
     expect(existsSync(ws.backupPath!)).toBe(true);
     expect(readdirSync(backups)).toHaveLength(1);
+  }, 60_000);
+
+  it("handoff 2026-12-04: a pc_folder that is a git repo is worked on like pc_git (worktree, no zip)", async () => {
+    const remote = bareRepo();
+    const owner = mkdtempSync(join(tmpdir(), "nexi-owner-"));
+    sh(owner, "clone", "-q", remote, "app");
+    const appDir = join(owner, "app");
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const backups = join(work, "backups");
+    const run: CodeRun = { type: "code.run", taskId: 21, summary: "Pause switch", project: { kind: "pc_folder", pcPath: appDir, deployTarget: "vps" }, credentials: {} };
+    const ws = await prepareWorkspace(run, { work, backups });
+    expect(ws).toMatchObject({ kind: "pc_git", branch: "nexi/21-pause-switch", ownerDir: appDir });
+    expect(ws.dir).not.toBe(appDir);
+    expect(ws.backupPath).toBeUndefined();
+    expect(existsSync(backups)).toBe(false);
+    expect(sh(appDir, "rev-parse", "--abbrev-ref", "HEAD")).toBe("master");
+  });
+
+  it.skipIf(process.platform !== "win32")("handoff 2026-12-04: a locked file is left out of the zip and named, the rest is backed up", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "nexi-folder-"));
+    writeFileSync(join(folder, "index.html"), "<h1>hi</h1>");
+    mkdirSync(join(folder, "logs"));
+    writeFileSync(join(folder, "logs", "app.log"), "busy");
+    writeFileSync(join(folder, "zz-after.txt"), "after the locked file");
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const run: CodeRun = { type: "code.run", taskId: 22, summary: "Edit", project: { kind: "pc_folder", pcPath: folder, deployTarget: "none" }, credentials: {} };
+    const locker = lockFile(join(folder, "logs", "app.log"));
+    await locker.ready;
+    try {
+      const ws = await prepareWorkspace(run, { work, backups: join(work, "backups") });
+      expect(existsSync(ws.backupPath!)).toBe(true);
+      const entries = zipEntries(ws.backupPath!);
+      expect(entries).toEqual(expect.arrayContaining(["index.html", "zz-after.txt"]));
+      expect(entries).not.toContain("logs/app.log");
+      expect(ws.backupSkipped).toEqual(["logs/app.log"]);
+    } finally {
+      locker.kill();
+    }
+  }, 60_000);
+
+  it.skipIf(process.platform !== "win32")("handoff 2026-12-04: rebuildable folders (node_modules, .next) stay out of the zip", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "nexi-folder-"));
+    writeFileSync(join(folder, "index.html"), "<h1>hi</h1>");
+    for (const d of ["node_modules", ".next"]) {
+      mkdirSync(join(folder, d));
+      writeFileSync(join(folder, d, "big.js"), "x");
+    }
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const run: CodeRun = { type: "code.run", taskId: 23, summary: "Edit", project: { kind: "pc_folder", pcPath: folder, deployTarget: "none" }, credentials: {} };
+    const ws = await prepareWorkspace(run, { work, backups: join(work, "backups") });
+    const entries = zipEntries(ws.backupPath!);
+    expect(entries).toContain("index.html");
+    expect(entries.some((e) => e.includes("node_modules") || e.includes(".next"))).toBe(false);
+    expect(ws.backupSkipped).toBeUndefined();
+  }, 60_000);
+
+  it.skipIf(process.platform !== "win32")("handoff 2026-12-04: a folder that cannot be zipped fails with the reason", async () => {
+    const work = mkdtempSync(join(tmpdir(), "nexi-work-"));
+    const missing = join(work, "no-such-folder");
+    const run: CodeRun = { type: "code.run", taskId: 24, summary: "Edit", project: { kind: "pc_folder", pcPath: missing, deployTarget: "none" }, credentials: {} };
+    const err = await prepareWorkspace(run, { work, backups: join(work, "backups") }).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toMatch(/^Backup failed: .*no-such-folder/);
   }, 60_000);
 
   it("a failing clone never shows the token in the error", async () => {

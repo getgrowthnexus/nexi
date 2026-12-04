@@ -27,6 +27,10 @@ Built 2026-11-28 from docs/superpowers/plans/2026-11-28-phase-2-coding.md (inlin
 - I7 late results and busy spin — a result for a task failed by the 30-min "PC stopped" timeout replaces it; busy requeues with notBefore +2 min — coding-dispatch.test "final review I7" x2 RED→GREEN.
 - I8 ambiguous names — a name matching more than one project (name or alias) creates no task; an exact project name still wins over aliases — coding-intake.test "final review I8" RED→GREEN.
 
+## After the first real attempt (2026-12-04)
+- Fix: tasks 1-2 failed with "Backup failed: no zip was written". Reproduced: Compress-Archive exits 0 and writes no zip when any file is locked (the Nexi folder has bridge.log and the dev Postgres open). Windows tar.exe was tried next, but its zip writer drops every file after a locked one. zipFolder now opens every file first, excludes locked ones (reported as "Not in the backup"), leaves out node_modules/.next/caches, and checks the zip listing holds every other file — workspace.test "handoff 2026-12-04" x4 RED→GREEN.
+- Ruling: a pc_folder whose folder has .git runs as pc_git (worktree on a new branch, no zip) on the bridge, so a wrong kind saved from chat cannot hurt — cost if wrong: none; the owner's copy is untouched either way.
+
 ## Deferred minors
 - Vercel deploy trigger sends name=deployProjectId; Vercel expects the project name.
 - cancel is not watched during the deploy wait (up to 18 min); a cancelled running task ends "failed", not "cancelled".

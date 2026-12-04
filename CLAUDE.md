@@ -54,6 +54,7 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - Restarting the PC bridge: Stop-ScheduledTask does not stop the node process. Stop the task, end the node processes running apps/bridge/src/index.ts, then Start-ScheduledTask (runbook section 8).
 - Agents get only allowlisted env vars (agentEnv in run-agent.ts). If the Claude CLI needs a new variable, add it there; never pass process.env whole.
 - Settings jsonb gotcha: a digits-only string (a phone number) comes back as a number. Read settings with type-tolerant helpers (normalizeOwnerChat accepts numbers).
+- Folder backups (bridge, pc_folder): never Compress-Archive (exits 0 and writes nothing when one file is locked). zipFolder uses Windows tar.exe, but tar's zip writer drops every file after a locked one, so locked files are found first, excluded and reported ("Not in the backup"), and the zip listing is counted against the files. node_modules/.next/caches are left out. A pc_folder whose folder has .git is run as pc_git (worktree, no zip).
 - Auto-replies: Settings "Client replies" (key `autoReplies`, default off = every reply is an approval card). The whatsapp-mcp connector's own allowFromClaude is ON because Claude Desktop uses it, so Nexi's switch is the one that matters.
 
 ## Key decisions
@@ -93,7 +94,7 @@ Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, pos
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
-0. Read docs/handoff-2026-12-04.md: the first real Phase 2 attempt (project "nexi" saved as pc_folder) failed with "Backup failed: no zip was written"; fix kind detection and zip error handling first.
+0. Backup fix (2026-12-04) is committed; restart the PC bridge so it runs, then retry the coding tasks (owner to choose: Nexi itself or a throwaway repo first). Handoff: docs/handoff-2026-12-04.md.
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
@@ -102,6 +103,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
+- 2026-12-04: Reproduced and fixed "Backup failed: no zip was written" (Compress-Archive silent on locked files; tar zip broken after a locked file); git folders saved as pc_folder now use a worktree; 279 unit tests green.
 - 2026-12-04: Wrote docs/handoff-2026-12-04.md for the next session; found tasks 1-2 failed at the pc_folder zip backup (no GitHub token added yet).
 - 2026-11-28: Built Phase 2 (Alice + Iqra coding on the PC, projects learned from chat, Code page, connected accounts) in 10 TDD tasks; final review (2 Critical, 6 Important) fixed with tests; 275 unit + 50 E2E green; merged to main and deployed.
 - 2026-11-28: Fixed all remaining deferred minors (M2, M3, M5, M6, M7, M10) with tests; heal cron on the VPS; deployed.

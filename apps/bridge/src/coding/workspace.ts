@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { CodeRun } from "@nexi/shared";
 import { git } from "./git";
@@ -12,6 +12,8 @@ export type Workspace = {
   baseBranch?: string;
   /** Zip made before a pc_folder task (the only undo for a folder without git). */
   backupPath?: string;
+  /** Files left out of the backup because a running program held them open. */
+  backupSkipped?: string[];
   /** True when the work can be pushed to GitHub and merged through a PR. */
   hasRemote: boolean;
   /** pc_git: the owner's own folder (the worktree lives elsewhere). */
@@ -65,17 +67,62 @@ async function stashLeftovers(dir: string, taskId: number): Promise<void> {
   }
 }
 
-function zipFolder(src: string, dest: string): Promise<void> {
-  // Literal paths go in as arguments to a fixed script, never spliced into the command text.
-  const script = "param($s, $d) Compress-Archive -Path (Join-Path $s '*') -DestinationPath $d -CompressionLevel Fastest";
-  return new Promise((resolve, reject) => {
-    execFile(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", `& { ${script} } -s '${src.replace(/'/g, "''")}' -d '${dest.replace(/'/g, "''")}'`],
-      { windowsHide: true, maxBuffer: 10 * 1024 * 1024 },
-      (err, _out, stderr) => (err ? reject(new Error(`Backup failed: ${String(stderr || err.message).trim()}`)) : resolve()),
+/** Folders a build or install recreates; leaving them out keeps the zip small and fast. */
+const REBUILDABLE = ["node_modules", ".next", ".next-e2e", ".turbo", ".cache", ".parcel-cache", ".vercel", ".netlify"];
+
+const TAR = () => join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+
+function runTar(args: string[]): Promise<{ out: string; err: string; failed: boolean }> {
+  return new Promise((resolve) => {
+    execFile(TAR(), args, { windowsHide: true, maxBuffer: 256 * 1024 * 1024 }, (err, out, stderr) =>
+      resolve({ out: String(out), err: String(stderr).trim(), failed: !!err }),
     );
   });
+}
+
+/** Every file to back up (rebuildable folders left out), split into readable ones and ones a program holds open. */
+function scanFolder(root: string): { readable: number; locked: string[] } {
+  let readable = 0;
+  const locked: string[] = [];
+  const walk = (dir: string, rel: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (REBUILDABLE.includes(e.name) || e.isSymbolicLink()) continue;
+      const path = join(dir, e.name);
+      const relPath = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(path, relPath);
+      else if (e.isFile()) {
+        try {
+          closeSync(openSync(path, "r"));
+          readable++;
+        } catch {
+          locked.push(relPath);
+        }
+      }
+    }
+  };
+  walk(root, "");
+  return { readable, locked };
+}
+
+/**
+ * Zips a folder with Windows' own tar.exe. Compress-Archive exits 0 and writes nothing when one file is
+ * locked, and tar's zip writer drops every file after a locked one, so files a running program holds
+ * open (a log, a database) are found first, left out and named. The zip is then listed and must hold
+ * every other file; anything less fails the backup.
+ */
+async function zipFolder(src: string, dest: string): Promise<{ skipped: string[] }> {
+  if (!existsSync(src)) throw new Error(`Backup failed: folder not found: ${src}`);
+  const { readable, locked } = scanFolder(src);
+  const pattern = (rel: string) => "./" + rel.replace(/[[\]*?\\]/g, "\\$&");
+  const exclude = [...REBUILDABLE, ...locked.map(pattern)].flatMap((p) => ["--exclude", p]);
+  const made = await runTar(["-a", "-c", "-f", dest, ...exclude, "-C", src, "."]);
+  if (made.failed || !existsSync(dest)) throw new Error(`Backup failed: ${made.err.replace(/^tar(\.exe)?:\s*/gim, "") || "no zip was written"}`);
+  const listed = await runTar(["-t", "-f", dest]);
+  const files = listed.out.split(/\r?\n/).filter((l) => l && !l.endsWith("/")).length;
+  if (listed.failed || files < readable) {
+    throw new Error(`Backup failed: the zip holds ${files} of ${readable} files (a file may have been locked while zipping)`);
+  }
+  return { skipped: locked };
 }
 
 /**
@@ -105,7 +152,8 @@ export async function prepareWorkspace(run: CodeRun, dirs: WorkspaceDirs, now = 
     return { dir, kind: "repo", branch, baseBranch: base, hasRemote: true };
   }
 
-  if (project.kind === "pc_git") {
+  // A folder saved as pc_folder from chat may still be a git repo: a worktree is a safer snapshot than a zip.
+  if (project.kind === "pc_git" || (project.kind === "pc_folder" && project.pcPath && existsSync(join(project.pcPath, ".git")))) {
     if (!project.pcPath) throw new Error("This project has no PC folder saved");
     const ownerDir = project.pcPath;
     const remote = await git(["remote", "get-url", "origin"], { cwd: ownerDir }).catch(() => "");
@@ -134,7 +182,6 @@ export async function prepareWorkspace(run: CodeRun, dirs: WorkspaceDirs, now = 
   if (!project.pcPath) throw new Error("This project has no PC folder saved");
   mkdirSync(dirs.backups, { recursive: true });
   const backupPath = join(dirs.backups, `${basename(project.pcPath)}-${stamp(now)}.zip`);
-  await zipFolder(project.pcPath, backupPath);
-  if (!existsSync(backupPath)) throw new Error("Backup failed: no zip was written");
-  return { dir: project.pcPath, kind: "pc_folder", backupPath, hasRemote: false };
+  const { skipped } = await zipFolder(project.pcPath, backupPath);
+  return { dir: project.pcPath, kind: "pc_folder", backupPath, ...(skipped.length ? { backupSkipped: skipped } : {}), hasRemote: false };
 }

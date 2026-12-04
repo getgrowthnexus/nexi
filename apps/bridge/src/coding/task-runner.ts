@@ -56,6 +56,10 @@ export async function runCodingTask(run: CodeRun, deps: TaskDeps): Promise<void>
     step("bridge", "Preparing the workspace");
     ws = await deps.prepare(run);
     if (ws.backupPath) step("bridge", `Backup saved: ${ws.backupPath}`);
+    if (ws.backupSkipped?.length) {
+      const names = ws.backupSkipped.slice(0, 10).join(", ") + (ws.backupSkipped.length > 10 ? ` and ${ws.backupSkipped.length - 10} more` : "");
+      step("bridge", `Not in the backup (in use by another program): ${names}`);
+    }
 
     let problems: string[] = [];
     let alice = "";
