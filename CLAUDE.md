@@ -109,7 +109,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
-- 2026-12-05: Soft redesign from the owner's guardian screenshots: theme system (9 presets x light/dark), Settings > Appearance, raised surfaces, bold display type; 62 E2E green.
+- 2026-12-05: Soft redesign from the owner's guardian screenshots: theme system (9 presets x light/dark), Settings > Appearance, raised surfaces, bold display type; 62 E2E green.  Deployed, live check OK.
 - 2026-12-05: Owner did not like the UI (reference courtoflove.art). Showed 4 style mockups; owner chose pro dark (Linear-like) with more breathing room, pill buttons, mint accent. Rebuilt tokens, sidebar (team + usage), Home (list + detail + chat), cards; 61 E2E green.
 - 2026-12-05: Built and deployed Controls: per-agent on/off + pause all with auto resume (Home team panel), quiet hours (Settings), usage meter (Home); 317 unit + 61 E2E green; live check OK.
 - 2026-12-05: Task 5 (Alice: per-client monitor only, snooze, reject all) finished but could not push (no GitHub account on the nexi project); reviewed, added E2E, merged by hand with the Home redesign (all unit + 56 E2E green), deployed to the VPS (migration 0007). The 54 approvals that vanished were rejected one by one by the owner at 01:35 (audit log).
