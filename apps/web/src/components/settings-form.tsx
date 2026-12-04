@@ -128,7 +128,7 @@ export function SettingsForm({
         <button
           type="submit"
           disabled={state === "busy"}
-          className="rounded-md bg-rust px-4 py-3 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
+          className="rounded-md bg-rust px-4 py-3 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
         >
           <span className="inline-flex items-center gap-2">
             {state === "busy" && <LoaderCircle size={15} aria-hidden="true" className="animate-spin" />}

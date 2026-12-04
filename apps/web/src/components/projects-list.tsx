@@ -67,11 +67,11 @@ function EditForm({ p, onDone }: { p: ProjectItem; onDone: () => void }) {
         </p>
       )}
       <div className="flex gap-2">
-        <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50">
+        <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50">
           {busy && <LoaderCircle size={14} aria-hidden="true" className="animate-spin" />}
           Save
         </button>
-        <button type="button" onClick={onDone} className="rounded-md border border-line px-3 py-2 text-[13px] font-bold hover:border-ink-soft">
+        <button type="button" onClick={onDone} className="rounded-md border border-line px-3 py-2 text-[13px] font-semibold hover:border-ink-soft">
           Cancel
         </button>
       </div>
@@ -111,7 +111,7 @@ export function ProjectsList({ projects }: { projects: ProjectItem[] }) {
                     type="button"
                     aria-label={`Edit ${p.name}`}
                     onClick={() => setEditing(p.id)}
-                    className="rounded-md border border-line px-3 py-2 text-[12px] font-bold hover:border-ink-soft"
+                    className="rounded-md border border-line px-3 py-2 text-[12px] font-semibold hover:border-ink-soft"
                   >
                     Edit
                   </button>

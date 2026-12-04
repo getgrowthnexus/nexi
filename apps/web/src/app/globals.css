@@ -4,48 +4,50 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nexi palette, taken from the Growth Nexus agency site:
- * butter cream ground, paper surfaces, coffee ink, rust accent.
- * Dark mode is a roasted-coffee version of the same palette.
+ * Nexi palette (2026-12-05, owner's pick): a calm pro tool, dark first, one mint accent.
+ * Token names are older than the palette: "rust" is the accent (mint), "rust-deep" is attention/danger
+ * text, "blush" is a raised or selected surface, "cream" the page, "paper" a panel.
  */
 :root {
-  --cream: #faf9e4;
-  --paper: #fffdf8;
-  --blush: #f8e6de;
-  --sand: #f5e9de;
-  --line: #e0cab5;
-  --ink: #33241f;
-  --ink-soft: #6b564e;
-  --rust: #ba4c33;
-  --rust-deep: #8e3e2c;
-  --rust-tint: #ebc4b6;
-  --ok: #3f7a4a;
-  --ok-tint: #dcebd8;
-  --warn: #9a6a12;
-  --warn-tint: #f4e4bf;
-  --on-rust: #faf9e4;
-  --shadow-soft: 0 1px 2px #33241f0f, 0 8px 24px -16px #33241f40;
-  --shadow-pop: 0 24px 60px -28px #33241f52;
+  --cream: #f5f6f7;
+  --paper: #ffffff;
+  --blush: #eef0f2;
+  --sand: #e9ebee;
+  --line: #e1e4e8;
+  --ink: #14161a;
+  --ink-soft: #676c75;
+  --rust: #23b26c;
+  --rust-hover: #1f9e60;
+  --rust-deep: #d9434b;
+  --rust-tint: #d5d9de;
+  --ok: #1f9e60;
+  --ok-tint: #dff5ea;
+  --warn: #a8700a;
+  --warn-tint: #fbefd4;
+  --on-rust: #ffffff;
+  --shadow-soft: 0 1px 2px #14161a0d, 0 12px 32px -20px #14161a33;
+  --shadow-pop: 0 24px 60px -28px #14161a40;
 }
 
 .dark {
-  --cream: #1e1512;
-  --paper: #2a1e1a;
-  --blush: #3a2520;
-  --sand: #332521;
-  --line: #4a3830;
-  --ink: #f5ede3;
-  --ink-soft: #c2ada2;
-  --rust: #e06a4d;
-  --rust-deep: #f08a6f;
-  --rust-tint: #5a3127;
-  --ok: #8fc79a;
-  --ok-tint: #24382a;
-  --warn: #e6b65c;
-  --warn-tint: #3d3018;
-  --on-rust: #1e1512;
-  --shadow-soft: 0 1px 2px #0000004d, 0 8px 24px -16px #000000a6;
-  --shadow-pop: 0 24px 60px -28px #000000b3;
+  --cream: #0d0e10;
+  --paper: #141518;
+  --blush: #191b1f;
+  --sand: #1d1f24;
+  --line: #24262b;
+  --ink: #e7e7ea;
+  --ink-soft: #8b8f97;
+  --rust: #3dd68c;
+  --rust-hover: #5fe0a2;
+  --rust-deep: #f0767b;
+  --rust-tint: #2c2f35;
+  --ok: #3dd68c;
+  --ok-tint: #12291e;
+  --warn: #f5b342;
+  --warn-tint: #2e2412;
+  --on-rust: #08110c;
+  --shadow-soft: 0 1px 0 #ffffff08 inset, 0 12px 32px -20px #00000099;
+  --shadow-pop: 0 24px 60px -28px #000000cc;
 }
 
 @theme inline {
@@ -58,6 +60,7 @@
   --color-ink-soft: var(--ink-soft);
   --color-rust: var(--rust);
   --color-rust-deep: var(--rust-deep);
+  --color-rust-hover: var(--rust-hover);
   --color-rust-tint: var(--rust-tint);
   --color-ok: var(--ok);
   --color-ok-tint: var(--ok-tint);
@@ -66,11 +69,11 @@
   --color-on-rust: var(--on-rust);
   --color-background: var(--cream);
   --color-foreground: var(--ink);
-  --font-sans: var(--font-manrope), system-ui, sans-serif;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-band: 18px;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-band: 20px;
   --shadow-soft: var(--shadow-soft);
   --shadow-pop: var(--shadow-pop);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -79,8 +82,15 @@
 body {
   background: var(--cream);
   color: var(--ink);
-  font-family: var(--font-manrope), system-ui, sans-serif;
-  font-feature-settings: "ss01", "cv11";
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss03";
+  letter-spacing: -0.005em;
+}
+
+/* Buttons and button-like links are pills (owner, 2026-12-05). Unlayered, so it wins over the utility. */
+button.rounded-md:not([role="switch"]),
+a.rounded-md.inline-flex {
+  border-radius: 9999px;
 }
 
 /* ---------- Motion ---------- */

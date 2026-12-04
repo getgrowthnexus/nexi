@@ -35,24 +35,19 @@ export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
   return (
     <article
       data-testid="needs-owner-card"
-      className={`rounded-band border border-line bg-paper p-4 transition-all duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-6 ${
+      className={`transition-all duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
         leaving ? "translate-x-6 opacity-0" : ""
       }`}
     >
-      <header className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-blush text-rust-deep">
-          <MessageCircleWarning size={18} aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-bold tracking-[-0.01em]">
-            {message.clientName ?? "Client"}
-          </p>
-          <p className="text-[13px] text-ink-soft">
-            Nexi could not handle this one. Please answer it on WhatsApp.
-          </p>
-        </div>
+      <header>
+        <p className="flex items-center gap-2 text-[12px] text-warn">
+          <MessageCircleWarning size={14} aria-hidden="true" />
+          Needs your reply
+        </p>
+        <h3 className="mt-2 truncate text-[20px] font-semibold tracking-[-0.02em]">{message.clientName ?? "Client"}</h3>
+        <p className="mt-1 text-[13px] leading-6 text-ink-soft">Nexi could not handle this one. Please answer it on WhatsApp.</p>
       </header>
-      <blockquote className="mt-4 whitespace-pre-wrap rounded-md bg-cream p-3 text-[14px] leading-6">
+      <blockquote className="mt-4 whitespace-pre-wrap rounded-2xl bg-paper p-4 text-[14px] leading-7">
         {message.body}
       </blockquote>
       {error && (
@@ -66,7 +61,7 @@ export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
           disabled={busy || leaving}
           data-action="approve"
           onClick={answered}
-          className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-[13px] font-semibold hover:border-ink-soft disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
         >
           {busy ? (
             <LoaderCircle

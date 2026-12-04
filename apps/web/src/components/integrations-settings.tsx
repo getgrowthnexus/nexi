@@ -16,7 +16,7 @@ const ERRORS: Record<string, string> = {
 };
 
 const input = "w-full rounded-md border border-line bg-paper px-3 py-3 text-[15px] outline-none focus:border-rust";
-const smallButton = "rounded-md border border-line px-3 py-2 text-[12px] font-bold hover:border-ink-soft";
+const smallButton = "rounded-md border border-line px-3 py-2 text-[12px] font-semibold hover:border-ink-soft";
 
 /** GitHub, Vercel and Netlify accounts Alice works with. Tokens go in once and never come back to the browser. */
 export function IntegrationsSettings({ initial }: { initial: IntegrationItem[] }) {
@@ -91,7 +91,7 @@ export function IntegrationsSettings({ initial }: { initial: IntegrationItem[] }
                 </div>
                 {confirming === a.id ? (
                   <span className="flex gap-2">
-                    <button type="button" onClick={() => remove(a.id)} className="rounded-md bg-rust px-3 py-2 text-[12px] font-bold text-on-rust hover:bg-rust-deep">
+                    <button type="button" onClick={() => remove(a.id)} className="rounded-md bg-rust px-3 py-2 text-[12px] font-semibold text-on-rust hover:bg-rust-hover">
                       Yes, remove
                     </button>
                     <button type="button" onClick={() => setConfirming(null)} className={smallButton}>
@@ -130,7 +130,7 @@ export function IntegrationsSettings({ initial }: { initial: IntegrationItem[] }
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-3 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-3 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
           >
             {busy && <LoaderCircle size={15} aria-hidden="true" className="animate-spin" />}
             Add account

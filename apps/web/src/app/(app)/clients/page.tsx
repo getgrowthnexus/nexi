@@ -20,7 +20,7 @@ export default async function ClientsPage() {
               <Link href={`/clients/${c.id}`} className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-cream">
                 <ClientBadge name={c.name} size={42} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-bold">{c.name}</span>
+                  <span className="block truncate text-[15px] font-semibold">{c.name}</span>
                   <span className="block truncate text-[13px] text-ink-soft">{c.notes ?? "No notes yet"}</span>
                 </span>
                 <span className="hidden rounded-full bg-sand px-3 py-1 text-[12px] font-semibold text-ink-soft sm:inline">

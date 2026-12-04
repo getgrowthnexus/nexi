@@ -1,8 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LoaderCircle, Newspaper, Pause, Play } from "lucide-react";
 import { offUntil, type AgentId, type AgentSwitches, type SwitchId, type SwitchTarget } from "@nexi/shared";
 import type { LiveStatus } from "@/lib/home-data";
+import type { UsageView } from "@/lib/usage-data";
+import { UsageMeter } from "./usage-meter";
 import { AgentAvatar } from "./agent-avatar";
 import { stamp, useTimezone } from "./timezone";
 
@@ -92,7 +94,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
   return (
     <section aria-labelledby="team-heading" className={`rounded-band border p-3 shadow-soft ${allUntil ? "border-rust-tint bg-blush" : "border-line bg-paper"}`}>
       <div className="mb-2 flex items-center gap-2 px-1">
-        <h2 id="team-heading" className="flex-1 text-[12px] font-bold uppercase tracking-wide text-ink-soft">
+        <h2 id="team-heading" className="flex-1 text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
           Your team
         </h2>
         {allUntil ? (
@@ -100,7 +102,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
             type="button"
             disabled={busy !== null}
             onClick={() => flip("all", { off: false })}
-            className="inline-flex items-center gap-1 rounded-md bg-rust px-3 py-1 text-[12px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md bg-rust px-3 py-1 text-[12px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
           >
             {busy === "all" ? <LoaderCircle size={13} aria-hidden="true" className="animate-spin" /> : <Play size={13} aria-hidden="true" />}
             Resume all
@@ -142,7 +144,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
                   </span>
                 )}
                 <div className="min-w-0 flex-1" title={r.role}>
-                  <p className="truncate text-[13px] font-bold leading-tight">{r.name}</p>
+                  <p className="truncate text-[13px] font-semibold leading-tight">{r.name}</p>
                   <p className={`truncate text-[11px] font-semibold ${st.tone === "ok" ? "text-ok" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}>{st.text}</p>
                 </div>
                 {r.switchId && (
@@ -182,5 +184,29 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
         </p>
       )}
     </section>
+  );
+}
+
+/** Team switches with their own state, plus the usage meter: used in the sidebar and on phones. */
+export function TeamPanel(props: { status: LiveStatus; switches: AgentSwitches; usage: UsageView }) {
+  const [switches, setSwitches] = useState(props.switches);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="space-y-3">
+      <TeamControls
+        status={props.status}
+        switches={switches}
+        now={now}
+        onChange={(s) => {
+          setSwitches(s);
+          setNow(new Date());
+        }}
+      />
+      <UsageMeter usage={props.usage} />
+    </div>
   );
 }

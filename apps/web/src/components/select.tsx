@@ -143,7 +143,7 @@ export function Select(props: {
                   className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-[14px] ${i === active ? "bg-sand" : ""}`}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate ${isSel ? "font-bold" : "font-semibold"}`}>{o.label}</span>
+                    <span className={`block truncate ${isSel ? "font-semibold" : "font-semibold"}`}>{o.label}</span>
                     {o.hint && <span className="block truncate text-[12px] text-ink-soft">{o.hint}</span>}
                   </span>
                   {isSel && <Check size={16} aria-hidden="true" className="shrink-0 text-rust" />}

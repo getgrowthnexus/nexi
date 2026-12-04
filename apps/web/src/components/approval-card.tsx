@@ -55,45 +55,41 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
   return (
     <article
       data-testid="approval-card"
-      className={`rounded-band border border-rust-tint bg-blush p-4 transition-all duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-6 ${
+      className={`transition-all duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
         leaving ? (leaving === "approve" ? "translate-x-6 opacity-0" : "-translate-x-6 opacity-0") : ""
       }`}
     >
-      <header className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-rust text-on-rust">
-          <Icon size={18} aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-bold tracking-[-0.01em]">{approval.clientName ?? kind.label}</p>
-          <p className="text-[13px] text-ink-soft">{approval.reason}</p>
-        </div>
-        <span className="shrink-0 rounded-full border border-rust-tint bg-paper px-2 py-1 text-[11px] font-semibold text-rust-deep">
+      <header>
+        <p className="flex items-center gap-2 text-[12px] text-ink-soft">
+          <Icon size={14} aria-hidden="true" />
           {kind.label}
-        </span>
+          {kind.draftBy && !editing ? ` · ${kind.draftBy}` : ""}
+        </p>
+        <h3 className="mt-2 truncate text-[20px] font-semibold tracking-[-0.02em]">{approval.clientName ?? kind.label}</h3>
+        <p className="mt-1 text-[13px] leading-6 text-ink-soft">{approval.reason}</p>
       </header>
 
       {failed && (
-        <p className="mt-4 flex items-start gap-2 rounded-md border border-rust-tint bg-paper px-3 py-2 text-[13px] text-rust-deep">
+        <p className="mt-4 flex items-start gap-2 rounded-2xl border border-rust-tint bg-paper px-4 py-3 text-[13px] text-rust-deep">
           <CircleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
-            <span className="font-bold">Not sent. </span>
+            <span className="font-semibold">Not sent. </span>
             {approval.lastError ?? "The last attempt failed."}
           </span>
         </p>
       )}
 
       <div className="mt-4">
-        {kind.draftBy && !editing && <p className="mb-2 text-[12px] font-semibold text-ink-soft">{kind.draftBy}</p>}
         {editing ? (
           <textarea
             aria-label="Edit reply"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={4}
-            className="w-full rounded-md border border-line bg-paper p-3 text-[14px] leading-6"
+            className="w-full rounded-2xl border border-line bg-paper p-4 text-[14px] leading-7"
           />
         ) : (
-          <blockquote className="whitespace-pre-wrap rounded-md bg-paper p-3 text-[14px] leading-6 shadow-soft">{approval.preview}</blockquote>
+          <blockquote className="whitespace-pre-wrap rounded-2xl bg-paper p-4 text-[14px] leading-7">{approval.preview}</blockquote>
         )}
       </div>
 
@@ -110,7 +106,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
             disabled={busy !== null || leaving !== null}
             data-action="approve"
             onClick={() => decide("retry")}
-            className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
           >
             {busy === "retry" ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <RotateCcw size={16} aria-hidden="true" />}
             Retry
@@ -122,7 +118,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           disabled={busy !== null || leaving !== null}
           data-action="approve"
           onClick={() => decide("approve")}
-          className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-bold text-on-rust hover:bg-rust-deep disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
         >
           {busy === "approve" ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <Check size={16} aria-hidden="true" />}
           {editing ? "Approve edited" : "Approve"}
@@ -133,7 +129,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           disabled={busy !== null || leaving !== null}
           data-action="edit"
           onClick={() => setEditing((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-[13px] font-semibold hover:border-ink-soft"
+          className="inline-flex items-center gap-2 rounded-md border border-line px-4 py-2 text-[13px] font-medium hover:border-ink-soft"
         >
           <Pencil size={15} aria-hidden="true" />
           {editing ? "Cancel edit" : "Edit"}
@@ -144,7 +140,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           disabled={busy !== null || leaving !== null}
           data-action="reject"
           onClick={() => decide("reject")}
-          className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-rust-deep hover:bg-paper"
+          className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-[13px] font-medium text-ink-soft hover:bg-paper hover:text-rust-deep"
         >
           {busy === "reject" ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <X size={15} aria-hidden="true" />}
           Reject

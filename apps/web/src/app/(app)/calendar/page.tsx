@@ -43,7 +43,7 @@ export default async function CalendarPage() {
               <li key={label} className="grid grid-cols-[64px_1fr] gap-4">
                 <div className="h-fit rounded-lg border border-line bg-paper py-2 text-center shadow-soft">
                   <p className="text-[11px] font-semibold text-rust">{part(d, { weekday: "short" })}</p>
-                  <p className="text-[24px] font-extrabold leading-none tracking-[-0.04em]">{part(d, { day: "numeric" })}</p>
+                  <p className="text-[24px] font-semibold leading-none tracking-[-0.04em]">{part(d, { day: "numeric" })}</p>
                   <p className="text-[11px] font-semibold text-ink-soft">{part(d, { month: "short" })}</p>
                 </div>
                 <div>

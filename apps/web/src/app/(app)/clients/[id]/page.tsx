@@ -33,7 +33,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
       <header className="mb-8 flex items-center gap-4">
         <ClientBadge name={client.name} size={56} />
         <div>
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[32px]">{client.name}</h1>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.045em] sm:text-[32px]">{client.name}</h1>
           {client.notes && <p className="text-[15px] text-ink-soft">{client.notes}</p>}
         </div>
       </header>
@@ -54,7 +54,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
               {projects.map((p) => (
                 <Panel key={p.id}>
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-[16px] font-bold tracking-[-0.01em]">{p.title}</p>
+                    <p className="text-[16px] font-semibold tracking-[-0.01em]">{p.title}</p>
                     <span className="rounded-full bg-sand px-3 py-1 text-[12px] font-semibold capitalize text-ink-soft">{p.status}</span>
                   </div>
                   <ul className="space-y-1">
@@ -84,7 +84,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
               <ul className="overflow-hidden rounded-band border border-line bg-paper shadow-soft">
                 {invoices.map((inv, i) => (
                   <li key={inv.id} className={`flex flex-wrap items-center gap-3 px-4 py-4 ${i > 0 ? "border-t border-line" : ""}`}>
-                    <span className="text-[17px] font-extrabold tracking-[-0.02em]">{money(inv.amount, inv.currency)}</span>
+                    <span className="text-[17px] font-semibold tracking-[-0.02em]">{money(inv.amount, inv.currency)}</span>
                     <span className={`rounded-full px-3 py-1 text-[12px] font-semibold capitalize ${STATUS_STYLE[inv.status]}`}>{inv.status}</span>
                     {inv.dueAt && <span className="text-[13px] text-ink-soft">due {day(inv.dueAt, tz)}</span>}
                     <span className="ml-auto">

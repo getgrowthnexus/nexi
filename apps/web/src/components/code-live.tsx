@@ -49,7 +49,7 @@ function CancelButton({ task }: { task: TaskItem }) {
         router.refresh();
         setBusy(false);
       }}
-      className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[12px] font-bold hover:border-ink-soft disabled:opacity-50"
+      className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[12px] font-semibold hover:border-ink-soft disabled:opacity-50"
     >
       {busy ? <LoaderCircle size={14} aria-hidden="true" className="animate-spin" /> : <X size={14} aria-hidden="true" />}
       Cancel
@@ -108,7 +108,7 @@ export function CodeLive({ running, steps: initialSteps, queue, recent }: { runn
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[12px] font-semibold text-ink-soft">{running.project}</p>
-                <p className="text-[16px] font-bold">{running.summary}</p>
+                <p className="text-[16px] font-semibold">{running.summary}</p>
               </div>
               <CancelButton task={running} />
             </div>

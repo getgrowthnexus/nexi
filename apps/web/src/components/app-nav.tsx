@@ -28,15 +28,15 @@ export function SideNav({ pending }: { pending: number }) {
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`group flex items-center gap-3 rounded-md px-3 py-2 text-[14px] font-semibold transition-colors ${
-                active ? "bg-ink text-cream" : "text-ink-soft hover:bg-sand hover:text-ink"
+              className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] font-medium transition-colors ${
+                active ? "bg-sand text-ink" : "text-ink-soft hover:bg-paper hover:text-ink"
               }`}
             >
               <Icon size={18} strokeWidth={2} aria-hidden="true" />
               <span className="flex-1">{label}</span>
               {href === "/" && pending > 0 && (
                 <span
-                  className={`min-w-5 rounded-full px-2 text-center text-[11px] font-bold ${active ? "bg-rust text-on-rust" : "bg-rust text-on-rust"}`}
+                  className="min-w-5 rounded-full px-2 text-center text-[11px] font-semibold tabular-nums text-ink-soft"
                   aria-label={`${pending} waiting for approval`}
                 >
                   {pending}
@@ -54,7 +54,7 @@ export function SideNav({ pending }: { pending: number }) {
 export function TabBar({ pending }: { pending: number }) {
   const isActive = useActive();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 backdrop-blur md:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-cream/90 backdrop-blur md:hidden">
       <ul className="grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);

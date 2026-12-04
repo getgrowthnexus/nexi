@@ -2,7 +2,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-[30px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[34px]">{title}</h1>
+        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] sm:text-[34px]">{title}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-ink-soft">{subtitle}</p>}
       </div>
       {children}
@@ -34,7 +34,7 @@ export function ClientBadge({ name, size = 40 }: { name: string; size?: number }
   return (
     <span
       aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-lg bg-sand font-extrabold tracking-[-0.02em] text-rust-deep"
+      className="grid shrink-0 place-items-center rounded-lg bg-sand font-semibold tracking-[-0.02em] text-rust"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {initials}

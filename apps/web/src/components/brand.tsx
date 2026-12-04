@@ -13,7 +13,7 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-3">
       <NexiMark size={28} />
-      <span className="text-[19px] font-bold tracking-[-0.03em]">nexi</span>
+      <span className="text-[19px] font-semibold tracking-[-0.03em]">nexi</span>
     </span>
   );
 }
@@ -23,8 +23,7 @@ export function SectionTitle({ id, children, aside }: { id?: string; children: R
   return (
     <div className="mb-4 flex items-end justify-between gap-3">
       <div>
-        <span aria-hidden="true" className="mb-2 block h-[3px] w-6 rounded-full bg-rust" />
-        <h2 id={id} className="text-[17px] font-bold tracking-[-0.02em]">
+        <h2 id={id} className="text-[15px] font-semibold tracking-[-0.01em]">
           {children}
         </h2>
       </div>

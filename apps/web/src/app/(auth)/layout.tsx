@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               </span>
             ))}
           </div>
-          <p className="text-[30px] font-extrabold leading-[1.1] tracking-[-0.045em]">Nexi and her team keep your clients, code and channels moving.</p>
+          <p className="text-[30px] font-semibold leading-[1.1] tracking-[-0.045em]">Nexi and her team keep your clients, code and channels moving.</p>
           <p className="mt-3 text-[15px] text-cream/70">You make the decisions. They handle the rest.</p>
         </div>
       </section>

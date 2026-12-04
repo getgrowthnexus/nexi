@@ -19,10 +19,10 @@ export function MeetingButton({ meeting }: { meeting: Meeting | null }) {
         type="button"
         disabled={!meeting}
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-full bg-rust px-4 py-2 text-[13px] font-bold text-on-rust shadow-soft hover:bg-rust-deep disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[12px] font-medium text-ink hover:border-ink-soft disabled:opacity-60"
         title={meeting ? undefined : "Nexi prepares the meeting together with your next brief."}
       >
-        <Radio size={16} aria-hidden="true" />
+        <Radio size={14} aria-hidden="true" className="text-rust" />
         Start meeting
       </button>
       {open && meeting && <MeetingDialog meeting={meeting} onClose={() => setOpen(false)} />}
@@ -119,7 +119,7 @@ function MeetingDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => 
       >
         <header className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
           <div>
-            <h2 id="meeting-title" className="text-[17px] font-bold tracking-[-0.02em]">
+            <h2 id="meeting-title" className="text-[17px] font-semibold tracking-[-0.02em]">
               Morning meeting
             </h2>
             <p className="text-[12px] text-ink-soft">{done ? "Meeting finished" : paused ? "Paused" : `${nameOf(current!.agent)} is speaking`}</p>
@@ -148,7 +148,7 @@ function MeetingDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => 
             <li key={i} className={`nexi-pop flex items-start gap-3 ${i === index && !done ? "" : "opacity-80"}`}>
               <AgentAvatar id={s.agent} size={28} />
               <p className="text-[14px] leading-6">
-                <span className="mr-2 font-bold">{nameOf(s.agent)}</span>
+                <span className="mr-2 font-semibold">{nameOf(s.agent)}</span>
                 {s.text}
               </p>
             </li>
@@ -179,7 +179,7 @@ function MeetingDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => 
           <button
             type="button"
             onClick={askNexi}
-            className="ml-auto inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-bold text-on-rust hover:bg-rust-deep"
+            className="ml-auto inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover"
           >
             <MessageCircle size={15} aria-hidden="true" />
             Ask Nexi

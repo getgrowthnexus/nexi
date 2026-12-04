@@ -37,7 +37,7 @@ export function NexiReply({ body }: { body: string }) {
           </p>
         ) : b.decision ? (
           <div key={i} className="rounded-md border border-rust-tint bg-blush px-3 py-2">
-            <p className="mb-1 flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-rust-deep">
+            <p className="mb-1 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-rust">
               <CircleHelp size={14} aria-hidden="true" />
               {b.title}
             </p>
@@ -52,7 +52,7 @@ export function NexiReply({ body }: { body: string }) {
           </div>
         ) : (
           <div key={i}>
-            {b.title && <p className="mb-1 text-[13px] font-bold">{b.title}</p>}
+            {b.title && <p className="mb-1 text-[13px] font-semibold">{b.title}</p>}
             <ul className="space-y-1">
               {b.items.map((it, j) => (
                 <li key={j} className="flex gap-2">
@@ -124,11 +124,11 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
   }
 
   return (
-    <section aria-labelledby="chat-heading" className="flex min-h-0 flex-1 flex-col rounded-band border border-line bg-paper shadow-soft">
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <AgentAvatar id="manager" size={34} ring="online" />
+    <section aria-labelledby="chat-heading" className="flex min-h-0 flex-1 flex-col">
+      <header className="flex items-center gap-3 pb-3">
+        <AgentAvatar id="manager" size={28} ring="online" />
         <div className="min-w-0 flex-1">
-          <h2 id="chat-heading" className="text-[15px] font-bold">
+          <h2 id="chat-heading" className="text-[14px] font-semibold">
             Ask Nexi
           </h2>
           <p className="truncate text-[12px] text-ink-soft">
@@ -137,12 +137,12 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
         </div>
       </header>
 
-      <ol ref={listRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4" aria-live="polite">
+      <ol ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto py-2 pr-1" aria-live="polite">
         {chat.length === 0 && <li className="text-[13px] text-ink-soft">Ask what happened today, what a client wants, or what is due this week.</li>}
         {chat.map((l) =>
           l.role === "owner" ? (
             <li key={l.id} className={`ml-auto flex max-w-[85%] flex-col items-end gap-1 ${l.id > newAfter ? "nexi-pop" : ""}`}>
-              <span className="whitespace-pre-wrap rounded-lg rounded-br-sm bg-ink px-4 py-2 text-[14px] leading-6 text-cream">{l.body}</span>
+              <span className="whitespace-pre-wrap rounded-3xl rounded-br-md bg-sand px-4 py-2 text-[14px] leading-6">{l.body}</span>
               <time className="text-[11px] text-ink-soft" dateTime={l.createdAt}>
                 {stamp(l.createdAt, tz)}
               </time>
@@ -151,7 +151,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
             <li key={l.id} className={`flex max-w-[92%] items-start gap-2 ${l.id > newAfter ? "nexi-pop" : ""}`}>
               <AgentAvatar id="manager" size={28} />
               <div className="min-w-0 flex-1">
-                <div className="rounded-lg rounded-tl-sm border border-line bg-cream px-4 py-3 text-[14px] leading-6">
+                <div className="rounded-3xl rounded-tl-md bg-paper px-5 py-4 text-[14px] leading-7">
                   <NexiReply body={l.body} />
                 </div>
                 <div className="mt-1 flex items-center gap-2">
@@ -167,7 +167,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
         {waitingForReply && (
           <li className="nexi-pop flex items-center gap-2 text-[12px] text-ink-soft">
             <AgentAvatar id="manager" size={22} />
-            <span className="flex gap-1 rounded-full bg-cream px-3 py-2" aria-hidden="true">
+            <span className="flex gap-1 rounded-full bg-paper px-3 py-2" aria-hidden="true">
               {[0, 1, 2].map((i) => (
                 <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-rust/60" style={{ animationDelay: `${i * 120}ms` }} />
               ))}
@@ -177,15 +177,15 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
         )}
       </ol>
 
-      <div className="border-t border-line p-3">
-        <div className="mb-2 flex gap-1 overflow-x-auto">
+      <div className="pt-3">
+        <div className="mb-3 flex gap-2 overflow-x-auto">
           {QUICK.map((q) => (
             <button
               key={q}
               type="button"
               disabled={sending}
               onClick={() => void sendText(q)}
-              className="shrink-0 rounded-full border border-line bg-cream px-3 py-1 text-[12px] font-semibold text-ink-soft hover:border-ink-soft hover:text-ink disabled:opacity-50"
+              className="shrink-0 rounded-full border border-line px-3 py-1 text-[12px] font-medium text-ink-soft hover:border-ink-soft hover:text-ink disabled:opacity-50"
             >
               {q}
             </button>
@@ -196,7 +196,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
             e.preventDefault();
             void sendText(text);
           }}
-          className="flex items-end gap-2 rounded-lg border border-line bg-cream p-1 focus-within:border-ink-soft"
+          className="flex items-end gap-2 rounded-[28px] border border-line bg-paper p-2 pl-3 focus-within:border-ink-soft"
         >
           <textarea
             ref={inputRef}
@@ -219,7 +219,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
             onClick={toggleMic}
             aria-pressed={listening}
             aria-label={listening ? "Stop voice input" : "Start voice input"}
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${listening ? "bg-rust text-on-rust" : "text-ink-soft hover:bg-sand hover:text-ink"}`}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${listening ? "bg-rust text-on-rust" : "text-ink-soft hover:bg-sand hover:text-ink"}`}
           >
             {listening ? <Square size={16} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
           </button>
@@ -227,7 +227,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
             type="submit"
             disabled={sending || !text.trim()}
             aria-label="Send"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-rust text-on-rust hover:bg-rust-deep disabled:opacity-40"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rust text-on-rust hover:bg-rust-hover disabled:opacity-40"
           >
             {sending ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <SendHorizontal size={18} aria-hidden="true" />}
           </button>

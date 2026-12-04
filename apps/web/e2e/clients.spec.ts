@@ -42,9 +42,10 @@ test("marking an invoice sent creates a pending approval instead of changing it"
 
 test("calendar lists task and invoice due dates", async ({ page }) => {
   await page.goto("/calendar");
-  await expect(page.getByText("Homepage mockup")).toBeVisible();
-  await expect(page.getByText(/Invoice · Ali Khan · USD 250\.00/)).toBeVisible();
-  await expect(page.getByText("05 Dec 2026")).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main.getByText("Homepage mockup")).toBeVisible();
+  await expect(main.getByText(/Invoice · Ali Khan · USD 250\.00/)).toBeVisible();
+  await expect(main.getByText("05 Dec 2026")).toBeVisible();
 });
 
 test("theme toggle persists after reload", async ({ page }) => {

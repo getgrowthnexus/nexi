@@ -1,50 +1,122 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { Inbox as InboxIcon, MessagesSquare, Newspaper } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Inbox as InboxIcon, MessagesSquare, Users } from "lucide-react";
 import { toPlainText, type AgentSwitches } from "@nexi/shared";
 import type { Brief, ChatLine, LiveStatus } from "@/lib/home-data";
+import type { CodingTaskView } from "@/lib/coding-data";
+import { buildInbox, countByTab, filterTab, keepPosition, type InboxTab } from "@/lib/inbox";
+import type { UsageView } from "@/lib/usage-data";
 import { speakLine } from "@/lib/audio-player";
-import { AgentAvatar } from "./agent-avatar";
+import type { ApprovalView } from "./approval-card";
+import type { NeedsOwnerView } from "./needs-owner-card";
+import { InboxDetail, InboxList } from "./inbox";
 import { NexiChat, NexiReply } from "./nexi-chat";
 import { SpeakButton } from "./speak-button";
-import { TeamControls } from "./team-controls";
+import { TeamPanel } from "./team-controls";
 import { stamp, useTimezone } from "./timezone";
 
-type Panel = "inbox" | "chat" | "side";
+type Phone = "inbox" | "chat" | "team";
+
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+function BriefDetail({ brief }: { brief: Brief | null }) {
+  const tz = useTimezone();
+  return (
+    <section aria-labelledby="brief-heading" className="min-h-0 overflow-y-auto">
+      <p className="text-[12px] text-ink-soft">{brief ? `Updated ${stamp(brief.createdAt, tz)}` : "Not ready yet"}</p>
+      <div className="mt-2 flex items-center gap-3">
+        <h3 id="brief-heading" className="flex-1 text-[20px] font-semibold tracking-[-0.02em]">
+          Nexi&apos;s brief
+        </h3>
+        {brief && <SpeakButton id={`brief-${brief.createdAt}`} agent="manager" text={toPlainText(brief.text)} ariaLabel="Listen to the brief" />}
+      </div>
+      {brief ? (
+        <div data-testid="brief-text" className="mt-4 rounded-2xl bg-paper p-4 text-[14px] leading-7">
+          <NexiReply body={brief.text} />
+        </div>
+      ) : (
+        <p className="mt-4 text-[14px] text-ink-soft">Nexi is preparing your first brief.</p>
+      )}
+    </section>
+  );
+}
 
 /**
- * Home without page scrolling: three panels (decisions, Nexi chat, brief) that each scroll inside.
- * Wide screens show all three; medium screens keep decisions and switch chat/brief; phones switch all.
+ * Home as a calm pro tool: on the left a roomy list of everything waiting (brief pinned on top), on the
+ * right the selected item and the Nexi chat under it. The page never scrolls; columns scroll inside.
+ * Phones switch between Decide, Nexi and Team.
  */
 export function HomeLive(props: {
+  greeting: { date: string; hello: string; line: string };
+  meeting: React.ReactNode;
+  stats: { label: string; value: string }[];
   brief: Brief | null;
   chat: ChatLine[];
   status: LiveStatus;
-  inbox: React.ReactNode;
-  stats: React.ReactNode;
-  waiting: number;
+  approvals: ApprovalView[];
+  needs: NeedsOwnerView[];
+  coding: CodingTaskView[];
   switches: AgentSwitches;
+  usage: UsageView;
   autoRead?: boolean;
 }) {
-  const tz = useTimezone();
   const [brief, setBrief] = useState(props.brief);
   const [chat, setChat] = useState(props.chat);
   const [status, setStatus] = useState(props.status);
-  const [switches, setSwitches] = useState(props.switches);
-  // A pause ends by itself: re-check the clock so the team shows it without a reload.
+  const [phone, setPhone] = useState<Phone>("inbox");
+  const [phoneDetail, setPhoneDetail] = useState(false);
+  const lastId = useRef(props.chat.at(-1)?.id ?? 0);
+  const [firstId] = useState(() => props.chat.at(-1)?.id ?? 0); // lines after this one are new and pop in
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
-  const [phone, setPhone] = useState<Panel>("inbox");
-  const [right, setRight] = useState<"chat" | "side">("chat");
-  const lastId = useRef(props.chat.at(-1)?.id ?? 0);
-  const [firstId] = useState(() => props.chat.at(-1)?.id ?? 0); // lines after this one are new and pop in
 
-  // Ask for a fresh brief once per page open.
+  // ---- inbox selection ----
+  const all = useMemo(() => buildInbox(props.approvals, props.needs, props.coding), [props.approvals, props.needs, props.coding]);
+  const counts = countByTab(all);
+  const [tab, setTab] = useState<InboxTab>("all");
+  const items = filterTab(all, tab);
+  const keys = items.map((i) => i.key);
+  const [index, setIndex] = useState(0);
+  const [briefOpen, setBriefOpen] = useState(all.length === 0);
+  const prevKeys = useRef(keys);
+  const joined = keys.join(",");
   useEffect(() => {
-    void fetch("/api/visit", { method: "POST" });
+    // After a decision the list refreshes: stay on the item that took the decided one's place.
+    setIndex((i) => keepPosition(prevKeys.current, keys, i));
+    prevKeys.current = keys;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keys is derived from joined
+  }, [joined]);
+  const pos = Math.min(index, Math.max(items.length - 1, 0));
+  const current = items[pos];
+  const move = (d: number) => {
+    setBriefOpen(false);
+    setIndex(() => (items.length ? (pos + d + items.length) % items.length : 0));
+  };
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+      const card = document.querySelector("[data-inbox-current]");
+      const press = (action: string) => (card?.querySelector(`[data-action="${action}"]`) as HTMLElement | null)?.click();
+      const k = e.key.toLowerCase();
+      if (k === "arrowright" || k === "arrowdown" || k === "j") move(1);
+      else if (k === "arrowleft" || k === "arrowup" || k === "k") move(-1);
+      else if (k === "a" && !briefOpen) press("approve");
+      else if (k === "r" && !briefOpen) press("reject");
+      else if (k === "e" && !briefOpen) press("edit");
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // ---- live updates ----
+  useEffect(() => {
+    void fetch("/api/visit", { method: "POST" }); // ask for a fresh brief once per page open
   }, []);
 
   useEffect(() => {
@@ -67,82 +139,97 @@ export function HomeLive(props: {
     return () => es.close();
   }, [props.brief?.createdAt, props.autoRead, firstId]);
 
-  const show = (p: Panel) => {
-    const onPhone = phone === p ? "flex" : "hidden";
-    if (p === "inbox") return `${onPhone} lg:flex`;
-    return `${onPhone} ${right === p ? "lg:flex" : "lg:hidden"} xl:flex`;
-  };
+  const phoneTab = (id: Phone, label: string, Icon: typeof InboxIcon, badge?: number) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={phone === id}
+      onClick={() => {
+        setPhone(id);
+        setPhoneDetail(false);
+      }}
+      className={`flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium transition-colors ${
+        phone === id ? "bg-ink text-cream" : "text-ink-soft hover:text-ink"
+      }`}
+    >
+      <Icon size={15} aria-hidden="true" /> {label}
+      {!!badge && <span className="rounded-full bg-rust px-2 text-[11px] font-semibold text-on-rust">{badge}</span>}
+    </button>
+  );
 
-  const switchBtn = (active: boolean) =>
-    `flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold transition-colors ${
-      active ? "bg-ink text-cream" : "text-ink-soft hover:text-ink"
-    }`;
+  const showList = phone === "inbox" && !phoneDetail ? "flex" : "hidden";
+  const showRight = phone === "chat" || (phone === "inbox" && phoneDetail) ? "flex" : "hidden";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {/* Phones and tablets: one panel at a time. */}
-      <div role="tablist" aria-label="Home panels" className="flex gap-1 rounded-lg border border-line bg-paper p-1 lg:hidden">
-        <button type="button" role="tab" aria-selected={phone === "inbox"} onClick={() => setPhone("inbox")} className={switchBtn(phone === "inbox")}>
-          <InboxIcon size={16} aria-hidden="true" /> Decide
-          {props.waiting > 0 && <span className="rounded-full bg-rust px-2 text-[11px] font-bold text-on-rust">{props.waiting}</span>}
-        </button>
-        <button type="button" role="tab" aria-selected={phone === "chat"} onClick={() => setPhone("chat")} className={switchBtn(phone === "chat")}>
-          <MessagesSquare size={16} aria-hidden="true" /> Nexi
-        </button>
-        <button type="button" role="tab" aria-selected={phone === "side"} onClick={() => setPhone("side")} className={switchBtn(phone === "side")}>
-          <Newspaper size={16} aria-hidden="true" /> Brief
-        </button>
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div role="tablist" aria-label="Home panels" className="flex gap-1 rounded-full border border-line bg-paper p-1 lg:hidden">
+        {phoneTab("inbox", "Decide", InboxIcon, all.length)}
+        {phoneTab("chat", "Nexi", MessagesSquare)}
+        {phoneTab("team", "Team", Users)}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_300px]">
-        <div className={`${show("inbox")} min-h-0 flex-col`}>{props.inbox}</div>
-
-        <div className={`${show("chat")} min-h-0 flex-col gap-3`}>
-          <RightSwitch right={right} setRight={setRight} cls={switchBtn} />
-          <NexiChat chat={chat} newAfter={firstId} onSent={(line) => setChat((prev) => (prev.some((l) => l.id === line.id) ? prev : [...prev, line]))} />
+      <div className="grid min-h-0 flex-1 gap-8 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+        {/* Left: greeting, filters, list */}
+        <div className={`${showList} min-h-0 flex-col lg:flex`}>
+          <header className="mb-6">
+            <p className="text-[12px] text-ink-soft">{props.greeting.date}</p>
+            <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.03em]">{props.greeting.hello}</h1>
+            <p className="mt-1 text-[13px] text-ink-soft">{props.greeting.line}</p>
+            <div className="mt-4">{props.meeting}</div>
+            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-soft" aria-label="At a glance">
+              {props.stats.map((s) => (
+                <li key={s.label}>
+                  <span className="font-semibold text-ink tabular-nums">{s.value}</span> {s.label}
+                </li>
+              ))}
+            </ul>
+          </header>
+          <InboxList
+            items={items}
+            counts={counts}
+            tab={tab}
+            onTab={(t) => {
+              setTab(t);
+              setIndex(0);
+              setBriefOpen(false);
+            }}
+            selected={pos}
+            briefOpen={briefOpen}
+            onSelect={(i) => {
+              setIndex(i);
+              setBriefOpen(false);
+              setPhoneDetail(true);
+            }}
+            onBrief={() => {
+              setBriefOpen(true);
+              setPhoneDetail(true);
+            }}
+            briefAt={brief?.createdAt ?? null}
+            now={now}
+          />
         </div>
 
-        <aside className={`${show("side")} min-h-0 flex-col gap-3 overflow-y-auto`}>
-          <RightSwitch right={right} setRight={setRight} cls={switchBtn} />
-          <TeamControls status={status} switches={switches} now={now} onChange={(s) => { setSwitches(s); setNow(new Date()); }} />
-          <section aria-labelledby="brief-heading" className="flex min-h-[160px] flex-1 flex-col rounded-band border border-line bg-paper shadow-soft">
-            <header className="flex items-center gap-2 border-b border-line px-4 py-3">
-              <AgentAvatar id="manager" size={22} />
-              <div className="min-w-0 flex-1">
-                <h2 id="brief-heading" className="text-[14px] font-bold">
-                  Nexi&apos;s brief
-                </h2>
-                {brief && <p className="text-[11px] text-ink-soft">Updated {stamp(brief.createdAt, tz)}</p>}
-              </div>
-              {brief && <SpeakButton id={`brief-${brief.createdAt}`} agent="manager" text={toPlainText(brief.text)} ariaLabel="Listen to the brief" />}
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-              {brief ? (
-                <div data-testid="brief-text" className="text-[13px] leading-6">
-                  <NexiReply body={brief.text} />
-                </div>
-              ) : (
-                <p className="text-[13px] text-ink-soft">Nexi is preparing your first brief.</p>
-              )}
-            </div>
-          </section>
-          {props.stats}
-        </aside>
-      </div>
-    </div>
-  );
-}
+        {/* Right: the selected item, then Nexi */}
+        <div className={`${showRight} min-h-0 flex-col gap-6 lg:flex`}>
+          <div className={`${phone === "chat" ? "hidden" : "flex"} max-h-[55%] min-h-0 flex-col rounded-band border border-line bg-blush p-6 lg:flex`}>
+            {briefOpen ? (
+              <BriefDetail brief={brief} />
+            ) : (
+              <InboxDetail item={current} position={pos} total={items.length} onMove={move} onBack={() => setPhoneDetail(false)} />
+            )}
+          </div>
+          <div className={`${phone === "inbox" ? "hidden" : "flex"} min-h-0 flex-1 flex-col lg:flex`}>
+            <NexiChat chat={chat} newAfter={firstId} onSent={(line) => setChat((prev) => (prev.some((l) => l.id === line.id) ? prev : [...prev, line]))} />
+          </div>
+        </div>
 
-/** Medium screens (one side column): switch between the chat and the brief. Hidden elsewhere. */
-function RightSwitch({ right, setRight, cls }: { right: "chat" | "side"; setRight: (r: "chat" | "side") => void; cls: (a: boolean) => string }) {
-  return (
-    <div className="hidden gap-1 rounded-lg border border-line bg-paper p-1 lg:flex xl:hidden">
-      <button type="button" aria-pressed={right === "chat"} onClick={() => setRight("chat")} className={cls(right === "chat")}>
-        <MessagesSquare size={16} aria-hidden="true" /> Nexi
-      </button>
-      <button type="button" aria-pressed={right === "side"} onClick={() => setRight("side")} className={cls(right === "side")}>
-        <Newspaper size={16} aria-hidden="true" /> Brief
-      </button>
+        {/* Phones: the team switches (desktop has them in the sidebar) */}
+        {phone === "team" && (
+          <div className="min-h-0 space-y-4 overflow-y-auto lg:hidden">
+            <TeamPanel status={status} switches={props.switches} usage={props.usage} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
