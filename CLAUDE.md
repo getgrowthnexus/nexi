@@ -93,6 +93,7 @@ Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, pos
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
+0. Read docs/handoff-2026-12-04.md: the first real Phase 2 attempt (project "nexi" saved as pc_folder) failed with "Backup failed: no zip was written"; fix kind detection and zip error handling first.
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
 2. Later, when the owner trusts the replies: Settings > Client replies > "Send simple ones".
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
@@ -101,6 +102,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
+- 2026-12-04: Wrote docs/handoff-2026-12-04.md for the next session; found tasks 1-2 failed at the pc_folder zip backup (no GitHub token added yet).
 - 2026-11-28: Built Phase 2 (Alice + Iqra coding on the PC, projects learned from chat, Code page, connected accounts) in 10 TDD tasks; final review (2 Critical, 6 Important) fixed with tests; 275 unit + 50 E2E green; merged to main and deployed.
 - 2026-11-28: Fixed all remaining deferred minors (M2, M3, M5, M6, M7, M10) with tests; heal cron on the VPS; deployed.
 - 2026-11-28: Owner rule "no Claude API": agents refuse to run on any API key (checked on the VPS: no key in env or Claude dirs). Fixed M9 (push endpoints limited to browser push services), deployed.
