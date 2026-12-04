@@ -108,7 +108,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3: YouTube agent (Mahi).
 
 ## Session log
-- 2026-12-05: Built Controls: per-agent on/off + pause all with auto resume (Home team panel), quiet hours (Settings), usage meter (Home); 317 unit + 61 E2E green.
+- 2026-12-05: Built and deployed Controls: per-agent on/off + pause all with auto resume (Home team panel), quiet hours (Settings), usage meter (Home); 317 unit + 61 E2E green; live check OK.
 - 2026-12-05: Task 5 (Alice: per-client monitor only, snooze, reject all) finished but could not push (no GitHub account on the nexi project); reviewed, added E2E, merged by hand with the Home redesign (all unit + 56 E2E green), deployed to the VPS (migration 0007). The 54 approvals that vanished were rejected one by one by the owner at 01:35 (audit log).
 - 2026-12-05: Owner asked for expert features (agent on/off, master switch, compact approvals, better Nexi box; 16-item list, owner chose Home redesign first). Built the no-scroll Home (inbox, new chat, brief layout), fixed the phone tab bar (5 links in 4 columns); 38 web unit + 54 E2E green on branch home-redesign. Found port 5433 held by an SSH tunnel to the VPS (E2E now run on 5434). Task 5 (Alice, per-client switch) running.
 - 2026-12-05: After the owner logged in the bundled claude.exe, test task 4 on nexi-tests passed end to end (Alice, Iqra, PR #1 merged, README checked on GitHub).
