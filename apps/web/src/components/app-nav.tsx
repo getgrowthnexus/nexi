@@ -55,7 +55,7 @@ export function TabBar({ pending }: { pending: number }) {
   const isActive = useActive();
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 backdrop-blur md:hidden">
-      <ul className="grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
+      <ul className="grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (

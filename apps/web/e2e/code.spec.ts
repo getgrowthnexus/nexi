@@ -67,13 +67,14 @@ test("Cancel on a queued task cancels it; on a running task it asks the PC to st
   expect(r!.cancel_requested_at).not.toBeNull();
 });
 
-test("Home shows a failed task under Coding needs you", async ({ page }) => {
+test("Home shows a failed task in the Coding tab of the inbox", async ({ page }) => {
   await seed();
   await page.goto("/");
   await ready(page);
-  const strip = page.getByRole("region", { name: "Coding needs you" });
-  await expect(strip.getByText("Rework the menu")).toBeVisible();
-  await expect(strip.getByRole("link", { name: /Open Code/ })).toHaveAttribute("href", "/code");
+  await page.getByRole("tab", { name: /Coding/ }).click();
+  const card = page.getByTestId("coding-card").filter({ hasText: "Rework the menu" });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("link", { name: /Open Code/ })).toHaveAttribute("href", "/code");
 });
 
 test("the projects list edits a live URL", async ({ page }) => {
@@ -99,6 +100,8 @@ test("a big task's Start card says what it is and has no Edit", async ({ page })
   await db.end();
   await page.goto("/");
   await ready(page);
+  // The failed task from seed() comes first in the inbox; the Start card is next.
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   const card = page.getByRole("article").filter({ hasText: "Add a blog section" });
   await expect(card.getByText("Start coding").first()).toBeVisible();
   await expect(card.getByRole("button", { name: "Edit" })).toHaveCount(0);

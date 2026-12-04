@@ -1,13 +1,9 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { CalendarClock, ListTodo, Users, Wallet } from "lucide-react";
-import { ApprovalCard } from "@/components/approval-card";
-import { NeedsOwnerCard } from "@/components/needs-owner-card";
-import { SectionTitle } from "@/components/brand";
+import { Inbox } from "@/components/inbox";
 import { HomeLive } from "@/components/home-live";
 import { MeetingButton, type Meeting } from "@/components/meeting-panel";
-import { ChaiCup } from "@/components/illustrations";
-import { Empty } from "@/components/page-header";
 import { dayPhase, Scene } from "@/components/scene";
 import { homeStats } from "@/lib/crm-data";
 import { ownerTimezone } from "@/lib/owner-timezone";
@@ -60,78 +56,7 @@ export default async function Home() {
   const toDo = pending.length + unanswered.length;
   const firstName = owner.user.name.split(" ")[0] ?? "";
 
-  const approvals = (
-    <div className="space-y-8">
-      {coding.length > 0 && (
-        <section aria-labelledby="coding-heading">
-          <SectionTitle
-            id="coding-heading"
-            aside={
-              <Link href="/code" className="text-[13px] font-semibold text-rust hover:underline">
-                Open Code
-              </Link>
-            }
-          >
-            Coding needs you
-          </SectionTitle>
-          <ul className="space-y-2">
-            {coding.map((t) => (
-              <li key={t.id} className="rounded-band border border-line bg-paper p-4 text-[14px] shadow-soft">
-                <p className="text-[12px] font-semibold text-rust-deep">
-                  {t.project} · {t.status === "needs_ok" ? "Needs your OK" : t.status === "failed" ? "Not finished" : "Done, check it"}
-                </p>
-                <p className="font-semibold">{t.summary}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {unanswered.length > 0 && (
-        <section aria-labelledby="unanswered-heading">
-          <SectionTitle
-            id="unanswered-heading"
-            aside={
-              <span className="text-[13px] font-semibold text-rust-deep">
-                {unanswered.length} to answer
-              </span>
-            }
-          >
-            Needs your reply
-          </SectionTitle>
-          <div className="space-y-4">
-            {unanswered.map((m) => (
-              <NeedsOwnerCard key={m.id} message={m} />
-            ))}
-          </div>
-        </section>
-      )}
-      <section aria-labelledby="approvals-heading">
-        <SectionTitle
-          id="approvals-heading"
-          aside={
-            pending.length > 0 && (
-              <span className="text-[13px] font-semibold text-rust-deep">
-                {pending.length} to review
-              </span>
-            )
-          }
-        >
-          Waiting for you
-        </SectionTitle>
-        {pending.length === 0 ? (
-          <Empty art={<ChaiCup size={64} />}>
-            Nothing needs your approval right now. Time for chai.
-          </Empty>
-        ) : (
-          <div className="space-y-4">
-            {pending.map((a) => (
-              <ApprovalCard key={a.id} approval={a} />
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
-  );
+  const inbox = <Inbox approvals={pending} needs={unanswered} coding={coding} />;
 
   const tiles = [
     {
@@ -156,19 +81,18 @@ export default async function Home() {
   ];
   const statsPanel = (
     <section aria-labelledby="numbers-heading">
-      <SectionTitle id="numbers-heading">At a glance</SectionTitle>
-      <ul className="grid grid-cols-2 gap-3">
+      <h2 id="numbers-heading" className="sr-only">
+        At a glance
+      </h2>
+      <ul className="grid grid-cols-2 gap-2">
         {tiles.map(({ label, value, icon: Icon, href }) => (
           <li key={label}>
-            <Link
-              href={href}
-              className="nexi-lift block rounded-lg border border-line bg-paper p-3"
-            >
-              <Icon size={17} aria-hidden="true" className="text-rust" />
-              <p className="mt-2 text-[20px] font-extrabold leading-none tracking-[-0.03em]">
-                {value}
-              </p>
-              <p className="mt-1 text-[12px] text-ink-soft">{label}</p>
+            <Link href={href} className="nexi-lift flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2">
+              <Icon size={16} aria-hidden="true" className="shrink-0 text-rust" />
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-extrabold leading-tight tracking-[-0.03em]">{value}</span>
+                <span className="block truncate text-[11px] text-ink-soft">{label}</span>
+              </span>
             </Link>
           </li>
         ))}
@@ -177,47 +101,36 @@ export default async function Home() {
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
-      <div className="mb-8">
-        <Scene phase={dayPhase(ownerHour(now, tz))}>
-          <header className="max-w-[62%] px-6 py-8 sm:px-8 sm:py-10">
-            <p
-              className="text-[13px] font-semibold"
-              style={{ color: "var(--scene-sub)" }}
-            >
-              {now.toLocaleDateString("en-GB", {
-                timeZone: tz,
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
+    // No page scroll: Home fills the screen (phones: minus the top bar and the tab bar) and panels scroll inside.
+    <main className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-[1600px] flex-col gap-4 overflow-hidden px-4 py-4 sm:px-6 md:h-dvh lg:py-6">
+      <Scene phase={dayPhase(ownerHour(now, tz))}>
+        <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 sm:px-6">
+          <div className="min-w-0 max-w-[70%] sm:max-w-[60%]">
+            <p className="text-[12px] font-semibold" style={{ color: "var(--scene-sub)" }}>
+              {now.toLocaleDateString("en-GB", { timeZone: tz, weekday: "long", day: "numeric", month: "long" })}
             </p>
-            <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[38px]">
+            <h1 className="truncate text-[22px] font-extrabold leading-tight tracking-[-0.045em] sm:text-[28px]">
               {greeting(now, tz)}
               {firstName ? `, ${firstName}` : ""}
             </h1>
-            <p
-              className="mt-1 text-[15px]"
-              style={{ color: "var(--scene-sub)" }}
-            >
+            <p className="truncate text-[13px] sm:text-[14px]" style={{ color: "var(--scene-sub)" }}>
               {toDo > 0
                 ? `Nexi has ${toDo} ${toDo === 1 ? "thing" : "things"} for you to decide.`
                 : "Nexi and the team have everything under control."}
             </p>
-            <div className="mt-4">
-              <MeetingButton
-                meeting={(meeting as Meeting | undefined) ?? null}
-              />
-            </div>
-          </header>
-        </Scene>
-      </div>
+          </div>
+          <div className="hidden sm:block">
+            <MeetingButton meeting={(meeting as Meeting | undefined) ?? null} />
+          </div>
+        </header>
+      </Scene>
       <HomeLive
         brief={brief ?? null}
         chat={chat.slice(-50)}
         status={status}
-        approvals={approvals}
+        inbox={inbox}
         stats={statsPanel}
+        waiting={toDo + coding.length}
         autoRead={voice.autoRead}
       />
     </main>
