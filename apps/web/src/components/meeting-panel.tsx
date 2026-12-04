@@ -19,7 +19,7 @@ export function MeetingButton({ meeting }: { meeting: Meeting | null }) {
         type="button"
         disabled={!meeting}
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[12px] font-medium text-ink hover:border-ink-soft disabled:opacity-60"
+        className="nexi-raised inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12px] font-medium text-ink disabled:opacity-60"
         title={meeting ? undefined : "Nexi prepares the meeting together with your next brief."}
       >
         <Radio size={14} aria-hidden="true" className="text-rust" />

@@ -19,7 +19,7 @@ test("pending approval shows as a card and approving removes it", async ({ page 
   await freshOwner(page);
   await seedApproval();
   await page.goto("/");
-  const card = page.getByTestId("approval-card");
+  const card = page.getByTestId("approval-card").filter({ visible: true });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Ali Khan");
   await expect(card).toContainText("Logo 50 dollars ka hoga.");
@@ -52,7 +52,7 @@ test("I1: a failed approval stays on Home with the reason and can be retried", a
   await db`update approvals set status = 'failed', decided_at = now(), last_error = 'WhatsApp send failed: kill switch on' where id = ${id}`;
   await page.goto("/");
   await ready(page);
-  const card = page.getByTestId("approval-card");
+  const card = page.getByTestId("approval-card").filter({ visible: true });
   await expect(card).toContainText("Not sent");
   await expect(card).toContainText("kill switch on");
   await card.getByRole("button", { name: "Retry" }).click();

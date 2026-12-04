@@ -29,7 +29,7 @@ export function SideNav({ pending }: { pending: number }) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-[14px] font-medium transition-colors ${
-                active ? "bg-sand text-ink" : "text-ink-soft hover:bg-paper hover:text-ink"
+                active ? "nexi-raised text-ink" : "text-ink-soft hover:bg-paper/60 hover:text-ink"
               }`}
             >
               <Icon size={18} strokeWidth={2} aria-hidden="true" />

@@ -19,12 +19,12 @@ test("a message Nexi gave up on shows on Home until the owner clears it", async 
   const id = await seedGaveUp();
   await page.goto("/");
   await ready(page);
-  const card = page.getByTestId("needs-owner-card");
+  const card = page.getByTestId("needs-owner-card").filter({ visible: true });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Sara Malik");
   await expect(card).toContainText("Website kab tak live hogi?");
   await card.getByRole("button", { name: "I answered it" }).click();
-  await expect(page.getByTestId("needs-owner-card")).toHaveCount(0);
+  await expect(page.getByTestId("needs-owner-card").filter({ visible: true })).toHaveCount(0);
   const db = sql();
   const [row] =
     await db`select needs_owner_since from messages where id = ${id}`;

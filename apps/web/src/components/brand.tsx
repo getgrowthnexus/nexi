@@ -13,17 +13,17 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-3">
       <NexiMark size={28} />
-      <span className="text-[19px] font-semibold tracking-[-0.03em]">nexi</span>
+      <span className="text-[26px] font-black leading-none tracking-[-0.07em]">nexi</span>
     </span>
   );
 }
 
-/** Section heading with the short rust rule the agency site uses. */
+/** Section label: small and muted, above its card. */
 export function SectionTitle({ id, children, aside }: { id?: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-3">
+    <div className="mb-4 flex items-end justify-between gap-3 px-1">
       <div>
-        <h2 id={id} className="text-[15px] font-semibold tracking-[-0.01em]">
+        <h2 id={id} className="text-[13px] font-semibold text-ink-soft">
           {children}
         </h2>
       </div>

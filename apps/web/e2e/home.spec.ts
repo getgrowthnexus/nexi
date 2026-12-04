@@ -10,7 +10,7 @@ test("shows the latest brief, PC status, and records the visit as a brief reques
   const brief = { text: "Ali ne logo ka price poocha hai.", createdAt: "2026-11-27T03:00:00.000Z", since: "2026-11-26T03:00:00.000Z", pending: 0 };
   await db`insert into settings (key, value) values ('latestBrief', ${db.json(brief)})`;
   await page.goto("/");
-  await expect(page.getByTestId("brief-text")).toHaveText(brief.text);
+  await expect(page.getByTestId("brief-text").filter({ visible: true })).toHaveText(brief.text);
   await expect(page.getByText("Waiting for your PC")).toBeVisible();
   await expect
     .poll(async () => (await db`select value from settings where key = 'briefRequest'`).length, { timeout: 10_000 })

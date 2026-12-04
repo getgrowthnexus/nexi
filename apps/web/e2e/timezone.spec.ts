@@ -22,11 +22,11 @@ test("dashboard times follow the timezone setting", async ({ page }) => {
   await page.goto("/");
   await ready(page);
   // Home shows one item at a time: the message Nexi gave up on first, then the approval.
-  await expect(page.getByTestId("needs-owner-card")).toContainText(
+  await expect(page.getByTestId("needs-owner-card").filter({ visible: true })).toContainText(
     "20 Nov, 10:00",
   );
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.getByTestId("approval-card")).toContainText(
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText(
     "20 Nov, 10:00",
   );
 });

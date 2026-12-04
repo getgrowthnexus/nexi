@@ -4,12 +4,12 @@ export function PageHeader({ title, subtitle, icon: Icon, children }: { title: s
     <header className="mb-12 flex flex-wrap items-end justify-between gap-4">
       <div className="flex items-center gap-4">
         {Icon && (
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-line bg-paper text-ink">
+          <span className="nexi-raised grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-ink">
             <Icon size={22} aria-hidden="true" />
           </span>
         )}
         <div>
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.035em]">{title}</h1>
+          <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.045em]">{title}</h1>
           {subtitle && <p className="mt-1 text-[14px] text-ink-soft">{subtitle}</p>}
         </div>
       </div>
@@ -19,7 +19,7 @@ export function PageHeader({ title, subtitle, icon: Icon, children }: { title: s
 }
 
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-[24px] border border-line bg-paper p-6 sm:p-8 ${className}`}>{children}</div>;
+  return <div className={`nexi-raised rounded-band p-6 sm:p-8 ${className}`}>{children}</div>;
 }
 
 export function Empty({ children, art }: { children: React.ReactNode; art?: React.ReactNode }) {

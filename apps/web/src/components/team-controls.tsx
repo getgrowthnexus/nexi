@@ -92,7 +92,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
   }
 
   return (
-    <section aria-labelledby="team-heading" className={`rounded-[20px] border p-4 ${allUntil ? "border-rust-tint bg-blush" : "border-line bg-paper"}`}>
+    <section aria-labelledby="team-heading" className={`nexi-raised rounded-[24px] p-4 ${allUntil ? "ring-1 ring-rust-tint" : ""}`}>
       <div className="mb-3 flex items-center gap-2 px-1">
         <h2 id="team-heading" className="flex flex-1 items-center gap-2 text-[12px] font-medium text-ink-soft"><Users size={14} aria-hidden="true" />
           Your team
@@ -112,7 +112,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
             type="button"
             aria-expanded={asking === "all"}
             onClick={() => setAsking(asking === "all" ? null : "all")}
-            className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1 text-[12px] font-medium hover:border-ink-soft"
+            className="inline-flex items-center gap-1 rounded-md bg-sand px-3 py-1 text-[12px] font-medium hover:bg-line"
           >
             <Pause size={13} aria-hidden="true" />
             Pause all

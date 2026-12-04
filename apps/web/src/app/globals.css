@@ -4,51 +4,137 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nexi palette (2026-12-05, owner's pick): a calm pro tool, dark first, monochrome (white accent).
- * Token names are older than the palette: "rust" is the accent (white in dark, ink in light), "rust-deep" is attention/danger
- * text, "blush" is a raised or selected surface, "cream" the page, "paper" a panel. Green (ok) and
- * amber (warn) stay only for status.
+ * Nexi themes (2026-12-05, owner's reference: a soft, lightly raised look, not clay).
+ * A theme only sets an accent per mode and a hue that tints the neutrals; every shade below is mixed
+ * from those, so each theme works in light and in dark. Mode = the `dark` class (next-themes),
+ * theme = data-theme on <html> (components/appearance.tsx).
+ * Token names are older than the palette: "rust" is the accent, "rust-deep" danger/attention text,
+ * "blush" a selected surface, "cream" the page, "paper" a raised card. Green (ok) and amber (warn)
+ * are only for status.
  */
+:root,
+:root[data-theme="ink"] {
+  --tint: #6e6a8a;
+  --tint-l: 3%;
+  --tint-d: 14%;
+  --accent-l: #17161c;
+  --on-accent-l: #ffffff;
+  --accent-d: #f1f0f5;
+  --on-accent-d: #17161c;
+}
+:root[data-theme="lime"] {
+  --tint: #6e6a8a;
+  --tint-l: 3%;
+  --tint-d: 16%;
+  --accent-l: #a9d82c;
+  --on-accent-l: #17161c;
+  --accent-d: #c6f24e;
+  --on-accent-d: #17161c;
+}
+:root[data-theme="sky"] {
+  --tint: #3d6f9f;
+  --tint-l: 6%;
+  --tint-d: 20%;
+  --accent-l: #2585e0;
+  --on-accent-l: #ffffff;
+  --accent-d: #6cc4ff;
+  --on-accent-d: #0b1a26;
+}
+:root[data-theme="tangerine"] {
+  --tint: #8a5a3c;
+  --tint-l: 5%;
+  --tint-d: 16%;
+  --accent-l: #ea6f24;
+  --on-accent-l: #ffffff;
+  --accent-d: #ff8a3d;
+  --on-accent-d: #1f0f04;
+}
+:root[data-theme="bubblegum"] {
+  --tint: #8a4a66;
+  --tint-l: 6%;
+  --tint-d: 18%;
+  --accent-l: #e0508b;
+  --on-accent-l: #ffffff;
+  --accent-d: #ff9cc8;
+  --on-accent-d: #2a0b18;
+}
+:root[data-theme="lavender"] {
+  --tint: #6a5ac8;
+  --tint-l: 8%;
+  --tint-d: 20%;
+  --accent-l: #7357ec;
+  --on-accent-l: #ffffff;
+  --accent-d: #a594ff;
+  --on-accent-d: #150e33;
+}
+:root[data-theme="matcha"] {
+  --tint: #4f7a46;
+  --tint-l: 7%;
+  --tint-d: 18%;
+  --accent-l: #3d6a33;
+  --on-accent-l: #ffffff;
+  --accent-d: #8cc47a;
+  --on-accent-d: #0e1a0b;
+}
+:root[data-theme="mitti"] {
+  --tint: #a0654a;
+  --tint-l: 8%;
+  --tint-d: 16%;
+  --accent-l: #b4522e;
+  --on-accent-l: #ffffff;
+  --accent-d: #e58a62;
+  --on-accent-d: #24100a;
+}
+:root[data-theme="gold"] {
+  --tint: #8a4256;
+  --tint-l: 5%;
+  --tint-d: 22%;
+  --accent-l: #a2780f;
+  --on-accent-l: #ffffff;
+  --accent-d: #d9b45a;
+  --on-accent-d: #241a05;
+}
+
 :root {
-  --cream: #f5f6f7;
-  --paper: #ffffff;
-  --blush: #eef0f2;
-  --sand: #e9ebee;
-  --line: #e1e4e8;
-  --ink: #14161a;
-  --ink-soft: #676c75;
-  --rust: #14161a;
-  --rust-hover: #2c2f35;
-  --rust-deep: #d9434b;
-  --rust-tint: #d5d9de;
+  --cream: color-mix(in oklab, var(--tint) var(--tint-l), #f1f1f3);
+  --paper: color-mix(in oklab, var(--tint) 1%, #ffffff);
+  --blush: color-mix(in oklab, var(--tint) calc(var(--tint-l) + 3%), #f6f6f8);
+  --sand: color-mix(in oklab, var(--tint) calc(var(--tint-l) + 4%), #ebebef);
+  --line: color-mix(in oklab, var(--tint) calc(var(--tint-l) + 4%), #e3e3e8);
+  --ink: #17161c;
+  --ink-soft: color-mix(in oklab, var(--tint) 18%, #6c6b76);
+  --rust: var(--accent-l);
+  --rust-hover: color-mix(in oklab, var(--accent-l) 86%, #000000);
+  --on-rust: var(--on-accent-l);
+  --rust-tint: color-mix(in oklab, var(--accent-l) 28%, #e3e3e8);
+  --rust-deep: #d23f49;
   --ok: #1f9e60;
   --ok-tint: #dff5ea;
   --warn: #a8700a;
   --warn-tint: #fbefd4;
-  --on-rust: #ffffff;
-  --shadow-soft: 0 1px 2px #14161a0d, 0 12px 32px -20px #14161a33;
-  --shadow-pop: 0 24px 60px -28px #14161a40;
+  --shadow-soft: 0 1px 2px #17161c0a, 0 10px 28px -12px #17161c26;
+  --shadow-pop: 0 2px 6px #17161c0f, 0 24px 48px -20px #17161c40;
 }
 
 .dark {
-  --cream: #0d0e10;
-  --paper: #141518;
-  --blush: #191b1f;
-  --sand: #1d1f24;
-  --line: #24262b;
-  --ink: #e7e7ea;
-  --ink-soft: #8b8f97;
-  --rust: #ededed;
-  --rust-hover: #ffffff;
-  --rust-deep: #f0767b;
-  --rust-tint: #2c2f35;
-  --ok: #3dd68c;
-  --ok-tint: #12291e;
+  --cream: color-mix(in oklab, var(--tint) var(--tint-d), #18171d);
+  --paper: color-mix(in oklab, var(--tint) var(--tint-d), #23222a);
+  --blush: color-mix(in oklab, var(--tint) var(--tint-d), #2b2a33);
+  --sand: color-mix(in oklab, var(--tint) var(--tint-d), #302f39);
+  --line: color-mix(in oklab, var(--tint) var(--tint-d), #34333d);
+  --ink: #f2f1f6;
+  --ink-soft: color-mix(in oklab, var(--tint) 22%, #a3a1ae);
+  --rust: var(--accent-d);
+  --rust-hover: color-mix(in oklab, var(--accent-d) 85%, #ffffff);
+  --on-rust: var(--on-accent-d);
+  --rust-tint: color-mix(in oklab, var(--accent-d) 26%, #34333d);
+  --rust-deep: #f27c82;
+  --ok: #5fd39a;
+  --ok-tint: #173326;
   --warn: #f5b342;
-  --warn-tint: #2e2412;
-  --on-rust: #0d0e10;
-  --shadow-soft: 0 1px 0 #ffffff08 inset, 0 12px 32px -20px #00000099;
-  --shadow-pop: 0 24px 60px -28px #000000cc;
+  --warn-tint: #3a2e14;
+  --shadow-soft: 0 1px 0 #ffffff0a inset, 0 2px 6px #00000033, 0 14px 30px -12px #0000008c;
+  --shadow-pop: 0 1px 0 #ffffff0f inset, 0 24px 48px -18px #000000b3;
 }
 
 @theme inline {
@@ -71,10 +157,10 @@
   --color-background: var(--cream);
   --color-foreground: var(--ink);
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-band: 20px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-band: 28px;
   --shadow-soft: var(--shadow-soft);
   --shadow-pop: var(--shadow-pop);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -86,6 +172,12 @@ body {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-feature-settings: "cv11", "ss03";
   letter-spacing: -0.005em;
+}
+
+/* Raised surface: the soft lift from the owner's reference (no hard border needed). */
+.nexi-raised {
+  background: var(--paper);
+  box-shadow: var(--shadow-soft);
 }
 
 /* Buttons and button-like links are pills (owner, 2026-12-05). Unlayered, so it wins over the utility. */
@@ -200,28 +292,6 @@ select {
 button:disabled,
 [aria-disabled="true"] {
   cursor: not-allowed;
-}
-
-/* Home scene: night sky in dark mode whatever the hour; hide day-only details, show night-only ones. */
-.nexi-night-only {
-  display: none;
-}
-.dark [data-scene] {
-  --s-sky-top: #241915 !important;
-  --s-sky-bottom: #3a2722 !important;
-  --s-orb: #f5ede3 !important;
-  --s-far: #3f2d27 !important;
-  --s-mid: #4a3830 !important;
-  --s-arch: #5a4238 !important;
-  --s-near: #2f221d !important;
-  --s-ink: #f5ede3 !important;
-  --s-sub: #c2ada2 !important;
-}
-.dark [data-scene] .nexi-day-only {
-  display: none;
-}
-.dark [data-scene] .nexi-night-only {
-  display: inline;
 }
 
 /* Themed scrollbars everywhere: thin, line-coloured thumb, no browser-default chrome. */

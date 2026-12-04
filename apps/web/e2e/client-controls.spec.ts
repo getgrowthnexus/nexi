@@ -22,11 +22,11 @@ test("monitor only and snooze are saved per client", async ({ page }) => {
   const { ali } = await seed();
   await page.goto(`/clients/${ali}`);
   await ready(page);
-  const controls = page.getByTestId("client-controls");
+  const controls = page.getByTestId("client-controls").filter({ visible: true });
   await controls.getByRole("switch").click();
   await expect(controls.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await controls.getByRole("button", { name: "Snooze", exact: true }).click();
-  await expect(page.getByTestId("snooze-status")).toContainText("Snoozed until");
+  await expect(page.getByTestId("snooze-status").filter({ visible: true })).toContainText("Snoozed until");
   const db = sql();
   const [row] = await db`select monitor_only, snoozed_until from clients where id = ${ali}`;
   await db.end();
@@ -38,7 +38,7 @@ test("reject all asks first and rejects only this client's approvals", async ({ 
   const { ali } = await seed();
   await page.goto(`/clients/${ali}`);
   await ready(page);
-  const controls = page.getByTestId("client-controls");
+  const controls = page.getByTestId("client-controls").filter({ visible: true });
   await controls.getByRole("button", { name: "Reject all pending approvals" }).click();
   await controls.getByRole("button", { name: "Yes, reject" }).click();
   await expect(controls).toContainText("Rejected 2.");

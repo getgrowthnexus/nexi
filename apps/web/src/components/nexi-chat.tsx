@@ -154,7 +154,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
         {chat.map((l) =>
           l.role === "owner" ? (
             <li key={l.id} className={`ml-auto flex max-w-[85%] flex-col items-end gap-1 ${l.id > newAfter ? "nexi-pop" : ""}`}>
-              <span className="whitespace-pre-wrap rounded-3xl rounded-br-md bg-sand px-4 py-2 text-[14px] leading-6">{l.body}</span>
+              <span className="whitespace-pre-wrap rounded-3xl rounded-br-md bg-rust px-4 py-2 text-[14px] leading-6 text-on-rust">{l.body}</span>
               <time className="text-[11px] text-ink-soft" dateTime={l.createdAt}>
                 {stamp(l.createdAt, tz)}
               </time>
@@ -163,7 +163,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
             <li key={l.id} className={`flex max-w-[92%] items-start gap-2 ${l.id > newAfter ? "nexi-pop" : ""}`}>
               <AgentAvatar id="manager" size={28} />
               <div className="min-w-0 flex-1">
-                <div className="rounded-3xl rounded-tl-md bg-paper px-5 py-4 text-[14px] leading-7">
+                <div className="nexi-raised rounded-3xl rounded-tl-md px-5 py-4 text-[14px] leading-7">
                   <NexiReply body={l.body} />
                 </div>
                 <div className="mt-1 flex items-center gap-2">
@@ -197,7 +197,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
               type="button"
               disabled={sending}
               onClick={() => void sendText(q)}
-              className="shrink-0 rounded-full border border-line px-3 py-1 text-[12px] font-medium text-ink-soft hover:border-ink-soft hover:text-ink disabled:opacity-50"
+              className="shrink-0 rounded-full bg-paper px-4 py-2 text-[12px] font-medium text-ink-soft shadow-soft hover:text-ink disabled:opacity-50"
             >
               {q}
             </button>
@@ -208,7 +208,7 @@ export function NexiChat({ chat, onSent, newAfter }: { chat: ChatLine[]; onSent:
             e.preventDefault();
             void sendText(text);
           }}
-          className="flex items-end gap-2 rounded-[28px] border border-line bg-paper p-2 pl-3 focus-within:border-ink-soft"
+          className="nexi-raised flex items-end gap-2 rounded-[28px] p-2 pl-3 focus-within:ring-1 focus-within:ring-ink-soft"
         >
           <textarea
             ref={inputRef}

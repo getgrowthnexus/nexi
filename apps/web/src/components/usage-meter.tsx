@@ -10,7 +10,7 @@ export function UsageMeter({ usage }: { usage: UsageView }) {
   const tz = useTimezone();
   const pct = usage.voice.cap > 0 ? Math.min(100, Math.round((usage.voice.used / usage.voice.cap) * 100)) : 0;
   return (
-    <section aria-labelledby="usage-heading" data-testid="usage-meter" className="rounded-[20px] border border-line bg-paper p-4">
+    <section aria-labelledby="usage-heading" data-testid="usage-meter" className="nexi-raised rounded-[24px] p-4">
       <h2 id="usage-heading" className="mb-3 flex items-center gap-2 px-1 text-[12px] font-medium text-ink-soft">
         <Gauge size={14} aria-hidden="true" /> Usage
       </h2>

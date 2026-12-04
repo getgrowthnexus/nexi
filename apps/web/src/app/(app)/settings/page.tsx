@@ -4,6 +4,7 @@ import { AgentAvatar } from "@/components/agent-avatar";
 import { SectionTitle } from "@/components/brand";
 import { PageHeader, Panel } from "@/components/page-header";
 import { SettingsForm } from "@/components/settings-form";
+import { AppearanceSettings } from "@/components/appearance";
 import { VoiceSettings } from "@/components/voice-settings";
 import { PushSettings } from "@/components/push-settings";
 import { IntegrationsSettings } from "@/components/integrations-settings";
@@ -22,6 +23,12 @@ export default async function SettingsPage() {
       <PageHeader icon={Settings} title="Settings" />
       <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-12">
+        <section aria-labelledby="appearance">
+          <SectionTitle id="appearance">Appearance</SectionTitle>
+          <Panel>
+            <AppearanceSettings />
+          </Panel>
+        </section>
         <section aria-labelledby="general">
           <SectionTitle id="general">General</SectionTitle>
           <Panel>

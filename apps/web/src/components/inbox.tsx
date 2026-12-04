@@ -93,7 +93,7 @@ export function InboxList(props: {
             aria-selected={props.tab === t.id}
             onClick={() => props.onTab(t.id)}
             className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-medium transition-colors ${
-              props.tab === t.id ? "border-ink bg-ink text-cream" : "border-line text-ink-soft hover:border-ink-soft hover:text-ink"
+              props.tab === t.id ? "border-transparent bg-rust text-on-rust shadow-soft" : "border-line text-ink-soft hover:border-ink-soft hover:text-ink"
             }`}
           >
             {t.label}
@@ -109,7 +109,7 @@ export function InboxList(props: {
             onClick={props.onBrief}
             aria-current={props.briefOpen || undefined}
             className={`flex w-full items-center gap-4 rounded-[20px] border px-5 py-5 text-left transition-colors ${
-              props.briefOpen ? "border-rust-tint bg-blush" : "border-transparent hover:bg-paper"
+              props.briefOpen ? "nexi-raised border-transparent" : "border-transparent hover:bg-paper/60"
             }`}
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-ink">
@@ -131,7 +131,7 @@ export function InboxList(props: {
                 type="button"
                 onClick={() => props.onSelect(i)}
                 aria-current={active || undefined}
-                className={`flex w-full items-center gap-4 rounded-[20px] border px-5 py-5 text-left transition-colors ${active ? "border-rust-tint bg-blush" : "border-transparent hover:bg-paper"}`}
+                className={`flex w-full items-center gap-4 rounded-[20px] border px-5 py-5 text-left transition-colors ${active ? "nexi-raised border-transparent" : "border-transparent hover:bg-paper/60"}`}
               >
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tile}`}>
                   <Icon size={18} aria-hidden="true" />
@@ -162,8 +162,8 @@ function CodingCard({ task }: { task: CodingTaskView }) {
   return (
     <article data-testid="coding-card">
       <p className="text-[12px] text-ink-soft">Coding · {CODING_STATUS[task.status] ?? task.status}</p>
-      <h3 className="mt-2 text-[20px] font-semibold tracking-[-0.02em]">{task.project}</h3>
-      <p className="mt-4 rounded-2xl bg-paper p-4 text-[14px] leading-7">{task.summary}</p>
+      <h3 className="mt-2 text-[22px] font-bold tracking-[-0.03em]">{task.project}</h3>
+      <p className="mt-4 rounded-2xl bg-blush p-4 text-[14px] leading-7">{task.summary}</p>
       <div className="mt-4">
         <Link href="/code" data-action="open" className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover">
           <Code2 size={15} aria-hidden="true" /> Open Code

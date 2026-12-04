@@ -65,12 +65,12 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           {kind.label}
           {kind.draftBy && !editing ? ` · ${kind.draftBy}` : ""}
         </p>
-        <h3 className="mt-2 truncate text-[20px] font-semibold tracking-[-0.02em]">{approval.clientName ?? kind.label}</h3>
+        <h3 className="mt-2 truncate text-[22px] font-bold tracking-[-0.03em]">{approval.clientName ?? kind.label}</h3>
         <p className="mt-1 text-[13px] leading-6 text-ink-soft">{approval.reason}</p>
       </header>
 
       {failed && (
-        <p className="mt-4 flex items-start gap-2 rounded-2xl border border-rust-tint bg-paper px-4 py-3 text-[13px] text-rust-deep">
+        <p className="mt-4 flex items-start gap-2 rounded-2xl bg-blush px-4 py-3 text-[13px] text-rust-deep">
           <CircleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
             <span className="font-semibold">Not sent. </span>
@@ -86,10 +86,10 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={4}
-            className="w-full rounded-2xl border border-line bg-paper p-4 text-[14px] leading-7"
+            className="w-full rounded-2xl border border-line bg-blush p-5 text-[14px] leading-7"
           />
         ) : (
-          <blockquote className="whitespace-pre-wrap rounded-2xl bg-paper p-4 text-[14px] leading-7">{approval.preview}</blockquote>
+          <blockquote className="whitespace-pre-wrap rounded-2xl bg-blush p-5 text-[14px] leading-7">{approval.preview}</blockquote>
         )}
       </div>
 
@@ -129,7 +129,7 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           disabled={busy !== null || leaving !== null}
           data-action="edit"
           onClick={() => setEditing((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-md border border-line px-4 py-2 text-[13px] font-medium hover:border-ink-soft"
+          className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line"
         >
           <Pencil size={15} aria-hidden="true" />
           {editing ? "Cancel edit" : "Edit"}

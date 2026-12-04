@@ -4,6 +4,7 @@ import { test } from "@playwright/test";
 import { createOwnerAndLogin } from "./helpers";
 import { E2E_DATABASE_URL } from "../playwright.config";
 
+// Note: cacheComponents keeps hidden copies of earlier renders in the DOM; specs match visible elements.
 // Design review screenshots, not assertions. Run with: SCREENS=1 pnpm test:e2e e2e/screens.spec.ts
 test.skip(!process.env.SCREENS, "screenshots only on demand");
 
@@ -20,6 +21,8 @@ test("capture main screens", async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto("/");
+    await page.evaluate((m) => localStorage.setItem("theme", m), scheme); // next-themes' saved mode
+    await page.reload();
     await page.waitForTimeout(1500);
     await page.screenshot({ path: out(`home-${scheme}`), fullPage: true });
     await page.goto("/clients");
@@ -34,6 +37,22 @@ test("capture main screens", async ({ page }) => {
     await page.waitForTimeout(800);
     await page.screenshot({ path: out(`code-${scheme}`), fullPage: true });
   }
+  // Another theme, both modes, and the picker itself.
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("nexi-theme", "lime"));
+  for (const scheme of ["dark", "light"] as const) {
+    await page.evaluate((m) => localStorage.setItem("theme", m), scheme);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: out(`home-lime-${scheme}`) });
+  }
+  await page.goto("/settings");
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: out("settings-appearance") });
+  await page.evaluate(() => {
+    localStorage.setItem("nexi-theme", "ink");
+    localStorage.setItem("theme", "light");
+  });
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/settings");
   await page.getByRole("button", { name: /Timezone/ }).click();

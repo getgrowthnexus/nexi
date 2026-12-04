@@ -72,7 +72,7 @@ test("Home shows a failed task in the Coding tab of the inbox", async ({ page })
   await page.goto("/");
   await ready(page);
   await page.getByRole("tab", { name: /Coding/ }).click();
-  const card = page.getByTestId("coding-card").filter({ hasText: "Rework the menu" });
+  const card = page.getByTestId("coding-card").filter({ visible: true }).filter({ hasText: "Rework the menu" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("link", { name: /Open Code/ })).toHaveAttribute("href", "/code");
 });

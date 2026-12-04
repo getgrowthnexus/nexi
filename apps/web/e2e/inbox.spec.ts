@@ -22,9 +22,9 @@ test("Home shows one decision at a time without page scroll, oldest first, with 
   await page.setViewportSize({ width: 1360, height: 800 });
   await page.goto("/");
   await ready(page);
-  await expect(page.getByTestId("approval-card")).toHaveCount(1);
-  await expect(page.getByTestId("approval-card")).toContainText("First reply");
-  await expect(page.getByTestId("inbox-counter")).toHaveText("1 / 3");
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("First reply");
+  await expect(page.getByTestId("inbox-counter").filter({ visible: true })).toHaveText("1 / 3");
   // The page itself does not scroll.
   const scrolls = await page.evaluate(() => document.scrollingElement!.scrollHeight > window.innerHeight + 1);
   expect(scrolls).toBe(false);
@@ -34,14 +34,14 @@ test("arrow keys move, A approves and the next card takes its place", async ({ p
   await seedThree();
   await page.goto("/");
   await ready(page);
-  await expect(page.getByTestId("inbox-counter")).toHaveText("1 / 3");
+  await expect(page.getByTestId("inbox-counter").filter({ visible: true })).toHaveText("1 / 3");
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByTestId("approval-card")).toContainText("Second reply");
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("Second reply");
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByTestId("approval-card")).toContainText("First reply");
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("First reply");
   await page.keyboard.press("a");
-  await expect(page.getByTestId("inbox-counter")).toHaveText("1 / 2");
-  await expect(page.getByTestId("approval-card")).toContainText("Second reply");
+  await expect(page.getByTestId("inbox-counter").filter({ visible: true })).toHaveText("1 / 2");
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("Second reply");
   const db = sql();
   const rows = await db`select preview, status from approvals order by created_at`;
   await db.end();
@@ -53,8 +53,8 @@ test("tabs filter by kind and keys do nothing while typing", async ({ page }) =>
   await page.goto("/");
   await ready(page);
   await page.getByRole("tab", { name: /Money/ }).click();
-  await expect(page.getByTestId("approval-card")).toContainText("Invoice 40 USD");
-  await expect(page.getByTestId("inbox-counter")).toHaveText("1 / 1");
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("Invoice 40 USD");
+  await expect(page.getByTestId("inbox-counter").filter({ visible: true })).toHaveText("1 / 1");
   await page.getByLabel("Message to Nexi").fill("a");
   await page.getByLabel("Message to Nexi").press("a");
   const db = sql();

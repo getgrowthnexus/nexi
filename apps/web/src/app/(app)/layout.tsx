@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <TimezoneProvider tz={tz}>
     <div className="min-h-screen md:grid md:grid-cols-[264px_1fr]">
-      <div className="hidden border-r border-line md:block">
+      <div className="hidden md:block">
       <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto px-4 py-6">
         <div className="px-3">
           <Wordmark />

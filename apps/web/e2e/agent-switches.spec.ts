@@ -35,14 +35,14 @@ test("pause all stops every agent until resumed, and the state survives a reload
   await ready(page);
   await page.getByRole("button", { name: "Pause all" }).click();
   await page.getByRole("button", { name: "Until I turn it on" }).click();
-  await expect(page.getByTestId("paused-banner")).toContainText("Everything is paused");
+  await expect(page.getByTestId("paused-banner").filter({ visible: true })).toContainText("Everything is paused");
   await page.reload();
   await ready(page);
   for (const name of ["Zen", "Dona", "Alice", "Daily brief"]) {
     await expect(page.getByRole("switch", { name: `${name} on or off` })).toHaveAttribute("aria-checked", "false");
   }
   await page.getByRole("button", { name: "Resume all" }).click();
-  await expect(page.getByTestId("paused-banner")).toHaveCount(0);
+  await expect(page.getByTestId("paused-banner").filter({ visible: true })).toHaveCount(0);
   expect(await switches()).toEqual({});
 });
 
@@ -72,7 +72,7 @@ test("Home shows usage per Claude login and the voice budget", async ({ page }) 
   await page.setViewportSize({ width: 1360, height: 800 });
   await page.goto("/");
   await ready(page);
-  const meter = page.getByTestId("usage-meter");
+  const meter = page.getByTestId("usage-meter").filter({ visible: true });
   await expect(meter).toContainText("Main login");
   await expect(meter).toContainText("2 runs in 5 h");
   await expect(meter).toContainText("Voice this month");
