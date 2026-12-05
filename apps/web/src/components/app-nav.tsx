@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, House, Settings, Users, type LucideIcon, Code2 } from "lucide-react";
+import { CalendarDays, History, House, Settings, Users, type LucideIcon, Code2 } from "lucide-react";
 
 export const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/code", label: "Code", icon: Code2 },
+  { href: "/activity", label: "Activity", icon: History },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -55,7 +56,7 @@ export function TabBar({ pending }: { pending: number }) {
   const isActive = useActive();
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-cream/90 backdrop-blur md:hidden">
-      <ul className="grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+      <ul className="grid grid-cols-6 pb-[env(safe-area-inset-bottom)]">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (
