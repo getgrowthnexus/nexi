@@ -85,11 +85,12 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
       const until = offUntil(switches, r.switchId, now);
       if (until) return { text: untilText(until, tz), tone: "off" };
     }
+    // Work in progress is the most useful thing to show (the PC check lags a few seconds).
+    const doing = status.working?.[r.key as keyof typeof status.working];
+    if (doing) return { text: doing, tone: "busy" };
     if (status.pausedUntil.general && r.key !== "brief") return { text: `Resting until ${stamp(status.pausedUntil.general, tz)}`, tone: "warn" };
     if (r.key === "zen" && !status.bridgeOnline) return { text: "Waiting for your PC", tone: "warn" };
     if (r.key === "alice" && !status.bridgeOnline) return { text: "PC is offline", tone: "warn" };
-    const doing = status.working?.[r.key as keyof typeof status.working];
-    if (doing) return { text: doing, tone: "busy" };
     return { text: "Ready", tone: "ok" };
   }
 
