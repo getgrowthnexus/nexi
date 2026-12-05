@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, GitPullRequest, LoaderCircle, X } from "lucide-react";
+import { ExternalLink, FileDiff, GitBranch, GitPullRequest, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { AgentAvatar } from "./agent-avatar";
 import { SectionTitle } from "./brand";
 import { stamp, useTimezone } from "./timezone";
@@ -14,6 +14,7 @@ export type TaskItem = {
   size: "small" | "big";
   status: string;
   prUrl: string | null;
+  branch?: string | null;
   liveUrl: string | null;
   backupPath: string | null;
   result: string | null;
@@ -57,18 +58,59 @@ function CancelButton({ task }: { task: TaskItem }) {
   );
 }
 
-function Links({ task }: { task: TaskItem }) {
-  if (!task.prUrl && !task.liveUrl) return null;
+/** Puts a stopped task back in the queue (same task, same branch). */
+function RetryButton({ task }: { task: TaskItem }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
   return (
-    <p className="mt-2 flex flex-wrap gap-4 text-[13px] font-semibold">
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        aria-label={`Retry ${task.summary}`}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(false);
+          const res = await fetch(`/api/coding/${task.id}/retry`, { method: "POST" });
+          setBusy(false);
+          if (res.ok || res.status === 409) router.refresh();
+          else setError(true);
+        }}
+        className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[12px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
+      >
+        {busy ? <LoaderCircle size={14} aria-hidden="true" className="animate-spin" /> : <RotateCcw size={14} aria-hidden="true" />}
+        Retry
+      </button>
+      {error && <span role="alert" className="text-[12px] text-rust-deep">Could not retry. Try again.</span>}
+    </span>
+  );
+}
+
+function Links({ task }: { task: TaskItem }) {
+  if (!task.prUrl && !task.liveUrl && !task.branch) return null;
+  return (
+    <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium">
       {task.prUrl && (
-        <a href={task.prUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-rust hover:underline">
+        <a href={task.prUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-ink hover:underline">
           <GitPullRequest size={14} aria-hidden="true" />
           Pull request
         </a>
       )}
+      {task.prUrl && (
+        <a href={`${task.prUrl.replace(/\/$/, "")}/files`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-ink hover:underline">
+          <FileDiff size={14} aria-hidden="true" />
+          Files changed
+        </a>
+      )}
+      {task.branch && (
+        <span className="inline-flex items-center gap-1 text-ink-soft">
+          <GitBranch size={14} aria-hidden="true" />
+          <code className="text-[12px]">{task.branch}</code>
+        </span>
+      )}
       {task.liveUrl && (
-        <a href={task.liveUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-rust hover:underline">
+        <a href={task.liveUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-ink hover:underline">
           <ExternalLink size={14} aria-hidden="true" />
           Live site
         </a>
@@ -100,11 +142,11 @@ export function CodeLive({ running, steps: initialSteps, queue, recent }: { runn
   }, [runningId, router]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <section aria-labelledby="now-heading">
         <SectionTitle id="now-heading">Working now</SectionTitle>
         {running ? (
-          <article className="rounded-band border border-line bg-paper p-4 shadow-soft sm:p-6">
+          <article className="nexi-raised rounded-band p-6 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[12px] font-semibold text-ink-soft">{running.project}</p>
@@ -126,7 +168,7 @@ export function CodeLive({ running, steps: initialSteps, queue, recent }: { runn
             </ol>
           </article>
         ) : (
-          <p className="rounded-band border border-line bg-paper p-4 text-[14px] text-ink-soft shadow-soft sm:p-6">
+          <p className="nexi-raised rounded-band p-6 text-[14px] text-ink-soft sm:p-8">
             Alice is free. Ask Nexi on Home for a code change, for example &quot;JUC site par contact button theek karo&quot;.
           </p>
         )}
@@ -135,9 +177,9 @@ export function CodeLive({ running, steps: initialSteps, queue, recent }: { runn
       {queue.length > 0 && (
         <section aria-labelledby="queue-heading">
           <SectionTitle id="queue-heading">Queue</SectionTitle>
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {queue.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-band border border-line bg-paper p-4 shadow-soft">
+              <li key={t.id} className="nexi-raised flex flex-wrap items-center gap-4 rounded-band p-6">
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px] font-semibold text-ink-soft">
                     {t.project} · <span className={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</span>
@@ -158,12 +200,18 @@ export function CodeLive({ running, steps: initialSteps, queue, recent }: { runn
         ) : (
           <ul className="space-y-4">
             {recent.map((t) => (
-              <li key={t.id} className="rounded-band border border-line bg-paper p-4 shadow-soft">
-                <p className="text-[12px] font-semibold text-ink-soft">
-                  {t.project} · <span className={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</span>
-                  {t.endedAt ? ` · ${stamp(t.endedAt, tz)}` : ""}
-                </p>
-                <p className="font-semibold">{t.summary}</p>
+              <li key={t.id} className="nexi-raised rounded-band p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] font-semibold text-ink-soft">
+                      {t.project} · <span className={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</span>
+                      {t.endedAt ? ` · ${stamp(t.endedAt, tz)}` : ""}
+                    </p>
+                    <p className="mt-1 font-semibold">{t.summary}</p>
+                  </div>
+                  {(t.status === "failed" || t.status === "cancelled") && <RetryButton task={t} />}
+                </div>
+                {t.lastError && t.status === "failed" && <p className="mt-3 rounded-2xl bg-blush px-4 py-3 text-[13px] text-rust-deep">{t.lastError}</p>}
                 {t.result && <p className="mt-2 whitespace-pre-line text-[13px] text-ink-soft">{t.result}</p>}
                 {t.backupPath && <p className="mt-2 text-[12px] text-ink-soft">Backup: {t.backupPath}</p>}
                 <Links task={t} />

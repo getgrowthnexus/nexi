@@ -114,3 +114,25 @@ test("the Code page and its APIs need the owner", async ({ playwright }) => {
   expect((await anon.post("/api/coding/1/cancel", { headers })).status()).toBe(401);
   expect((await anon.patch("/api/projects/1", { data: { liveUrl: "https://x.example" }, headers })).status()).toBe(401);
 });
+
+test("Retry puts a failed task back in the queue and the API refuses other states", async ({ page }) => {
+  const { runningId } = await seed();
+  const db = sql();
+  const [failed] = await db`select id from coding_tasks where summary = 'Rework the menu'`;
+  await page.goto("/code");
+  await ready(page);
+  await page.getByRole("button", { name: "Retry Rework the menu" }).click();
+  await expect(page.getByRole("region", { name: "Queue" }).getByText("Rework the menu")).toBeVisible();
+  const [row] = await db`select status, last_error, ended_at from coding_tasks where id = ${failed!.id}`;
+  expect(row).toMatchObject({ status: "queued", last_error: null, ended_at: null });
+  const res = await page.request.post(`/api/coding/${runningId}/retry`, { headers });
+  expect(res.status()).toBe(409);
+  await db.end();
+});
+
+test("a finished task with a pull request links to its changed files", async ({ page }) => {
+  await seed();
+  await page.goto("/code");
+  await ready(page);
+  await expect(page.getByRole("region", { name: "Recent" }).getByRole("link", { name: "Files changed" })).toHaveAttribute("href", "https://github.com/x/juc/pull/9/files");
+});

@@ -11,6 +11,7 @@ export type CodingTaskView = {
   size: "small" | "big";
   status: string;
   prUrl: string | null;
+  branch: string | null;
   liveUrl: string | null;
   backupPath: string | null;
   result: string | null;
@@ -41,6 +42,7 @@ function select() {
       size: codingTasks.size,
       status: codingTasks.status,
       prUrl: codingTasks.prUrl,
+      branch: codingTasks.branch,
       liveUrl: codingTasks.liveUrl,
       backupPath: codingTasks.backupPath,
       result: codingTasks.result,

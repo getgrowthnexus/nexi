@@ -53,7 +53,7 @@ export default async function Home() {
       agentSwitches(),
       usageView(now),
     ]);
-  const toDo = pending.length + unanswered.length;
+  const toDo = pending.length + unanswered.length + coding.length; // everything in the Home list
   const firstName = owner.user.name.split(" ")[0] ?? "";
 
   const greetingText = {
