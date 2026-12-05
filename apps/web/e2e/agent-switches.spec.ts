@@ -77,3 +77,12 @@ test("Home shows usage per Claude login and the voice budget", async ({ page }) 
   await expect(meter).toContainText("2 runs in 5 h");
   await expect(meter).toContainText("Voice this month");
 });
+
+test("the team panel shows what an agent is doing right now", async ({ page }) => {
+  await resetData();
+  const db = sql();
+  await db`insert into agent_runs (agent, account, status) values ('whatsapp-client', 'general', 'running')`;
+  await db.end();
+  await page.goto("/activity");
+  await expect(page.getByTestId("team-state-zen").filter({ visible: true }).first()).toContainText("Reading a new message");
+});

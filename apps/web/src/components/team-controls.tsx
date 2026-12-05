@@ -80,7 +80,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
     else setError("Could not save that. Try again.");
   }
 
-  function stateOf(r: Row): { text: string; tone: "ok" | "warn" | "off" } {
+  function stateOf(r: Row): { text: string; tone: "ok" | "busy" | "warn" | "off" } {
     if (r.switchId) {
       const until = offUntil(switches, r.switchId, now);
       if (until) return { text: untilText(until, tz), tone: "off" };
@@ -88,6 +88,8 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
     if (status.pausedUntil.general && r.key !== "brief") return { text: `Resting until ${stamp(status.pausedUntil.general, tz)}`, tone: "warn" };
     if (r.key === "zen" && !status.bridgeOnline) return { text: "Waiting for your PC", tone: "warn" };
     if (r.key === "alice" && !status.bridgeOnline) return { text: "PC is offline", tone: "warn" };
+    const doing = status.working?.[r.key as keyof typeof status.working];
+    if (doing) return { text: doing, tone: "busy" };
     return { text: "Ready", tone: "ok" };
   }
 
@@ -136,7 +138,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
               <div className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1">
                 {r.avatar ? (
                   <span className={isOffNow ? "opacity-50 grayscale" : ""}>
-                    <AgentAvatar id={r.avatar} size={28} ring={st.tone === "ok" ? "online" : "idle"} />
+                    <AgentAvatar id={r.avatar} size={28} ring={st.tone === "ok" || st.tone === "busy" ? "online" : "idle"} />
                   </span>
                 ) : (
                   <span className={`grid h-7 w-7 place-items-center rounded-full bg-sand text-ink-soft ${isOffNow ? "opacity-50" : ""}`}>
@@ -145,7 +147,14 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
                 )}
                 <div className="min-w-0 flex-1" title={r.role}>
                   <p className="truncate text-[13px] font-semibold leading-tight">{r.name}</p>
-                  <p className={`truncate text-[11px] font-semibold ${st.tone === "ok" ? "text-ink-soft" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}>{st.text}</p>
+                  <p
+                    data-testid={`team-state-${r.key}`}
+                    title={st.text}
+                    className={`flex items-center gap-1 truncate text-[11px] font-semibold ${st.tone === "ok" ? "text-ink-soft" : st.tone === "busy" ? "text-ink" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}
+                  >
+                    {st.tone === "busy" && <span aria-hidden="true" className="nexi-live-dot" />}
+                    <span className="truncate">{st.text}</span>
+                  </p>
                 </div>
                 {r.switchId && (
                   <button
@@ -176,7 +185,14 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
           <AgentAvatar id="manager" size={20} />
           <AgentAvatar id="guide" size={20} />
         </span>
-        Nexi and Betsy are always on for you.
+        {status.working?.nexi ? (
+          <span className="flex items-center gap-1 font-semibold text-ink">
+            <span aria-hidden="true" className="nexi-live-dot" />
+            Nexi is thinking…
+          </span>
+        ) : (
+          "Nexi and Betsy are always on for you."
+        )}
       </p>
       {error && (
         <p role="alert" className="mt-1 px-1 text-[12px] text-rust-deep">
@@ -187,18 +203,37 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
   );
 }
 
-/** Team switches with their own state, plus the usage meter: used in the sidebar and on phones. */
-export function TeamPanel(props: { status: LiveStatus; switches: AgentSwitches; usage: UsageView }) {
+/**
+ * Team switches with their own state, plus the usage meter: used in the sidebar and on phones.
+ * `poll` (the sidebar) refreshes the live status every few seconds while the tab is visible;
+ * Home's phone panel gets it from Home's own event stream instead.
+ */
+export function TeamPanel(props: { status: LiveStatus; switches: AgentSwitches; usage: UsageView; poll?: boolean }) {
   const [switches, setSwitches] = useState(props.switches);
   const [now, setNow] = useState(() => new Date());
+  const [polled, setPolled] = useState<LiveStatus | null>(null);
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => {
+    if (!props.poll) return;
+    let stop = false;
+    const load = async () => {
+      if (document.hidden) return;
+      const res = await fetch("/api/agents/live", { cache: "no-store" }).catch(() => null);
+      if (!stop && res?.ok) setPolled((await res.json()) as LiveStatus);
+    };
+    const t = setInterval(load, 4000);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, [props.poll]);
   return (
     <div className="space-y-3">
       <TeamControls
-        status={props.status}
+        status={polled ?? props.status}
         switches={switches}
         now={now}
         onChange={(s) => {

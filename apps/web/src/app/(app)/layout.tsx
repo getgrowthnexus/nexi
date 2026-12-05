@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SideNav pending={status.pending} />
         </nav>
         <div className="mt-auto space-y-3 pt-8">
-          <TeamPanel status={status} switches={switches} usage={usage} />
+          <TeamPanel status={status} switches={switches} usage={usage} poll />
           <div className="flex items-center justify-between px-3">
             <span className="truncate text-[12px] text-ink-soft">{session.user.name}</span>
             <ThemeToggle />

@@ -1,7 +1,8 @@
 import "server-only";
-import { accountsState, approvals, auditLog, chatMessages, getDb, messages, settings } from "@nexi/db";
+import { accountsState, agentRuns, approvals, auditLog, chatMessages, codingEvents, codingTasks, getDb, messages, settings } from "@nexi/db";
+import { workingFrom, type Working } from "./live-work";
 import { shouldRefreshBrief } from "./brief-refresh";
-import { and, asc, count, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, ne } from "drizzle-orm";
 
 export type Brief = { text: string; createdAt: string; since: string; pending: number };
 export type ChatLine = { id: number; role: "owner" | "manager"; body: string; createdAt: string };
@@ -10,6 +11,8 @@ export type LiveStatus = {
   statusAt: string | null;
   pausedUntil: { general: string | null; coding: string | null };
   pending: number;
+  /** What each agent is doing right now (absent = idle). */
+  working: Working;
 };
 
 async function setting<T>(key: string): Promise<T | undefined> {
@@ -46,11 +49,17 @@ export async function liveStatus(): Promise<LiveStatus> {
   const [{ n }] = (await db.select({ n: count() }).from(approvals).where(inArray(approvals.status, ["pending", "failed"]))) as [{ n: number }];
   // The orchestrator refreshes status every few seconds; an old timestamp means it is down.
   const fresh = status && now - new Date(status.at).getTime() < 60_000;
+  const runs = await db.select({ agent: agentRuns.agent, startedAt: agentRuns.startedAt }).from(agentRuns).where(eq(agentRuns.status, "running"));
+  const [task] = await db.select({ id: codingTasks.id, summary: codingTasks.summary }).from(codingTasks).where(eq(codingTasks.status, "running")).limit(1);
+  const [lastEvent] = task
+    ? await db.select({ agent: codingEvents.agent, text: codingEvents.text }).from(codingEvents).where(eq(codingEvents.taskId, task.id)).orderBy(desc(codingEvents.id)).limit(1)
+    : [];
   return {
     bridgeOnline: Boolean(fresh && status.bridgeOnline),
     statusAt: status?.at ?? null,
     pausedUntil: { general: until("general"), coding: until("coding") },
     pending: Number(n),
+    working: workingFrom(runs, task ? { summary: task.summary, lastEvent: lastEvent ?? null } : null, new Date(now)),
   };
 }
 

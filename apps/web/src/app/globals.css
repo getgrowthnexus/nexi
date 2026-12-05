@@ -245,6 +245,36 @@ a.rounded-md.inline-flex {
 .nexi-pop {
   animation: nexi-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+/* "Working right now": a small dot with a soft ring that breathes. */
+.nexi-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--ok);
+}
+.nexi-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  background: var(--ok);
+  opacity: 0.35;
+  animation: nexi-breathe 1.6s ease-in-out infinite;
+}
+@keyframes nexi-breathe {
+  0%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
 .nexi-skeleton {
   border-radius: 8px;
   background: linear-gradient(100deg, var(--sand) 30%, var(--paper) 50%, var(--sand) 70%);
