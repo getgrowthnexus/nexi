@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { Empty, PageHeader } from "@/components/page-header";
 import { activityFeed } from "@/lib/activity-data";
+import { weekImpact } from "@/lib/impact-data";
+import { ImpactCard } from "@/components/impact-card";
 import { groupByDay, type ActivityGroup, type ActivityIcon } from "@/lib/activity-text";
 import { ownerTimezone } from "@/lib/owner-timezone";
 import { requireOwner } from "@/lib/session";
@@ -54,7 +56,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   await connection();
   const raw = (await searchParams).show;
   const show = FILTERS.some((f) => f.id === raw) ? (raw as ActivityGroup | "all") : "all";
-  const [items, tz] = await Promise.all([activityFeed(show), ownerTimezone()]);
+  const [items, tz, impact] = await Promise.all([activityFeed(show), ownerTimezone(), weekImpact()]);
   const days = groupByDay(items, tz);
   const dayLabel = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -62,6 +64,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
       <PageHeader icon={History} title="Activity" subtitle="Everything the team and you did, newest first." />
+      <ImpactCard impact={impact} />
       <nav aria-label="Show" className="mb-10 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <Link

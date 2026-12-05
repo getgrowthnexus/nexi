@@ -15,6 +15,8 @@ import { requireOwner } from "@/lib/session";
 import { agentSwitches } from "@/lib/agent-switches";
 import { usageView } from "@/lib/usage-data";
 import { voicePrefs } from "@/lib/voice/service";
+import { weekImpact } from "@/lib/impact-data";
+import { savedText } from "@/lib/impact";
 
 function ownerHour(now: Date, tz: string) {
   return Number(
@@ -39,7 +41,7 @@ export default async function Home() {
   await connection(); // the greeting and numbers depend on the time of the request
   const now = new Date();
   const tz = await ownerTimezone();
-  const [pending, brief, status, chat, stats, voice, meeting, unanswered, coding, switches, usage] =
+  const [pending, brief, status, chat, stats, voice, meeting, unanswered, coding, switches, usage, impact] =
     await Promise.all([
       pendingApprovals(),
       latestBrief(),
@@ -52,6 +54,7 @@ export default async function Home() {
       codingNeedsYou(now),
       agentSwitches(),
       usageView(now),
+      weekImpact(now),
     ]);
   const toDo = pending.length + unanswered.length + coding.length; // everything in the Home list
   const firstName = owner.user.name.split(" ")[0] ?? "";
@@ -59,6 +62,7 @@ export default async function Home() {
   const greetingText = {
     date: now.toLocaleDateString("en-GB", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }),
     hello: `${greeting(now, tz)}${firstName ? `, ${firstName}` : ""}`,
+    impact: impact.total > 0 ? `This week the team did ${impact.total} things, ~${savedText(impact.minutesSaved)} saved.` : undefined,
     line: toDo > 0 ? `${toDo} ${toDo === 1 ? "thing needs" : "things need"} you.` : "Everything is under control.",
   };
   const glance = [

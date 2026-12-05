@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarClock, Inbox as InboxIcon, ListTodo, MessagesSquare, Users, Wallet, type LucideIcon } from "lucide-react";
 import { toPlainText, type AgentSwitches } from "@nexi/shared";
@@ -50,7 +51,7 @@ function BriefDetail({ brief }: { brief: Brief | null }) {
  * Phones switch between Decide, Nexi and Team.
  */
 export function HomeLive(props: {
-  greeting: { date: string; hello: string; line: string };
+  greeting: { date: string; hello: string; line: string; impact?: string };
   meeting: React.ReactNode;
   stats: { label: string; value: string }[];
   brief: Brief | null;
@@ -178,7 +179,17 @@ export function HomeLive(props: {
           <header className="mb-10">
             <p className="text-[12px] text-ink-soft">{props.greeting.date}</p>
             <h1 className="mt-2 text-[34px] font-extrabold leading-[1.05] tracking-[-0.05em]">{props.greeting.hello}</h1>
-            <p className="mt-2 text-[14px] text-ink-soft">{props.greeting.line}</p>
+            <p className="mt-2 text-[14px] text-ink-soft">
+              {props.greeting.line}
+              {props.greeting.impact && (
+                <>
+                  {" "}
+                  <Link href="/activity" data-testid="impact-line" className="font-medium text-ink underline-offset-4 hover:underline">
+                    {props.greeting.impact}
+                  </Link>
+                </>
+              )}
+            </p>
             <div className="mt-6">{props.meeting}</div>
             <ul className="mt-8 grid grid-cols-2 gap-3" aria-label="At a glance">
               {props.stats.map((s, i) => {

@@ -25,3 +25,19 @@ test("Activity tells what happened in plain words, newest first, and filters by 
   await page.getByRole("link", { name: "You", exact: true }).click();
   await expect(page.getByTestId("activity-item").filter({ visible: true })).toHaveCount(1);
 });
+
+test("the week's impact shows on Activity and as a line on Home", async ({ page }) => {
+  await resetData();
+  const db = sql();
+  await db`insert into audit_log (actor, action, target) values
+    ('whatsapp-client', 'whatsapp.analyzed', '1'), ('whatsapp-client', 'whatsapp.analyzed', '2'), ('whatsapp-client', 'whatsapp.analyzed', '3'),
+    ('reply-writer', 'whatsapp.reply_drafted', '1')`;
+  await db.end();
+  await page.goto("/activity");
+  const card = page.getByTestId("impact-card").filter({ visible: true });
+  await expect(card).toContainText("3 messages read");
+  await expect(card).toContainText("1 replies drafted");
+  await expect(card).toContainText("~10 min");
+  await page.goto("/");
+  await expect(page.getByTestId("impact-line").filter({ visible: true })).toContainText("4 things");
+});
