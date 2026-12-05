@@ -49,6 +49,14 @@ test("capture main screens", async ({ page }) => {
   await page.goto("/settings");
   await page.waitForTimeout(800);
   await page.screenshot({ path: out("settings-appearance") });
+  await page.goto("/activity");
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: out("activity") });
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("ali");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: out("command-box") });
+  await page.keyboard.press("Escape");
   await page.evaluate(() => {
     localStorage.setItem("nexi-theme", "ink");
     localStorage.setItem("theme", "light");
