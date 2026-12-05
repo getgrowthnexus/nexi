@@ -8,16 +8,23 @@ export type InboxItem =
   | { type: "needs"; message: NeedsOwnerView }
   | { type: "coding"; task: CodingTaskView };
 
-export type InboxTab = "all" | "replies" | "coding" | "money" | "other";
+export type InboxTab = "all" | "replies" | "coding" | "money" | "other" | "snoozed";
 export const TABS: { id: InboxTab; label: string }[] = [
   { id: "all", label: "All" },
   { id: "replies", label: "Replies" },
   { id: "coding", label: "Coding" },
   { id: "money", label: "Money" },
   { id: "other", label: "Other" },
+  { id: "snoozed", label: "Snoozed" },
 ];
 
-export function tabOf(item: InboxItem): Exclude<InboxTab, "all"> {
+/** Kind tab of an item (a snoozed card is only in "snoozed"). */
+export function tabOf(item: InboxItem, now = new Date()): Exclude<InboxTab, "all"> {
+  return isSnoozed(item, now) ? "snoozed" : kindOf(item);
+}
+
+/** What kind of thing an item is, ignoring any snooze. */
+export function kindOf(item: InboxItem): Exclude<InboxTab, "all" | "snoozed"> {
   if (item.type === "needs") return "replies";
   if (item.type === "coding") return "coding";
   const k = item.approval.kind;
@@ -27,6 +34,9 @@ export function tabOf(item: InboxItem): Exclude<InboxTab, "all"> {
   return "other";
 }
 
+export const isSnoozed = (item: InboxItem, now = new Date()): boolean =>
+  item.type === "approval" && !!item.approval.snoozedUntil && Date.parse(item.approval.snoozedUntil) > now.getTime();
+
 export const keyOf = (item: InboxItem): string =>
   item.type === "approval" ? `approval-${item.approval.id}` : item.type === "needs" ? `needs-${item.message.id}` : `coding-${item.task.id}`;
 
@@ -34,7 +44,7 @@ export const keyOf = (item: InboxItem): string =>
  * Everything waiting for the owner, most urgent first: sends that failed, client messages Nexi gave up
  * on, coding that needs a look, then approvals oldest first (a client waiting longest comes first).
  */
-export function buildInbox(approvals: ApprovalView[], needs: NeedsOwnerView[], coding: CodingTaskView[]): (InboxItem & { key: string })[] {
+export function buildInbox(approvals: ApprovalView[], needs: NeedsOwnerView[], coding: CodingTaskView[], now = new Date()): (InboxItem & { key: string; snoozed: boolean })[] {
   const failed = approvals.filter((a) => a.status === "failed");
   const pending = approvals.filter((a) => a.status !== "failed").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const items: InboxItem[] = [
@@ -43,16 +53,25 @@ export function buildInbox(approvals: ApprovalView[], needs: NeedsOwnerView[], c
     ...coding.map((task) => ({ type: "coding" as const, task })),
     ...pending.map((approval) => ({ type: "approval" as const, approval })),
   ];
-  return items.map((i) => ({ ...i, key: keyOf(i) }));
+  return items.map((i) => ({ ...i, key: keyOf(i), snoozed: isSnoozed(i, now) }));
 }
 
-export function filterTab<T extends InboxItem>(items: T[], tab: InboxTab): T[] {
-  return tab === "all" ? items : items.filter((i) => tabOf(i) === tab);
+export function filterTab<T extends InboxItem & { snoozed?: boolean }>(items: T[], tab: InboxTab): T[] {
+  if (tab === "snoozed") return items.filter((i) => i.snoozed);
+  const awake = items.filter((i) => !i.snoozed);
+  return tab === "all" ? awake : awake.filter((i) => kindOf(i) === tab);
 }
 
-export function countByTab(items: InboxItem[]): Record<InboxTab, number> {
-  const counts: Record<InboxTab, number> = { all: items.length, replies: 0, coding: 0, money: 0, other: 0 };
-  for (const i of items) counts[tabOf(i)]++;
+export function countByTab(items: (InboxItem & { snoozed?: boolean })[]): Record<InboxTab, number> {
+  const counts: Record<InboxTab, number> = { all: 0, replies: 0, coding: 0, money: 0, other: 0, snoozed: 0 };
+  for (const i of items) {
+    if (i.snoozed) {
+      counts.snoozed++;
+      continue;
+    }
+    counts.all++;
+    counts[kindOf(i)]++;
+  }
   return counts;
 }
 

@@ -38,7 +38,7 @@ describe("buildInbox", () => {
 
   it("counts per tab, with all", () => {
     const items = buildInbox([approval(1, "client_reply"), approval(2, "invoice")], [needs(3)], [coding(4) as never]);
-    expect(countByTab(items)).toEqual({ all: 4, replies: 2, coding: 1, money: 1, other: 0 });
+    expect(countByTab(items)).toEqual({ all: 4, replies: 2, coding: 1, money: 1, other: 0, snoozed: 0 });
     expect(filterTab(items, "money").map((i) => i.key)).toEqual(["approval-2"]);
     expect(filterTab(items, "all")).toHaveLength(4);
   });
@@ -59,3 +59,16 @@ describe("keepPosition", () => {
     expect(keepPosition(keys("a"), [], 0)).toBe(0);
   });
 });
+
+describe("snoozed approvals", () => {
+  const now = new Date("2026-12-05T10:00:00.000Z");
+  it("leave All and wait in the Snoozed tab until their time passes", () => {
+    const later = { ...approval(1, "client_reply"), snoozedUntil: "2026-12-05T11:00:00.000Z" };
+    const past = { ...approval(2, "client_reply"), snoozedUntil: "2026-12-05T09:00:00.000Z" };
+    const items = buildInbox([later, past, approval(3, "invoice")], [], [], now);
+    expect(filterTab(items, "all").map((i) => i.key)).toEqual(["approval-2", "approval-3"]);
+    expect(filterTab(items, "snoozed").map((i) => i.key)).toEqual(["approval-1"]);
+    expect(countByTab(items)).toMatchObject({ all: 2, replies: 1, money: 1, snoozed: 1 });
+  });
+});
+

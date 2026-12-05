@@ -72,3 +72,22 @@ test("Nexi's decision list is shown as its own card", async ({ page }) => {
   await expect(page.getByText("Aap ka decision chahiye")).toBeVisible();
   await expect(page.getByText("Deploy kahan karna hai?")).toBeVisible();
 });
+
+test("Later hides a card into Snoozed and Show now brings it back", async ({ page }) => {
+  await seedThree();
+  await page.goto("/");
+  await ready(page);
+  await page.getByRole("button", { name: "Later" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "3 hours" }).click();
+  await expect(page.getByTestId("inbox-counter").filter({ visible: true })).toHaveText("1 / 2");
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("Second reply");
+  const db = sql();
+  const [row] = await db`select snoozed_until from approvals where preview = 'First reply'`;
+  expect(row!.snoozed_until).not.toBeNull();
+
+  await page.getByRole("tab", { name: /Snoozed/ }).click();
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("First reply");
+  await page.getByRole("button", { name: "Show now" }).click();
+  await expect.poll(async () => (await db`select snoozed_until from approvals where preview = 'First reply'`)[0]!.snoozed_until).toBeNull();
+  await db.end();
+});

@@ -15,6 +15,7 @@ export async function pendingApprovals(): Promise<ApprovalView[]> {
       clientName: clients.name,
       status: approvals.status,
       lastError: approvals.lastError,
+      snoozedUntil: approvals.snoozedUntil,
     })
     .from(approvals)
     .leftJoin(
@@ -27,6 +28,7 @@ export async function pendingApprovals(): Promise<ApprovalView[]> {
     ...r,
     status: r.status as "pending" | "failed",
     createdAt: r.createdAt.toISOString(),
+    snoozedUntil: r.snoozedUntil?.toISOString() ?? null,
   }));
 }
 

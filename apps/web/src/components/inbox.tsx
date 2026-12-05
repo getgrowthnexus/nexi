@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, CircleAlert, Code2, FileText, Inbox as InboxIcon, MessageCircle, MessageCircleWarning, Newspaper, Receipt, Trash2, Wallet, type LucideIcon } from "lucide-react";
-import { tabOf, TABS, type InboxItem, type InboxTab } from "@/lib/inbox";
+import { kindOf, TABS, type InboxItem, type InboxTab } from "@/lib/inbox";
 import type { CodingTaskView } from "@/lib/coding-data";
 import { ApprovalCard } from "./approval-card";
 import { NeedsOwnerCard } from "./needs-owner-card";
 import { ChaiCup } from "./illustrations";
 import { stamp, useTimezone } from "./timezone";
 
-export type KeyedItem = InboxItem & { key: string };
+export type KeyedItem = InboxItem & { key: string; snoozed: boolean };
 
 const CODING_STATUS: Record<string, string> = { needs_ok: "Needs your OK", failed: "Not finished", done_with_problem: "Done, check it" };
 const KIND_LABEL: Record<string, string> = {
@@ -39,7 +39,7 @@ function rowIcon(item: KeyedItem): { Icon: LucideIcon; tile: string } {
   if (item.type === "needs") return { Icon: MessageCircleWarning, tile: TILE.warn };
   if (item.type === "coding") return { Icon: Code2, tile: TILE.calm };
   if (item.approval.status === "failed") return { Icon: CircleAlert, tile: TILE.money };
-  return { Icon: KIND_ICON[item.approval.kind] ?? FileText, tile: tabOf(item) === "money" ? TILE.money : TILE.calm };
+  return { Icon: KIND_ICON[item.approval.kind] ?? FileText, tile: kindOf(item) === "money" ? TILE.money : TILE.calm };
 }
 
 /** One line per item in the list: who, what, when. */
@@ -203,7 +203,7 @@ export function InboxDetail(props: { item: KeyedItem | undefined; position: numb
         {item ? (
           <div key={item.key} data-inbox-current className="nexi-pop">
             {item.type === "approval" ? (
-              <ApprovalCard approval={item.approval} />
+              <ApprovalCard approval={item.approval} snoozed={item.snoozed} />
             ) : item.type === "needs" ? (
               <NeedsOwnerCard message={item.message} />
             ) : (

@@ -110,6 +110,7 @@ export function HomeLive(props: {
       else if (k === "a" && !briefOpen) press("approve");
       else if (k === "r" && !briefOpen) press("reject");
       else if (k === "e" && !briefOpen) press("edit");
+      else if (k === "l" && !briefOpen) press("later");
       else return;
       e.preventDefault();
     }

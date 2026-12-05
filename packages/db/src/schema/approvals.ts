@@ -13,5 +13,7 @@ export const approvals = pgTable("approvals", {
   executedAt: timestamp("executed_at", { withTimezone: true }),
   /** Why the last attempt failed (status "failed"); the owner can retry from Home. */
   lastError: text("last_error"),
+  /** "Later" on Home: the card hides until this time, then comes back by itself. */
+  snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

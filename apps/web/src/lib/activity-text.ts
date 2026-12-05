@@ -62,6 +62,10 @@ export function describeActivity(r: ActivityRow, names: ActivityNames): Activity
       return line(`You approved the card for ${card}`, "you", "check", "good");
     case "approval.rejected":
       return line(`You rejected the card for ${card}`, "you", "x");
+    case "approval.snoozed":
+      return line(`You put the card for ${card} off for later`, "you", "card");
+    case "approval.woken":
+      return line(`You brought back the card for ${card}`, "you", "card");
     case "approval.retried":
       return line(`You retried the card for ${card}`, "you", "check");
     case "approval.execute_failed":

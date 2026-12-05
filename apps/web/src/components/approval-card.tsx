@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { stamp, useTimezone } from "./timezone";
-import { Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon, Code2 } from "lucide-react";
+import { AlarmClock, Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon, Code2 } from "lucide-react";
 
 export type ApprovalView = {
   id: number;
@@ -13,6 +13,8 @@ export type ApprovalView = {
   createdAt: string;
   status?: "pending" | "failed";
   lastError?: string | null;
+  /** Hidden from the list until this time (Later). */
+  snoozedUntil?: string | null;
 };
 
 const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string; noEdit?: boolean }> = {
@@ -24,7 +26,7 @@ const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string; 
   delete: { label: "Delete", icon: Trash2 },
 };
 
-export function ApprovalCard({ approval }: { approval: ApprovalView }) {
+export function ApprovalCard({ approval, snoozed = false }: { approval: ApprovalView; snoozed?: boolean }) {
   const router = useRouter();
   const tz = useTimezone();
   const [editing, setEditing] = useState(false);
@@ -35,6 +37,23 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
   const [error, setError] = useState<string | null>(null);
   const kind = KIND[approval.kind] ?? { label: approval.kind, icon: FileText };
   const Icon = kind.icon;
+
+  const [later, setLater] = useState(false);
+
+  /** Later: hide the card for a while (null shows it again now). */
+  async function snooze(minutes: number | null) {
+    setError(null);
+    const res = await fetch(`/api/approvals/${approval.id}/snooze`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ minutes }),
+    });
+    if (res.status === 409) return router.refresh();
+    if (!res.ok) return setError("Could not snooze it. Try again.");
+    setLater(false);
+    setLeaving("reject");
+    setTimeout(() => router.refresh(), 260);
+  }
 
   async function decide(decision: "approve" | "reject" | "retry") {
     setBusy(decision);
@@ -135,6 +154,27 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           {editing ? "Cancel edit" : "Edit"}
         </button>
         )}
+        {snoozed ? (
+          <button
+            type="button"
+            onClick={() => snooze(null)}
+            className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line"
+          >
+            <AlarmClock size={15} aria-hidden="true" />
+            Show now
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={later}
+            data-action="later"
+            onClick={() => setLater((v) => !v)}
+            className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line"
+          >
+            <AlarmClock size={15} aria-hidden="true" />
+            Later
+          </button>
+        )}
         <button
           type="button"
           disabled={busy !== null || leaving !== null}
@@ -151,6 +191,22 @@ export function ApprovalCard({ approval }: { approval: ApprovalView }) {
           {stamp(approval.createdAt, tz)}
         </time>
       </div>
+      {later && !snoozed && (
+        <div role="group" aria-label="Show it again in" className="nexi-pop mt-3 flex flex-wrap gap-2">
+          {(
+            [
+              ["1 hour", 60],
+              ["3 hours", 180],
+              ["Tomorrow", 1440],
+            ] as const
+          ).map(([label, minutes]) => (
+            <button key={label} type="button" onClick={() => snooze(minutes)} className="rounded-full bg-paper px-4 py-2 text-[12px] font-medium shadow-soft hover:text-ink">
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {snoozed && <p className="mt-3 text-[12px] text-ink-soft">Snoozed until {stamp(approval.snoozedUntil!, tz)}. It comes back by itself.</p>}
     </article>
   );
 }
