@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvals, clients, codeProjects, codingTasks, decideApproval, invoices, messages, retryApproval } from "@nexi/db";
+import { approvals, auditLog, clients, codeProjects, codingTasks, decideApproval, invoices, messages, retryApproval, undoApproval } from "@nexi/db";
 import { createTestDb } from "@nexi/db/testing";
 import type { BridgeRequest, BridgeResult } from "@nexi/shared";
 import { eq } from "drizzle-orm";
@@ -23,6 +23,7 @@ async function setup(send?: (r: BridgeRequest) => Promise<BridgeResult>, onFaile
     db,
     bridge: { request: async (r) => (sent.push(r), send ? send(r) : { ok: true }) },
     onFailed: async (failedId) => onFailed?.(failedId),
+    undoMs: 0,
   });
   return { db, id: a!.id, sent, executor };
 }
@@ -201,5 +202,36 @@ describe("approval decisions and execution", () => {
     await decideApproval(db, id, { decision: "approve" });
     await executor.execute(id);
     expect(sent[0]).toMatchObject({ key: "approval:" + id });
+  });
+
+  it("Undo: an approval waits out the window, can be taken back, and is never sent", async () => {
+    const { db, id, sent } = await setup();
+    let t = new Date("2026-12-05T10:00:00Z");
+    const executor = createApprovalExecutor({ db, bridge: { request: async (r) => (sent.push(r), { ok: true }) }, undoMs: 10_000, now: () => t });
+    await db.update(approvals).set({ status: "approved", decidedAt: new Date("2026-12-05T09:59:55Z") }).where(eq(approvals.id, id));
+    expect(await executor.findReady()).toEqual([]); // 5 s ago: still inside the window
+    await executor.execute(id);
+    expect(sent).toHaveLength(0);
+    expect(await undoApproval(db, id, t)).toBe("ok");
+    const [row] = await db.select().from(approvals).where(eq(approvals.id, id));
+    expect(row!.status).toBe("pending");
+    expect(row!.decidedAt).toBeNull();
+    const audit = await db.select().from(auditLog).where(eq(auditLog.action, "approval.undone"));
+    expect(audit).toHaveLength(1);
+    // Approved again: after the window it runs once.
+    await db.update(approvals).set({ status: "approved", decidedAt: new Date("2026-12-05T09:59:55Z") }).where(eq(approvals.id, id));
+    t = new Date("2026-12-05T10:00:06Z");
+    expect((await executor.findReady()).map((r) => r.id)).toEqual([id]);
+    await executor.execute(id);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("Undo is refused once the window is over or the send has started", async () => {
+    const { db, id } = await setup();
+    await db.update(approvals).set({ status: "approved", decidedAt: new Date("2026-12-05T09:59:00Z") }).where(eq(approvals.id, id));
+    expect(await undoApproval(db, id, new Date("2026-12-05T10:00:00Z"))).toBe("too_late");
+    await db.update(approvals).set({ decidedAt: new Date("2026-12-05T09:59:58Z"), executedAt: new Date() }).where(eq(approvals.id, id));
+    expect(await undoApproval(db, id, new Date("2026-12-05T10:00:00Z"))).toBe("too_late");
+    expect(await undoApproval(db, 9999, new Date())).toBe("not_found");
   });
 });

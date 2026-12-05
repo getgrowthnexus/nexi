@@ -72,3 +72,31 @@ test("M4: a POST from another site is refused even with the owner's cookie", asy
   await db.end();
   expect(row!.status).toBe("pending");
 });
+
+test("Undo after Approve brings the card back and nothing is sent", async ({ page }) => {
+  await freshOwner(page);
+  const id = await seedApproval();
+  await page.goto("/");
+  await ready(page);
+  const card = page.getByTestId("approval-card").filter({ visible: true });
+  await card.getByRole("button", { name: "Approve" }).click();
+  const toast = page.getByTestId("undo-toast");
+  await expect(toast).toContainText("Reply to Ali Khan goes out in");
+  await toast.getByRole("button", { name: /Undo/ }).click();
+  await expect(toast).toContainText("Taken back");
+  await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("Logo 50 dollars ka hoga.");
+  const db = sql();
+  const [row] = await db`select status, decided_at from approvals where id = ${id}`;
+  await db.end();
+  expect(row).toMatchObject({ status: "pending", decided_at: null });
+});
+
+test("Undo is refused after the window", async ({ page }) => {
+  await freshOwner(page);
+  const id = await seedApproval();
+  const db = sql();
+  await db`update approvals set status = 'approved', decided_at = now() - interval '1 minute' where id = ${id}`;
+  await db.end();
+  const res = await page.request.post(`/api/approvals/${id}`, { data: { decision: "undo" }, headers: { origin: ORIGIN } });
+  expect(res.status()).toBe(409);
+});

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { stamp, useTimezone } from "./timezone";
+import { announceApproved } from "./undo-toast";
 import { AlarmClock, Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon, Code2 } from "lucide-react";
 
 export type ApprovalView = {
@@ -66,6 +67,10 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
     setBusy(null);
     if (res.status === 409) return router.refresh();
     if (!res.ok) return setError("Could not save your decision. Try again.");
+    if (decision === "approve") {
+      const who = approval.clientName ? ` to ${approval.clientName}` : "";
+      announceApproved({ id: approval.id, label: approval.kind === "client_reply" ? `Reply${who}` : kind.label });
+    }
     // Let the card glide out before the list refreshes.
     setLeaving(decision);
     setTimeout(() => router.refresh(), 260);

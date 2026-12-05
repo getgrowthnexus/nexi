@@ -1,7 +1,7 @@
 import { approvals, auditLog, invoices, messages, type Db } from "@nexi/db";
 import { startApprovedTask } from "./pipelines/coding-intake";
-import type { BridgeRequest, BridgeResult } from "@nexi/shared";
-import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
+import { UNDO_MS, type BridgeRequest, type BridgeResult } from "@nexi/shared";
+import { and, asc, eq, isNull, lt, lte, or } from "drizzle-orm";
 import { BridgeOfflineError } from "./bridge-errors";
 
 type Deps = {
@@ -9,6 +9,9 @@ type Deps = {
   bridge: { request: (r: BridgeRequest) => Promise<BridgeResult> };
   /** Called when an approved action could not be done; the card shows on Home with a Retry button. */
   onFailed?: (approvalId: number) => Promise<void>;
+  /** The Undo window: an approval runs only this long after the decision (tests pass 0). */
+  undoMs?: number;
+  now?: () => Date;
 };
 
 /**
@@ -21,13 +24,16 @@ const unclaimedOrStale = () =>
   or(isNull(approvals.executedAt), lt(approvals.executedAt, new Date(Date.now() - STALE_CLAIM_MS)));
 
 /** Runs approved actions exactly once. Phase 1 kinds: client_reply (WhatsApp send), invoice and payment (invoice status). */
-export function createApprovalExecutor({ db, bridge, onFailed }: Deps) {
+export function createApprovalExecutor({ db, bridge, onFailed, undoMs = UNDO_MS, now = () => new Date() }: Deps) {
+  /** Decided long enough ago that Undo is no longer possible. */
+  const pastUndo = () => lte(approvals.decidedAt, new Date(now().getTime() - undoMs));
+
   /** Claims the approval by setting executedAt; returns undefined when it is not ready or already claimed. */
   async function claim(id: number) {
     const rows = await db
       .update(approvals)
       .set({ executedAt: new Date() })
-      .where(and(eq(approvals.id, id), eq(approvals.status, "approved"), unclaimedOrStale()))
+      .where(and(eq(approvals.id, id), eq(approvals.status, "approved"), pastUndo(), unclaimedOrStale()))
       .returning();
     return rows[0];
   }
@@ -49,7 +55,7 @@ export function createApprovalExecutor({ db, bridge, onFailed }: Deps) {
       const rows = await db
         .select({ id: approvals.id, decidedAt: approvals.decidedAt, executedAt: approvals.executedAt })
         .from(approvals)
-        .where(and(eq(approvals.status, "approved"), unclaimedOrStale()))
+        .where(and(eq(approvals.status, "approved"), pastUndo(), unclaimedOrStale()))
         .orderBy(asc(approvals.decidedAt));
       // A stale claim gets its own key, or the queue would skip it as already enqueued.
       return rows.map((r) => ({

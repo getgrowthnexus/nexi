@@ -7,6 +7,7 @@ import { agentSwitches } from "@/lib/agent-switches";
 import { usageView } from "@/lib/usage-data";
 import { TeamPanel } from "@/components/team-controls";
 import { CommandPalette, SearchButton, SearchIcon } from "@/components/command-palette";
+import { UndoToast } from "@/components/undo-toast";
 import { clientNames } from "@/lib/crm-data";
 import { getSession } from "@/lib/session";
 import { ownerTimezone } from "@/lib/owner-timezone";
@@ -58,6 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="min-w-0 pb-24 md:pb-0">{children}</div>
       <TabBar pending={status.pending} />
       <CommandPalette clients={clients} />
+      <UndoToast />
     </div>
     </TimezoneProvider>
   );
