@@ -132,7 +132,7 @@ test("the morning meeting plays each agent in turn and shows the transcript", as
   await expect(dialog.getByText("Ali Khan ne logo ka price poocha hai.")).toBeVisible();
   await dialog.getByRole("button", { name: "Ask Nexi" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByLabel("Message to Nexi")).toBeFocused();
+  await expect(page.getByLabel("Message to Nexi").filter({ visible: true })).toBeFocused();
 });
 
 test("an automatically chosen voice is saved, so adding voices later never changes who sounds like whom", async ({ page }) => {

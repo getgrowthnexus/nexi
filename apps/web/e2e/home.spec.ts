@@ -20,7 +20,7 @@ test("shows the latest brief, PC status, and records the visit as a brief reques
 
 test("owner message is saved and the Manager's reply arrives live", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Message to Nexi").fill("Kya update hai?");
+  await page.getByLabel("Message to Nexi").filter({ visible: true }).fill("Kya update hai?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.locator("li", { hasText: "Kya update hai?" })).toBeVisible();
   await expect(page.getByText("Nexi is thinking…")).toBeVisible();

@@ -55,8 +55,8 @@ test("tabs filter by kind and keys do nothing while typing", async ({ page }) =>
   await page.getByRole("tab", { name: /Money/ }).click();
   await expect(page.getByTestId("approval-card").filter({ visible: true })).toContainText("Invoice 40 USD");
   await expect(page.getByTestId("inbox-counter").filter({ visible: true })).toHaveText("1 / 1");
-  await page.getByLabel("Message to Nexi").fill("a");
-  await page.getByLabel("Message to Nexi").press("a");
+  await page.getByLabel("Message to Nexi").filter({ visible: true }).fill("a");
+  await page.getByLabel("Message to Nexi").filter({ visible: true }).press("a");
   const db = sql();
   const [{ n }] = await db`select count(*)::int as n from approvals where status = 'pending'`;
   await db.end();

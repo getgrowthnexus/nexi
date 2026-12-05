@@ -6,6 +6,11 @@ export const money = (amount: string | number, currency: string) => `${currency}
 export const day = (d: Date, tz: string) =>
   d.toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "numeric" });
 
+/** Every client's id and name, for the command box. */
+export async function clientNames(): Promise<{ id: number; name: string }[]> {
+  return getDb().select({ id: clients.id, name: clients.name }).from(clients).orderBy(asc(clients.name));
+}
+
 export async function listClients() {
   const db = getDb();
   const rows = await db.select().from(clients).orderBy(asc(clients.name));
