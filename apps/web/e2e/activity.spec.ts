@@ -36,7 +36,7 @@ test("the week's impact shows on Activity and as a line on Home", async ({ page 
   await page.goto("/activity");
   const card = page.getByTestId("impact-card").filter({ visible: true });
   await expect(card).toContainText("3 messages read");
-  await expect(card).toContainText("1 replies drafted");
+  await expect(card).toContainText("1 reply drafted");
   await expect(card).toContainText("~10 min");
   await page.goto("/");
   await expect(page.getByTestId("impact-line").filter({ visible: true })).toContainText("4 things");

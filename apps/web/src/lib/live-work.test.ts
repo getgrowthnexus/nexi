@@ -15,7 +15,7 @@ describe("workingFrom", () => {
       null,
       now,
     );
-    expect(w).toEqual({ zen: "Reading a new message", nexi: "Thinking" });
+    expect(w).toEqual({ zen: "Reading a message", nexi: "Thinking" });
   });
 
   it("shows Alice's latest step, or Iqra checking", () => {

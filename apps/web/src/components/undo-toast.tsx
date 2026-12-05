@@ -89,7 +89,7 @@ export function UndoToast() {
   }[state.phase];
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 md:bottom-8">
+    <div className="pointer-events-none fixed inset-x-0 top-20 z-40 flex justify-center px-4 md:top-6">
       <div
         role="status"
         aria-live="polite"

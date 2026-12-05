@@ -12,8 +12,8 @@ export default async function ClientsPage() {
   const rows = await listClients();
   const count = (tone: string) => rows.filter((r) => r.pulse.tone === tone).length;
   const summary = [
-    [count("bad"), "need your reply", "bg-rust-deep/10 text-rust-deep"],
-    [count("warn"), "have cards waiting", "bg-warn-tint text-warn"],
+    [count("bad"), count("bad") === 1 ? "needs your reply" : "need your reply", "bg-rust-deep/10 text-rust-deep"],
+    [count("warn"), count("warn") === 1 ? "has cards waiting" : "have cards waiting", "bg-warn-tint text-warn"],
     [count("quiet"), "quiet or new", "bg-sand text-ink-soft"],
   ] as const;
   return (

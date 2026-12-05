@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { test } from "@playwright/test";
-import { createOwnerAndLogin } from "./helpers";
+import { createOwnerAndLogin, sql } from "./helpers";
 import { E2E_DATABASE_URL } from "../playwright.config";
 
 // Note: cacheComponents keeps hidden copies of earlier renders in the DOM; specs match visible elements.
@@ -85,4 +85,35 @@ test("capture main screens", async ({ page }) => {
   await page.goto("/");
   await page.waitForTimeout(1500);
   await page.screenshot({ path: out("home-mobile"), fullPage: true });
+});
+
+test("capture sprint screens (undo, live team, impact, client health)", async ({ page }) => {
+  test.setTimeout(120_000);
+  execFileSync(process.execPath, [seed], { env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL }, stdio: "ignore" });
+  await page.context().clearCookies();
+  await createOwnerAndLogin(page);
+  const db = sql();
+  await db`insert into agent_runs (agent, account, status) values ('whatsapp-client', 'general', 'running'), ('reply-writer', 'general', 'running')`;
+  for (let i = 0; i < 14; i++) await db`insert into audit_log (actor, action, target) values ('whatsapp-client', 'whatsapp.analyzed', ${String(i)})`;
+  for (let i = 0; i < 9; i++) await db`insert into audit_log (actor, action, target) values ('reply-writer', 'whatsapp.reply_drafted', ${String(i)})`;
+  await db`insert into audit_log (actor, action, target) values ('coding', 'coding.done', '1'), ('whatsapp-client', 'whatsapp.sent', '1')`;
+  await db.end();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await page.reload();
+  await page.waitForTimeout(1500);
+  const approve = page.getByTestId("approval-card").filter({ visible: true }).getByRole("button", { name: "Approve" });
+  if (await approve.count()) {
+    await approve.first().click();
+    await page.waitForTimeout(1800);
+  }
+  await page.screenshot({ path: out("sprint-home-undo") });
+  await page.goto("/activity");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: out("sprint-activity-impact") });
+  await page.goto("/clients");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: out("sprint-clients-health") });
 });

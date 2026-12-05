@@ -16,5 +16,5 @@ test("Clients shows who needs you first, with their last message", async ({ page
   const pulses = page.getByTestId("client-pulse");
   await expect(pulses).toHaveText(["Needs your reply", "1 card waiting", "No messages yet"]);
   await expect(page.getByRole("link", { name: /Bina Shah/ })).toContainText("Last message 3 h ago: “Invoice kab aayegi?”");
-  await expect(page.getByRole("list", { name: "Client health" })).toContainText("1 need your reply");
+  await expect(page.getByRole("list", { name: "Client health" })).toContainText("1 needs your reply");
 });

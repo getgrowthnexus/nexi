@@ -16,7 +16,7 @@ export function workingFrom(runs: Run[], task: Task, now: Date): Working {
   const out: Working = {};
   for (const r of runs) {
     if (now.getTime() - r.startedAt.getTime() > STALE_RUN_MS) continue;
-    if (r.agent === "whatsapp-client") out.zen = "Reading a new message";
+    if (r.agent === "whatsapp-client") out.zen = "Reading a message";
     else if (r.agent === "reply-writer") out.dona = "Writing a reply";
     else if (r.agent === "manager") out.nexi = "Thinking";
   }

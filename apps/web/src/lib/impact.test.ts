@@ -10,6 +10,7 @@ describe("impactFrom", () => {
       ["coded", 1],
     ]);
     expect(i.total).toBe(16);
+    expect(i.items.map((x) => x.label)).toEqual(["messages read", "replies drafted", "coding task done"]);
     expect(i.minutesSaved).toBe(10 * 2 + 5 * 4 + 45);
   });
 

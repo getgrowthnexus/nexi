@@ -84,5 +84,5 @@ test("the team panel shows what an agent is doing right now", async ({ page }) =
   await db`insert into agent_runs (agent, account, status) values ('whatsapp-client', 'general', 'running')`;
   await db.end();
   await page.goto("/activity");
-  await expect(page.getByTestId("team-state-zen").filter({ visible: true }).first()).toContainText("Reading a new message");
+  await expect(page.getByTestId("team-state-zen").filter({ visible: true }).first()).toContainText("Reading a message");
 });
