@@ -1,6 +1,7 @@
 import "server-only";
 import { approvals, clients, deliverables, getDb, invoices, messages, projects, tasks } from "@nexi/db";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, ne, sql, sum } from "drizzle-orm";
+import { clientPulse } from "./client-pulse";
 
 export const money = (amount: string | number, currency: string) => `${currency} ${Number(amount).toFixed(2)}`;
 export const day = (d: Date, tz: string) =>
@@ -11,15 +12,39 @@ export async function clientNames(): Promise<{ id: number; name: string }[]> {
   return getDb().select({ id: clients.id, name: clients.name }).from(clients).orderBy(asc(clients.name));
 }
 
-export async function listClients() {
+export async function listClients(now = new Date()) {
   const db = getDb();
-  const rows = await db.select().from(clients).orderBy(asc(clients.name));
-  const open = await db
-    .select({ clientId: projects.clientId, n: count() })
-    .from(projects)
-    .where(eq(projects.status, "active"))
-    .groupBy(projects.clientId);
-  return rows.map((c) => ({ ...c, activeProjects: Number(open.find((o) => o.clientId === c.id)?.n ?? 0) }));
+  const [rows, open, lastIn, needs, cards] = await Promise.all([
+    db.select().from(clients).orderBy(asc(clients.name)),
+    db.select({ clientId: projects.clientId, n: count() }).from(projects).where(eq(projects.status, "active")).groupBy(projects.clientId),
+    // The newest incoming message per client.
+    db
+      .selectDistinctOn([messages.clientId], { clientId: messages.clientId, at: messages.receivedAt, body: messages.body })
+      .from(messages)
+      .where(eq(messages.direction, "in"))
+      .orderBy(messages.clientId, desc(messages.receivedAt)),
+    db.select({ clientId: messages.clientId, n: count() }).from(messages).where(isNotNull(messages.needsOwnerSince)).groupBy(messages.clientId),
+    db
+      .select({ clientId: sql<string>`${approvals.payload}->>'clientId'`, n: count() })
+      .from(approvals)
+      .where(and(inArray(approvals.status, ["pending", "failed"]), eq(approvals.kind, "client_reply")))
+      .groupBy(sql`${approvals.payload}->>'clientId'`),
+  ]);
+  const list = rows.map((c) => {
+    const last = lastIn.find((l) => l.clientId === c.id);
+    const pulse = clientPulse(
+      {
+        needsYou: Number(needs.find((n) => n.clientId === c.id)?.n ?? 0),
+        cards: Number(cards.find((a) => Number(a.clientId) === c.id)?.n ?? 0),
+        lastInAt: last?.at ?? null,
+        lastText: last?.body ?? null,
+      },
+      now,
+    );
+    return { ...c, activeProjects: Number(open.find((o) => o.clientId === c.id)?.n ?? 0), pulse, lastInAt: last?.at ?? null };
+  });
+  // Who needs the owner first; then the most recent conversation.
+  return list.sort((a, b) => a.pulse.rank - b.pulse.rank || (b.lastInAt?.getTime() ?? 0) - (a.lastInAt?.getTime() ?? 0) || a.name.localeCompare(b.name));
 }
 
 export async function clientDetail(id: number) {
