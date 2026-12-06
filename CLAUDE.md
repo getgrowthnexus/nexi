@@ -106,7 +106,7 @@ Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, pos
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
-00. Phase 3a Studio (Mahi ideas + scripts) built 2026-12-06, NOT deployed yet (needs migration 0009). Phase 3b needs the owner: a Google Cloud OAuth client for YouTube Data/Analytics API (analytics, comment replies, upload + SEO).
+00. Phase 3a Studio (Mahi ideas + scripts) built and DEPLOYED 2026-12-06 (migration 0009 applied live). Phase 3b needs the owner: a Google Cloud OAuth client for YouTube Data/Analytics API (analytics, comment replies, upload + SEO).
 0. Sprint 2026-12-05 (owner gave full authority): Undo send, live team status, week impact, client health. DEPLOYED.
 0b. List done and DEPLOYED 2026-12-05 (migration 0008 applied live): Code page Retry + "Files changed" + branch (/api/coding/[id]/retry, same task back to queued), Activity page (/activity, lib/activity-text.ts turns audit rows into sentences; agent.ok and whatsapp.superseded hidden), Ctrl+K command box (components/command-palette.tsx; pages, clients, agent switches, theme, else "Ask Nexi"), approval snooze ("Later" 1h/3h/tomorrow, key L, Snoozed tab; approvals.snoozed_until, migration 0008). Owner: link a GitHub account to the nexi project in Code > Projects, else Alice cannot push Nexi tasks.
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
