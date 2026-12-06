@@ -179,3 +179,20 @@ describe("manager chat hands coding work over", () => {
   });
 });
 
+
+describe("Nexi hands YouTube work to Mahi from chat", () => {
+  it("shows Studio channels in her input and queues the ideas she asks for", async () => {
+    const { ytChannels, ytRequests } = await import("@nexi/db");
+    const db = await createTestDb();
+    await db.insert(ytChannels).values({ name: "Lost Empires", niche: "history" });
+    await db.insert(chatMessages).values({ role: "owner", body: "Lost Empires ke liye Mughals par ideas do" });
+    let seen = "";
+    const turn = { reply: "Mahi ko bol diya hai, ideas Studio mein aa jayenge.", studio: { channelName: "Lost Empires", kind: "ideas", note: "Mughal history" } };
+    await answerOwnerMessages({ db, runAgent: (async (o: { input: string }) => ((seen = o.input), { text: "", data: turn })) as never }, TZ);
+    expect(seen).toContain("Studio channels and their ideas");
+    expect(seen).toContain("- Lost Empires: history");
+    const reqs = await db.select().from(ytRequests);
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0]).toMatchObject({ kind: "ideas", note: "Mughal history", status: "pending" });
+  });
+});

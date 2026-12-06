@@ -1,5 +1,5 @@
 import { approvals, auditLog, ytChannels, ytComments, ytIdeas, ytRequests, type Db } from "@nexi/db";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import type { runAgent as RunAgent } from "../agents/run-agent";
 import { UsageLimitError } from "../usage-gate";
@@ -189,4 +189,75 @@ export async function draftCommentReplies(deps: Deps): Promise<number[]> {
 export async function hasNewComments(db: Db): Promise<boolean> {
   const [row] = await db.select({ id: ytComments.id }).from(ytComments).where(eq(ytComments.status, "new")).limit(1);
   return !!row;
+}
+
+const lower = (s: string) => s.trim().toLowerCase();
+
+/** Studio channels and their open ideas, for Nexi's chat input. */
+export async function knownStudioText(db: Db): Promise<string> {
+  const channels = await db.select().from(ytChannels).orderBy(asc(ytChannels.name));
+  if (!channels.length) return "No Studio channels yet (the owner adds them on the Studio page).";
+  const ideas = await db.select().from(ytIdeas).where(ne(ytIdeas.status, "dropped")).orderBy(desc(ytIdeas.id)).limit(200);
+  return channels
+    .map((c) => {
+      const mine = ideas.filter((i) => i.channelId === c.id).slice(0, 15);
+      const list = mine.map((i) => `  - "${i.title}" (${i.status})`).join("\n");
+      return `- ${c.name}: ${c.niche}${list ? `\n${list}` : "\n  (no ideas yet)"}`;
+    })
+    .join("\n");
+}
+
+export type StudioIntake = { requestId?: number; problem?: "no_channel" | "no_idea" | "busy" };
+
+/**
+ * Nexi handed Studio work to Mahi from chat: queue it like the Studio buttons do. The channel is matched
+ * by name (or is the only one); a script needs one idea whose title matches. Nothing is guessed.
+ */
+export async function intakeStudio(db: Db, s: { channelName: string; kind: "ideas" | "script"; ideaTitle?: string; note?: string }): Promise<StudioIntake> {
+  const channels = await db.select().from(ytChannels);
+  const channel = channels.find((c) => lower(c.name) === lower(s.channelName)) ?? (channels.length === 1 ? channels[0] : undefined);
+  if (!channel) return { problem: "no_channel" };
+  const note = s.note?.trim() || null;
+  if (s.kind === "ideas") {
+    const [busy] = await db.select({ id: ytRequests.id }).from(ytRequests).where(and(eq(ytRequests.channelId, channel.id), eq(ytRequests.kind, "ideas"), eq(ytRequests.status, "pending")));
+    if (busy) return { problem: "busy" };
+    const [r] = await db.insert(ytRequests).values({ channelId: channel.id, kind: "ideas", note }).returning({ id: ytRequests.id });
+    await audit(db, "youtube.requested", String(r!.id), { by: "manager", kind: "ideas", channel: channel.name });
+    return { requestId: r!.id };
+  }
+  const wanted = lower(s.ideaTitle ?? "");
+  if (!wanted) return { problem: "no_idea" };
+  const open = await db.select().from(ytIdeas).where(and(eq(ytIdeas.channelId, channel.id), inArray(ytIdeas.status, ["new", "failed", "scripted"])));
+  const exact = open.filter((i) => lower(i.title) === wanted);
+  const near = exact.length ? exact : open.filter((i) => lower(i.title).includes(wanted) || wanted.includes(lower(i.title)));
+  if (near.length !== 1) return { problem: "no_idea" };
+  const idea = near[0]!;
+  const claimed = await db
+    .update(ytIdeas)
+    .set({ status: "scripting", updatedAt: new Date() })
+    .where(and(eq(ytIdeas.id, idea.id), inArray(ytIdeas.status, ["new", "failed", "scripted"])))
+    .returning({ id: ytIdeas.id });
+  if (!claimed.length) return { problem: "busy" };
+  const [r] = await db.insert(ytRequests).values({ channelId: channel.id, kind: "script", ideaId: idea.id, note }).returning({ id: ytRequests.id });
+  await audit(db, "youtube.requested", String(r!.id), { by: "manager", kind: "script", title: idea.title });
+  return { requestId: r!.id };
+}
+
+/** Studio lines for the brief: what Mahi finished and what she is still on. */
+export async function studioBriefLines(db: Db, since: Date): Promise<string[]> {
+  const done = await db
+    .select({ title: ytIdeas.title, status: ytIdeas.status, channel: ytChannels.name })
+    .from(ytIdeas)
+    .innerJoin(ytChannels, eq(ytChannels.id, ytIdeas.channelId))
+    .where(and(gte(ytIdeas.updatedAt, since), or(eq(ytIdeas.status, "scripted"), eq(ytIdeas.status, "scripting"))));
+  const newIdeas = await db
+    .select({ channel: ytChannels.name, title: ytIdeas.title })
+    .from(ytIdeas)
+    .innerJoin(ytChannels, eq(ytChannels.id, ytIdeas.channelId))
+    .where(and(gte(ytIdeas.createdAt, since), eq(ytIdeas.status, "new")));
+  if (!done.length && !newIdeas.length) return [];
+  const lines = ["", "Studio (Mahi, YouTube):"];
+  for (const d of done) lines.push(`- ${d.channel}: script "${d.title}" ${d.status === "scripted" ? "is ready" : "is being written"}`);
+  if (newIdeas.length) lines.push(`- ${newIdeas.length} new video ideas: ${newIdeas.slice(0, 5).map((i) => `"${i.title}" (${i.channel})`).join(", ")}`);
+  return lines;
 }

@@ -2,6 +2,7 @@ import { approvals, auditLog, chatMessages, clients, codeProjects, codingTasks, 
 import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
 import type { runAgent as RunAgent } from "../agents/run-agent";
 import { intakeCoding, knownProjectsText, ManagerTurn } from "./coding-intake";
+import { intakeStudio, knownStudioText, studioBriefLines } from "./youtube";
 
 type Deps = { db: Db; runAgent: typeof RunAgent; onApprovalCreated?: (approvalId: number) => Promise<void> };
 
@@ -48,6 +49,7 @@ export async function buildBriefInput(db: Db, since: Date, tz: string) {
     lines.push("", "Coding work (Alice and Iqra):");
     for (const c of coding) lines.push(`- ${c.name}: ${c.summary} - ${c.status}${c.prUrl ? ` - ${c.prUrl}` : ""}${c.liveUrl ? ` - live ${c.liveUrl}` : ""}`);
   }
+  lines.push(...(await studioBriefLines(db, since)));
   if (msgs.length === 0 && events.length === 0) {
     lines.push("No new activity since the last visit.");
   } else {
@@ -128,6 +130,9 @@ export async function answerOwnerMessages(deps: Deps, tz: string) {
       "Code projects you know (for coding work):",
       await knownProjectsText(db),
       "",
+      "Studio channels and their ideas (for Mahi's YouTube work):",
+      await knownStudioText(db),
+      "",
       "Conversation so far:",
       ...history.map((h) => `${h.role === "owner" ? "Owner" : "Manager"}: ${h.body}`),
       "",
@@ -136,6 +141,7 @@ export async function answerOwnerMessages(deps: Deps, tz: string) {
     const { text, data } = await deps.runAgent({ agent: "manager", account: "general", input, outputSchema: ManagerTurn }, { db });
     await db.insert(chatMessages).values({ role: "manager", body: data?.reply ?? text });
     if (data) await intakeCoding(db, data, { onApprovalCreated: deps.onApprovalCreated });
+    if (data?.studio) await intakeStudio(db, data.studio);
     await db.update(chatMessages).set({ answeredAt: new Date() }).where(eq(chatMessages.id, q.id));
   }
 }

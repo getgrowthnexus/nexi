@@ -118,6 +118,12 @@ export function describeActivity(r: ActivityRow, names: ActivityNames): Activity
       return line(`Mahi drafted ${String(r.details?.drafted ?? "")} comment replies for ${String(r.details?.channel ?? "a channel")}`, "agents", "pen");
     case "youtube.comment_replied":
       return line(`A YouTube comment reply was posted`, "agents", "send", "good");
+    case "youtube.requested":
+      return line(
+        r.details?.kind === "script" ? `Nexi asked Mahi for the script “${String(r.details?.title ?? "")}”` : `Nexi asked Mahi for video ideas for ${String(r.details?.channel ?? "a channel")}`,
+        "agents",
+        "spark",
+      );
     case "youtube.channel_added":
       return line(`You added the channel ${String(r.details?.name ?? "")} to Studio`, "you", "folder");
     case "client.monitor_only_on":

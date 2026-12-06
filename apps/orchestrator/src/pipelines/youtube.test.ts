@@ -80,3 +80,38 @@ describe("Studio (Mahi)", () => {
     expect(IdeaList.safeParse({ ideas: [] }).success).toBe(false);
   });
 });
+
+describe("Nexi hands Studio work to Mahi", () => {
+  it("ideas by channel name with a note; a second ask while busy is refused", async () => {
+    const { db, channelId } = await setup();
+    const { intakeStudio } = await import("./youtube");
+    expect(await intakeStudio(db, { channelName: "lost empires", kind: "ideas", note: "Mughals" })).toMatchObject({ requestId: expect.any(Number) });
+    const [r] = await db.select().from(ytRequests);
+    expect(r).toMatchObject({ channelId, kind: "ideas", note: "Mughals", status: "pending" });
+    expect(await intakeStudio(db, { channelName: "Lost Empires", kind: "ideas" })).toEqual({ problem: "busy" });
+  });
+
+  it("a script needs one matching idea; unknown channels and ideas create nothing", async () => {
+    const { db, channelId } = await setup();
+    await db.insert(ytChannels).values({ name: "AI Shorts", niche: "AI tools" });
+    const { intakeStudio } = await import("./youtube");
+    await db.insert(ytIdeas).values([
+      { channelId, title: "The Lost Library of Nalanda", hook: "h", why: "w" },
+      { channelId, title: "The Woman Who Ruled Delhi", hook: "h", why: "w" },
+    ]);
+    expect(await intakeStudio(db, { channelName: "Cooking", kind: "ideas" })).toEqual({ problem: "no_channel" });
+    expect(await intakeStudio(db, { channelName: "Lost Empires", kind: "script", ideaTitle: "the" })).toEqual({ problem: "no_idea" });
+    expect(await intakeStudio(db, { channelName: "Lost Empires", kind: "script", ideaTitle: "nalanda" })).toMatchObject({ requestId: expect.any(Number) });
+    const [idea] = await db.select().from(ytIdeas).where(eq(ytIdeas.title, "The Lost Library of Nalanda"));
+    expect(idea!.status).toBe("scripting");
+    expect(await intakeStudio(db, { channelName: "Lost Empires", kind: "script", ideaTitle: "The Lost Library of Nalanda" })).toEqual({ problem: "no_idea" });
+  });
+
+  it("Nexi sees channels and ideas, and the brief tells what Mahi finished", async () => {
+    const { db, channelId } = await setup();
+    const { knownStudioText, studioBriefLines } = await import("./youtube");
+    await db.insert(ytIdeas).values({ channelId, title: "The Rumour", hook: "h", why: "w", status: "scripted" });
+    expect(await knownStudioText(db)).toContain(`"The Rumour" (scripted)`);
+    expect((await studioBriefLines(db, new Date(0))).join("\n")).toContain(`script "The Rumour" is ready`);
+  });
+});

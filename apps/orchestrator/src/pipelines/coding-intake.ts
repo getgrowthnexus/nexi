@@ -24,6 +24,15 @@ export const ManagerTurn = z.object({
       deployTarget: z.enum(["vercel", "netlify", "vps", "none"]),
     })
     .optional(),
+  /** Work for Mahi in Studio: new video ideas for a channel, or the script for one of its ideas. */
+  studio: z
+    .object({
+      channelName: z.string().min(1).max(80),
+      kind: z.enum(["ideas", "script"]),
+      ideaTitle: z.string().max(200).optional(),
+      note: z.string().max(500).optional(),
+    })
+    .optional(),
 });
 export type ManagerTurn = z.infer<typeof ManagerTurn>;
 
