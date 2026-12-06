@@ -117,3 +117,28 @@ test("capture sprint screens (undo, live team, impact, client health)", async ({
   await page.waitForTimeout(1000);
   await page.screenshot({ path: out("sprint-clients-health") });
 });
+
+test("capture Studio screens", async ({ page }) => {
+  test.setTimeout(90_000);
+  const db = sql();
+  await db`truncate table yt_requests, yt_ideas, yt_channels cascade`;
+  const [c] = await db`insert into yt_channels (name, niche, audience, style, language) values ('Lost Empires', 'Forgotten South Asian history', '18-35, curious', 'Calm documentary narration, 12-15 min', 'English') returning id`;
+  await db`insert into yt_channels (name, niche) values ('AI Shorts', 'AI tools in 60 seconds')`;
+  await db`insert into yt_ideas (channel_id, title, hook, why) values
+    (${c!.id}, 'The Lost Library of Nalanda', 'It burned for three months, and took a civilisation''s memory with it.', 'Huge visual story, strong search interest, open questions'),
+    (${c!.id}, 'The Woman Who Ruled Delhi', 'In 1236 a woman took the throne of Delhi. It cost her everything.', 'Under-told story, strong character, clear conflict')`;
+  const script = "[0:00] HOOK\nIn 1857 a single rumour changed an empire.\nVISUAL: a dusty cartridge in a soldier's hand, low light\nNo one could prove it. Everyone believed it.\n[0:45] PART 1 - THE CARTRIDGE\nThe new Enfield rifle came with a problem nobody in London saw coming.\nVISUAL: archival map of the Bengal Army cantonments";
+  const extras = { titleOptions: ["The Rumour That Ended an Empire", "1857: One Rumour, One Empire", "How a Cartridge Started a War"], description: "In 1857 one rumour set northern India on fire.\n\n#history #1857 #documentary", thumbnailIdeas: ["A cartridge in close-up, red light, text: ONE RUMOUR", "A sepoy's silhouette before a burning fort, text: 1857"] };
+  const [s] = await db`insert into yt_ideas (channel_id, title, hook, why, status, script, extras) values (${c!.id}, 'The Rumour That Ended an Empire', 'One rumour set India on fire.', 'Mystery and stakes', 'scripted', ${script}, ${db.json(extras)}) returning id`;
+  await db.end();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto("/studio");
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await page.reload();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: out("studio"), fullPage: true });
+  await page.goto(`/studio/${s!.id}`);
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: out("studio-script"), fullPage: true });
+});

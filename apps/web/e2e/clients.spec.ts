@@ -2,6 +2,14 @@ import { expect, test } from "@playwright/test";
 import { resetData, sql } from "./helpers";
 
 let clientId: number;
+// Due dates stay in the future whatever day the tests run (the calendar hides past items).
+const inDays = (n: number) => {
+  const d = new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+  d.setUTCHours(7, 0, 0, 0);
+  return d;
+};
+const taskDue = inDays(2);
+const shownDue = taskDue.toLocaleDateString("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric" });
 
 test.beforeEach(async ({ page }) => {
   await resetData();
@@ -9,8 +17,8 @@ test.beforeEach(async ({ page }) => {
   const [c] = await db`insert into clients (name, whatsapp_jid) values ('Ali Khan', '92300@s.whatsapp.net') returning id`;
   clientId = c!.id as number;
   const [p] = await db`insert into projects (client_id, title) values (${clientId}, 'Website redesign') returning id`;
-  await db`insert into tasks (project_id, title, due_at) values (${p!.id}, 'Homepage mockup', '2026-12-05T07:00:00Z')`;
-  await db`insert into invoices (client_id, amount, currency, due_at) values (${clientId}, 250, 'USD', '2026-12-10T07:00:00Z')`;
+  await db`insert into tasks (project_id, title, due_at) values (${p!.id}, 'Homepage mockup', ${taskDue})`;
+  await db`insert into invoices (client_id, amount, currency, due_at) values (${clientId}, 250, 'USD', ${inDays(5)})`;
   await db`insert into deliverables (project_id, title, url) values (${p!.id}, 'Logo v1', 'https://example.com/logo-v1.png')`;
   await db`insert into messages (client_id, wa_message_id, direction, body, received_at) values (${clientId}, 'm1', 'in', 'logo kab tak?', now())`;
   await db.end();
@@ -45,7 +53,7 @@ test("calendar lists task and invoice due dates", async ({ page }) => {
   const main = page.getByRole("main");
   await expect(main.getByText("Homepage mockup")).toBeVisible();
   await expect(main.getByText(/Invoice · Ali Khan · USD 250\.00/)).toBeVisible();
-  await expect(main.getByText("05 Dec 2026")).toBeVisible();
+  await expect(main.getByText(shownDue)).toBeVisible();
 });
 
 test("theme toggle persists after reload", async ({ page }) => {

@@ -1,5 +1,5 @@
 /** What each agent is doing this minute, in a few plain words, for the team panel. */
-export type Working = Partial<Record<"nexi" | "zen" | "dona" | "alice", string>>;
+export type Working = Partial<Record<"nexi" | "zen" | "dona" | "alice" | "mahi", string>>;
 
 /** A run marked "running" for longer than this died without closing its row; ignore it. */
 export const STALE_RUN_MS = 10 * 60 * 1000;
@@ -19,6 +19,7 @@ export function workingFrom(runs: Run[], task: Task, now: Date): Working {
     if (r.agent === "whatsapp-client") out.zen = "Reading a message";
     else if (r.agent === "reply-writer") out.dona = "Writing a reply";
     else if (r.agent === "manager") out.nexi = "Thinking";
+    else if (r.agent === "youtube") out.mahi = "Writing for Studio";
   }
   if (task) {
     const ev = task.lastEvent;

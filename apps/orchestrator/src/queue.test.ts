@@ -54,6 +54,7 @@ describe("queue config", () => {
     expect(JOB_ACCOUNT.coding).toBe("coding");
     expect(JOB_ACCOUNT.client_reply).toBe("general");
     expect(JOB_ACCOUNT.manager_chat).toBe("general");
+    expect(JOB_ACCOUNT.youtube).toBe("coding"); // Mahi uses the idle second login
   });
 
   it("orders priorities client_reply > approval_followup > coding > youtube > report", () => {

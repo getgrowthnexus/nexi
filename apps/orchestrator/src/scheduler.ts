@@ -8,6 +8,8 @@ type Deps = {
   queue: Pick<NexiQueue, "enqueue">;
   executor: { findReady: () => Promise<{ id: number; key: string }[]> };
   hasUnansweredChat: () => Promise<number[]>;
+  /** Studio requests (ideas, scripts) waiting for Mahi. */
+  studioRequests?: () => Promise<number[]>;
   isBridgeOnline: () => boolean;
   tz: () => Promise<string>;
   now?: () => Date;
@@ -42,6 +44,9 @@ export function createScheduler(deps: Deps) {
     }
     for (const id of await deps.hasUnansweredChat()) {
       await queue.enqueue("manager_chat", { chatId: id }, { singletonKey: `chat:${id}` });
+    }
+    for (const id of (await deps.studioRequests?.()) ?? []) {
+      await queue.enqueue("youtube", { requestId: id }, { singletonKey: `yt:${id}` });
     }
 
     const req = await getSetting<{ since: string; requestedAt: string; source?: string }>(db, "briefRequest");

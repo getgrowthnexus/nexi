@@ -64,6 +64,13 @@
       "when": 1796447643433,
       "tag": "0008_approval_snooze",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796549071730,
+      "tag": "0009_studio",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ const AGENT_NAMES: Record<string, string> = {
   dona: "Dona",
   alice: "Alice",
   brief: "the daily brief",
+  youtube: "Mahi",
   all: "every agent",
 };
 
@@ -105,6 +106,14 @@ export function describeActivity(r: ActivityRow, names: ActivityNames): Activity
       return line(`${who} hit an error`, "agents", "alert", "bad");
     case "agent.paused":
       return line(`${who} reached the usage limit and is resting`, "agents", "alert", "bad");
+    case "youtube.ideas_ready":
+      return line(`Mahi found ${String(r.details?.count ?? "new")} video ideas for ${String(r.details?.channel ?? "a channel")}`, "agents", "spark", "good");
+    case "youtube.script_ready":
+      return line(`Mahi finished the script “${String(r.details?.title ?? "")}”`, "agents", "pen", "good");
+    case "youtube.failed":
+      return line(`Mahi could not finish a ${r.details?.kind === "script" ? "script" : "list of ideas"}`, "agents", "alert", "bad");
+    case "youtube.channel_added":
+      return line(`You added the channel ${String(r.details?.name ?? "")} to Studio`, "you", "folder");
     case "client.monitor_only_on":
       return line(`You set a client to monitor only`, "you", "eye");
     case "client.monitor_only_off":

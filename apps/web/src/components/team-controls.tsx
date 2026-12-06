@@ -22,6 +22,7 @@ const ROWS: Row[] = [
   { key: "zen", name: "Zen", role: "Reads client chats", avatar: "whatsapp-client", switchId: "zen" },
   { key: "dona", name: "Dona", role: "Drafts client replies", avatar: "reply-writer", switchId: "dona" },
   { key: "alice", name: "Alice", role: "Codes on your PC", avatar: "coding", switchId: "alice" },
+  { key: "mahi", name: "Mahi", role: "Ideas and scripts in Studio", avatar: "youtube" },
   { key: "brief", name: "Daily brief", role: "08:00 summary", switchId: "brief" },
 ];
 
@@ -88,6 +89,10 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
     // Work in progress is the most useful thing to show (the PC check lags a few seconds).
     const doing = status.working?.[r.key as keyof typeof status.working];
     if (doing) return { text: doing, tone: "busy" };
+    if (r.key === "mahi") {
+      if (status.pausedUntil.coding) return { text: `Resting until ${stamp(status.pausedUntil.coding, tz)}`, tone: "warn" };
+      return { text: "Ready", tone: "ok" };
+    }
     if (status.pausedUntil.general && r.key !== "brief") return { text: `Resting until ${stamp(status.pausedUntil.general, tz)}`, tone: "warn" };
     if (r.key === "zen" && !status.bridgeOnline) return { text: "Waiting for your PC", tone: "warn" };
     if (r.key === "alice" && !status.bridgeOnline) return { text: "PC is offline", tone: "warn" };

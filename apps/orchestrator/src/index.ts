@@ -12,6 +12,7 @@ import { createApprovalExecutor } from "./execute-approval";
 import { createCodingDispatch, type CodingDispatch } from "./coding-dispatch";
 import { answerOwnerMessages, DEFAULT_TZ, getSetting, runBrief, setSetting } from "./pipelines/brief";
 import { runMeeting } from "./pipelines/meeting";
+import { pendingStudioRequests, runStudioRequest } from "./pipelines/youtube";
 import { createWhatsAppPipeline } from "./pipelines/whatsapp";
 import { createQueue } from "./queue";
 import { createUsageGate, UsageLimitError } from "./usage-gate";
@@ -106,6 +107,7 @@ async function main() {
       console.error("meeting script failed", e);
     });
   });
+  queue.registerWorker("youtube", (job) => runStudioRequest({ db, runAgent }, Number(job.data.requestId)));
   await queue.start();
 
   const scheduler = createScheduler({
@@ -115,6 +117,7 @@ async function main() {
     isBridgeOnline: () => bridge.isOnline(),
     tz,
     coding,
+    studioRequests: () => pendingStudioRequests(db),
     hasUnansweredChat: async () =>
       (await db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.role, "owner"), isNull(chatMessages.answeredAt)))).map(
         (r) => r.id,

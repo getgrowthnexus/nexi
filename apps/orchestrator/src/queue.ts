@@ -32,7 +32,8 @@ export const JOB_ACCOUNT: Record<JobType, Account> = {
   brief: "general",
   approval_followup: "general",
   coding: "coding",
-  youtube: "general",
+  // Mahi uses the second login: on the VPS it is otherwise idle (coding runs on the PC's login).
+  youtube: "coding",
   report: "general",
 };
 

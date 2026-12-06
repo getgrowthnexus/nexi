@@ -64,6 +64,8 @@ Nexi is a personal multi-agent command center. A Next.js dashboard runs on the o
 - PORT 5433 GOTCHA (2026-12-05): an SSH tunnel (ssh -L 5433 to deploy@2.24.74.240, another project's VPS database) can hold 127.0.0.1:5433. Then E2E/seed would point at that database (they wipe data). Check `netstat -ano | grep :5433` first; if it is ssh.exe, run `DEV_DB_PORT=5434 pnpm db:dev` and pass `E2E_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5434/nexi_e2e`. Never stop that tunnel.
 - UNDO WINDOW (2026-12-05): an approved card runs only UNDO_MS (10 s, packages/shared/src/undo.ts) after decidedAt; the executor's findReady/claim check it, undoApproval (packages/db/src/approvals.ts) puts it back to pending while unclaimed. UI: components/undo-toast.tsx (top bar, Undo button or Z key), API decision "undo" (409 = too late). Executor tests pass undoMs: 0.
 - Live team status: liveStatus().working (lib/live-work.ts) from agent_runs status "running" (< 10 min old) and the running coding task's last event; sidebar TeamPanel polls GET /api/agents/live every 4 s, Home gets it from SSE. Impact: lib/impact.ts counts audit actions of the last 7 days with modest minutes per action (shown as an estimate) on Activity and Home. Client health: lib/client-pulse.ts on Clients (needs your reply > cards waiting > all good > quiet 14+ days). The owner's own phone replies never reach Nexi, so "waiting on you" is never guessed from silence.
+- STUDIO / MAHI (Phase 3a, 2026-12-06): tables yt_channels, yt_ideas (status new|scripting|scripted|dropped|failed, script, extras {titleOptions, description, thumbnailIdeas}), yt_requests (kind ideas|script, pending|done|failed; migration 0009). Web writes a pending request (/api/studio/requests; a script request claims the idea first so a double click runs once), the scheduler enqueues job "youtube" (singletonKey yt:<id>), pipelines/youtube.ts runs Mahi (roles/youtube.md) on the CODING login (idle on the VPS; coding runs on the PC's general login). Usage limit = request stays pending and retries; other errors = failed with reason shown in Studio. Pages /studio (?channel=) and /studio/[ideaId] refresh themselves every 4 s while Mahi works. No Google login yet: analytics, comments and uploads are Phase 3b.
+- E2E dates: never hardcode a due date; use dates relative to now (the calendar hides past items; clients.spec broke on 2026-12-06).
 - Auto-replies: Settings "Client replies" (key `autoReplies`, default off = every reply is an approval card). The whatsapp-mcp connector's own allowFromClaude is ON because Claude Desktop uses it, so Nexi's switch is the one that matters.
 
 ## Key decisions
@@ -104,6 +106,7 @@ Live since 2026-11-28 at https://nexi.getgrowthnexus.com: web, orchestrator, pos
 Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Messages Nexi gives up on now show on Home under "Needs your reply" (messages.needs_owner_since, cleared by "I answered it"); the old failed test message was backfilled there.
 
 ## Next steps
+00. Phase 3a Studio (Mahi ideas + scripts) built 2026-12-06, NOT deployed yet (needs migration 0009). Phase 3b needs the owner: a Google Cloud OAuth client for YouTube Data/Analytics API (analytics, comment replies, upload + SEO).
 0. Sprint 2026-12-05 (owner gave full authority): Undo send, live team status, week impact, client health. DEPLOYED.
 0b. List done and DEPLOYED 2026-12-05 (migration 0008 applied live): Code page Retry + "Files changed" + branch (/api/coding/[id]/retry, same task back to queued), Activity page (/activity, lib/activity-text.ts turns audit rows into sentences; agent.ok and whatsapp.superseded hidden), Ctrl+K command box (components/command-palette.tsx; pages, clients, agent switches, theme, else "Ask Nexi"), approval snooze ("Later" 1h/3h/tomorrow, key L, Snoozed tab; approvals.snoozed_until, migration 0008). Owner: link a GitHub account to the nexi project in Code > Projects, else Alice cannot push Nexi tasks.
 1. Owner: turn on phone alerts in Settings (add to Home Screen first) and pick voices.
@@ -111,9 +114,10 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 3. Owner's call (told 2026-11-28): Studio's block is missing from the JUC host Caddyfile, so a JUC Caddy restart would drop studio.getgrowthnexus.com.
 4. Owner: add a GitHub token in Settings > Connected accounts, then give Nexi a small task on a test repo in Home chat (Phase 2 real check).
 5. Phase 2 deferred minors (docs/phase-2-decisions.md): Vercel deploy name field, cancel during deploy wait, retry button on Code page, PATCH project accounts + 409 on duplicate name, validate repo name, Iqra without Write/Edit.
-6. Phase 3: YouTube agent (Mahi).
+6. Phase 3b: YouTube analytics, comments, uploads (owner's Google login).
 
 ## Session log
+- 2026-12-06: Phase 3a: Studio page with Mahi (channels, 5 ideas at a time without repeats, full voiceover scripts with VISUAL notes, title options, description, thumbnail ideas, rewrite with a direction) on the second Claude login; Mahi in the team panel and Activity; fixed a date-bound calendar test; 338 unit + 73 E2E green.
 - 2026-12-05: Owner gave full decision authority. Built Undo send (10 s window, Z key), live "what each agent is doing" in the team panel, week impact (time saved) on Activity/Home, client health on Clients; 332 unit + 72 E2E green; deployed.
 - 2026-12-05: Built the rest of the list: Code Retry/diff link, Activity page, Ctrl+K, approval snooze; greeting now counts coding items; 68 E2E green.
 - 2026-12-05: Soft redesign from the owner's guardian screenshots: theme system (9 presets x light/dark), Settings > Appearance, raised surfaces, bold display type; 62 E2E green.  Deployed, live check OK.

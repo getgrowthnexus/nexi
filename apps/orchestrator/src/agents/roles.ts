@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export type AgentName = "manager" | "whatsapp-client" | "reply-writer" | "guide";
+export type AgentName = "manager" | "whatsapp-client" | "reply-writer" | "guide" | "youtube";
 
 const cache = new Map<AgentName, string>();
 

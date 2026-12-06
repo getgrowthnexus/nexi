@@ -20,7 +20,7 @@ export async function ready(page: Page) {
 /** Saved owner login, created once per run in global-setup and reused by every non-auth test. */
 export const OWNER_STATE = join(tmpdir(), "nexi-e2e-owner.json");
 
-const DATA_TABLES = `coding_events, coding_tasks, code_projects, integrations, approvals, messages, tasks, invoices, deliverables, projects, clients, audit_log, settings, chat_messages, accounts_state, job_keys, agent_runs`;
+const DATA_TABLES = `yt_requests, yt_ideas, yt_channels, coding_events, coding_tasks, code_projects, integrations, approvals, messages, tasks, invoices, deliverables, projects, clients, audit_log, settings, chat_messages, accounts_state, job_keys, agent_runs`;
 
 /** Empties the app data but keeps the owner account and its session. */
 export async function resetData() {
