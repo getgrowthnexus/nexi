@@ -12,6 +12,23 @@ export function startFakeElevenLabs(): Promise<Server> {
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ tts: ttsCalls }));
       return;
     }
+    // Fake Google sign-in and YouTube: the consent page sends the browser straight back with a code.
+    if (url.pathname === "/google/auth") {
+      const back = new URL(url.searchParams.get("redirect_uri") ?? "http://x");
+      back.searchParams.set("code", "fake-code");
+      back.searchParams.set("state", url.searchParams.get("state") ?? "");
+      res.writeHead(302, { location: back.toString() }).end();
+      return;
+    }
+    if (url.pathname === "/google/token") {
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ access_token: "fake-access", refresh_token: "fake-refresh-0001" }));
+      return;
+    }
+    if (url.pathname === "/yt/channels") {
+      const items = [{ id: "UC-lost", snippet: { title: "Lost Empires", description: "History documentaries" }, statistics: { subscriberCount: "1200" } }];
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ items }));
+      return;
+    }
     // Fake GitHub / Vercel / Netlify "who am I" for connected accounts: tokens starting "good-" are valid.
     const provider = { "/github/user": "login", "/vercel/v2/user": "vercel", "/netlify/api/v1/user": "netlify" }[url.pathname];
     if (provider) {

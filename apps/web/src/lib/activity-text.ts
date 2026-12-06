@@ -112,6 +112,12 @@ export function describeActivity(r: ActivityRow, names: ActivityNames): Activity
       return line(`Mahi finished the script “${String(r.details?.title ?? "")}”`, "agents", "pen", "good");
     case "youtube.failed":
       return line(`Mahi could not finish a ${r.details?.kind === "script" ? "script" : "list of ideas"}`, "agents", "alert", "bad");
+    case "youtube.connected":
+      return line(`You connected YouTube (${String(r.details?.channels ?? "")})`, "you", "key", "good");
+    case "youtube.comments_drafted":
+      return line(`Mahi drafted ${String(r.details?.drafted ?? "")} comment replies for ${String(r.details?.channel ?? "a channel")}`, "agents", "pen");
+    case "youtube.comment_replied":
+      return line(`A YouTube comment reply was posted`, "agents", "send", "good");
     case "youtube.channel_added":
       return line(`You added the channel ${String(r.details?.name ?? "")} to Studio`, "you", "folder");
     case "client.monitor_only_on":

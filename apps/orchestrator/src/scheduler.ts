@@ -10,6 +10,8 @@ type Deps = {
   hasUnansweredChat: () => Promise<number[]>;
   /** Studio requests (ideas, scripts) waiting for Mahi. */
   studioRequests?: () => Promise<number[]>;
+  /** YouTube numbers and comments (only when the owner set up Google). */
+  youtube?: { sync: () => Promise<unknown>; hasNewComments: () => Promise<boolean>; everyMs: number };
   isBridgeOnline: () => boolean;
   tz: () => Promise<string>;
   now?: () => Date;
@@ -36,6 +38,7 @@ export function createScheduler(deps: Deps) {
   const now = deps.now ?? (() => new Date());
   let timer: NodeJS.Timeout | undefined;
   let running = false;
+  let lastYtSlot = -1;
 
   async function tick() {
     const { db, queue } = deps;
@@ -47,6 +50,14 @@ export function createScheduler(deps: Deps) {
     }
     for (const id of (await deps.studioRequests?.()) ?? []) {
       await queue.enqueue("youtube", { requestId: id }, { singletonKey: `yt:${id}` });
+    }
+    if (deps.youtube) {
+      const slot = Math.floor(now().getTime() / deps.youtube.everyMs);
+      if (slot !== lastYtSlot) {
+        lastYtSlot = slot;
+        await deps.youtube.sync().catch((e) => console.error("youtube sync failed", e));
+        if (await deps.youtube.hasNewComments()) await queue.enqueue("youtube", { comments: true }, { singletonKey: `yt-comments:${slot}` });
+      }
     }
 
     const req = await getSetting<{ since: string; requestedAt: string; source?: string }>(db, "briefRequest");

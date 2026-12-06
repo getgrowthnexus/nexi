@@ -28,7 +28,7 @@ export function kindOf(item: InboxItem): Exclude<InboxTab, "all" | "snoozed"> {
   if (item.type === "needs") return "replies";
   if (item.type === "coding") return "coding";
   const k = item.approval.kind;
-  if (k === "client_reply") return "replies";
+  if (k === "client_reply" || k === "yt_comment_reply") return "replies";
   if (k === "coding_start") return "coding";
   if (k === "payment" || k === "invoice") return "money";
   return "other";

@@ -1,5 +1,5 @@
 import "server-only";
-import { asc } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import { getDb, integrations } from "@nexi/db";
 
 export const INTEGRATION_KINDS = ["github", "vercel", "netlify"] as const;
@@ -35,6 +35,7 @@ export async function listIntegrations(): Promise<IntegrationView[]> {
   const rows = await getDb()
     .select({ id: integrations.id, kind: integrations.kind, label: integrations.label, login: integrations.login, last4: integrations.last4 })
     .from(integrations)
+    .where(inArray(integrations.kind, [...INTEGRATION_KINDS])) // the YouTube login is shown in Studio
     .orderBy(asc(integrations.id));
   return rows.map((r) => ({ ...r, kind: r.kind as IntegrationKind }));
 }

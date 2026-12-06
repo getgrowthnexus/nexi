@@ -1,5 +1,5 @@
-import { auditLog, ytChannels, ytIdeas, ytRequests, type Db } from "@nexi/db";
-import { and, desc, eq } from "drizzle-orm";
+import { approvals, auditLog, ytChannels, ytComments, ytIdeas, ytRequests, type Db } from "@nexi/db";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { runAgent as RunAgent } from "../agents/run-agent";
 import { UsageLimitError } from "../usage-gate";
@@ -119,4 +119,74 @@ export async function runStudioRequest(deps: Deps, requestId: number): Promise<v
     if (req.ideaId) await db.update(ytIdeas).set({ status: "failed", updatedAt: new Date() }).where(eq(ytIdeas.id, req.ideaId));
     await audit(db, "youtube.failed", String(req.id), { kind: req.kind, error: message });
   }
+}
+
+export const CommentReplies = z.object({
+  replies: z.array(
+    z.object({
+      id: z.number().int(),
+      /** null = no reply (spam, hate, nothing to say). */
+      reply: z.string().min(1).max(500).nullable(),
+    }),
+  ),
+});
+
+/** At most this many comments per channel per run, so one busy video cannot fill Home. */
+export const COMMENTS_PER_RUN = 10;
+
+/**
+ * Mahi drafts replies to new viewer comments. Each reply becomes an approval card on Home; nothing is
+ * posted until the owner approves it. Comments Mahi skips (or leaves out) are marked skipped.
+ * Returns the ids of the approvals created.
+ */
+export async function draftCommentReplies(deps: Deps): Promise<number[]> {
+  const { db } = deps;
+  const created: number[] = [];
+  const channels = await db.select().from(ytChannels);
+  for (const channel of channels) {
+    const batch = await db
+      .select()
+      .from(ytComments)
+      .where(and(eq(ytComments.channelId, channel.id), eq(ytComments.status, "new")))
+      .orderBy(asc(ytComments.publishedAt))
+      .limit(COMMENTS_PER_RUN);
+    if (!batch.length) continue;
+    const input = [
+      channelBlock(channel),
+      "",
+      "Draft a reply, as the channel, to each viewer comment below. Short, warm and human (1-2 sentences), in the comment's own language.",
+      "Answer questions only with what you are sure of; never promise dates or new videos. Thank people who liked the video.",
+      'Give reply null for spam, hate, links, bots, or comments that need no answer. Use the comment "id" numbers as given.',
+      "",
+      ...batch.map((c) => `id ${c.id} | video: ${c.videoTitle ?? c.videoId} | ${c.author}: ${c.text.slice(0, 800)}`),
+    ].join("\n");
+    const { data } = await deps.runAgent({ agent: "youtube", account: "coding", input, outputSchema: CommentReplies }, { db });
+    const answers = new Map(data!.replies.map((r) => [r.id, r.reply]));
+    for (const c of batch) {
+      const reply = answers.get(c.id)?.trim();
+      if (!reply) {
+        await db.update(ytComments).set({ status: "skipped" }).where(eq(ytComments.id, c.id));
+        continue;
+      }
+      const [a] = await db
+        .insert(approvals)
+        .values({
+          kind: "yt_comment_reply",
+          payload: { commentId: c.id, channelId: channel.id, ytCommentId: c.ytCommentId, text: reply, author: c.author, videoTitle: c.videoTitle },
+          preview: reply,
+          reason: `${c.author} on “${c.videoTitle ?? "a video"}”: ${c.text.replace(/\s+/g, " ").slice(0, 200)}`,
+        })
+        .returning({ id: approvals.id });
+      await db.update(ytComments).set({ status: "drafted", approvalId: a!.id }).where(eq(ytComments.id, c.id));
+      created.push(a!.id);
+    }
+    await audit(db, "youtube.comments_drafted", String(channel.id), { channel: channel.name, drafted: created.length, seen: batch.length });
+  }
+  return created;
+}
+
+/** True when some comment waits for Mahi. */
+export async function hasNewComments(db: Db): Promise<boolean> {
+  const [row] = await db.select({ id: ytComments.id }).from(ytComments).where(eq(ytComments.status, "new")).limit(1);
+  return !!row;
 }

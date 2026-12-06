@@ -10,8 +10,23 @@ export const ytChannels = pgTable("yt_channels", {
   style: text("style"),
   /** Language the scripts are written in. */
   language: text("language").notNull().default("English"),
+  /** Linked YouTube channel (after "Connect YouTube"), and the Google login (integrations row) that reaches it. */
+  ytChannelId: text("yt_channel_id").unique(),
+  integrationId: integer("integration_id"),
+  /** Numbers from YouTube, refreshed by the orchestrator. */
+  stats: jsonb("stats").$type<ChannelStats>(),
+  statsAt: timestamp("stats_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export type ChannelStats = {
+  subscribers: number;
+  views: number;
+  videos: number;
+  /** Last 28 days, from YouTube Analytics (null when that call failed). */
+  period: { views: number; minutesWatched: number; subscribersGained: number; subscribersLost: number } | null;
+  recent: { id: string; title: string; publishedAt: string; views: number; likes: number; comments: number }[];
+};
 
 export type ScriptExtras = { titleOptions: string[]; description: string; thumbnailIdeas: string[] };
 
@@ -45,4 +60,21 @@ export const ytRequests = pgTable("yt_requests", {
   error: text("error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   doneAt: timestamp("done_at", { withTimezone: true }),
+});
+
+/** A viewer's comment Mahi may answer; status new | drafted | replied | skipped. */
+export const ytComments = pgTable("yt_comments", {
+  id: serial("id").primaryKey(),
+  channelId: integer("channel_id")
+    .notNull()
+    .references(() => ytChannels.id),
+  ytCommentId: text("yt_comment_id").notNull().unique(),
+  videoId: text("video_id").notNull(),
+  videoTitle: text("video_title"),
+  author: text("author").notNull(),
+  text: text("text").notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+  status: text("status").notNull().default("new"),
+  approvalId: integer("approval_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

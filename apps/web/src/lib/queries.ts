@@ -12,7 +12,8 @@ export async function pendingApprovals(): Promise<ApprovalView[]> {
       reason: approvals.reason,
       preview: approvals.preview,
       createdAt: approvals.createdAt,
-      clientName: clients.name,
+      // YouTube comment cards have no client: show the viewer's name.
+      clientName: sql<string | null>`coalesce(${clients.name}, ${approvals.payload}->>'author')`,
       status: approvals.status,
       lastError: approvals.lastError,
       snoozedUntil: approvals.snoozedUntil,

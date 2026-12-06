@@ -8,6 +8,9 @@ name: nexi
 x-app-env: &app-env
   DATABASE_URL: postgres://nexi:${POSTGRES_PASSWORD}@postgres:5432/nexi
   NEXI_ENCRYPTION_KEY: ${NEXI_ENCRYPTION_KEY}
+  # YouTube (optional): the owner's Google app, for Studio's Connect YouTube.
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
   postgres:

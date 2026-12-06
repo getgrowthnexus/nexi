@@ -12,7 +12,9 @@ import { createApprovalExecutor } from "./execute-approval";
 import { createCodingDispatch, type CodingDispatch } from "./coding-dispatch";
 import { answerOwnerMessages, DEFAULT_TZ, getSetting, runBrief, setSetting } from "./pipelines/brief";
 import { runMeeting } from "./pipelines/meeting";
-import { pendingStudioRequests, runStudioRequest } from "./pipelines/youtube";
+import { draftCommentReplies, hasNewComments, pendingStudioRequests, runStudioRequest } from "./pipelines/youtube";
+import { createYouTubeSync, YT_SYNC_MS } from "./youtube-sync";
+import { googleApp } from "@nexi/shared";
 import { createWhatsAppPipeline } from "./pipelines/whatsapp";
 import { createQueue } from "./queue";
 import { createUsageGate, UsageLimitError } from "./usage-gate";
@@ -72,9 +74,11 @@ async function main() {
     },
   });
   coding = createCodingDispatch({ db, bridge, gate, notify: (e) => notifier.notify(e) });
+  const youtube = createYouTubeSync({ db, app: googleApp() });
   const executor = createApprovalExecutor({
     db,
     bridge,
+    youtube,
     onFailed: async () => {
       await notifier.notify({ title: "A reply was not sent", body: "An approved message could not be sent. Open Home to see why and retry.", url: "/", urgent: true });
     },
@@ -107,7 +111,14 @@ async function main() {
       console.error("meeting script failed", e);
     });
   });
-  queue.registerWorker("youtube", (job) => runStudioRequest({ db, runAgent }, Number(job.data.requestId)));
+  queue.registerWorker("youtube", async (job) => {
+    if (job.data.comments) {
+      const ids = await draftCommentReplies({ db, runAgent });
+      if (ids.length) await notifier.notify({ title: "Mahi drafted comment replies", body: `${ids.length} YouTube ${ids.length === 1 ? "reply is" : "replies are"} waiting for you`, url: "/" });
+      return;
+    }
+    await runStudioRequest({ db, runAgent }, Number(job.data.requestId));
+  });
   await queue.start();
 
   const scheduler = createScheduler({
@@ -118,6 +129,7 @@ async function main() {
     tz,
     coding,
     studioRequests: () => pendingStudioRequests(db),
+    youtube: youtube.enabled() ? { sync: () => youtube.syncAll(), hasNewComments: () => hasNewComments(db), everyMs: YT_SYNC_MS } : undefined,
     hasUnansweredChat: async () =>
       (await db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.role, "owner"), isNull(chatMessages.answeredAt)))).map(
         (r) => r.id,

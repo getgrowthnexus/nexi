@@ -1,4 +1,4 @@
-import { approvals, auditLog, invoices, messages, type Db } from "@nexi/db";
+import { approvals, auditLog, invoices, messages, ytComments, type Db } from "@nexi/db";
 import { startApprovedTask } from "./pipelines/coding-intake";
 import { UNDO_MS, type BridgeRequest, type BridgeResult } from "@nexi/shared";
 import { and, asc, eq, isNull, lt, lte, or } from "drizzle-orm";
@@ -9,6 +9,8 @@ type Deps = {
   bridge: { request: (r: BridgeRequest) => Promise<BridgeResult> };
   /** Called when an approved action could not be done; the card shows on Home with a Retry button. */
   onFailed?: (approvalId: number) => Promise<void>;
+  /** Posts a YouTube comment reply (from youtube-sync). */
+  youtube?: { reply: (channelId: number, ytCommentId: string, text: string) => Promise<void> };
   /** The Undo window: an approval runs only this long after the decision (tests pass 0). */
   undoMs?: number;
   now?: () => Date;
@@ -24,7 +26,7 @@ const unclaimedOrStale = () =>
   or(isNull(approvals.executedAt), lt(approvals.executedAt, new Date(Date.now() - STALE_CLAIM_MS)));
 
 /** Runs approved actions exactly once. Phase 1 kinds: client_reply (WhatsApp send), invoice and payment (invoice status). */
-export function createApprovalExecutor({ db, bridge, onFailed, undoMs = UNDO_MS, now = () => new Date() }: Deps) {
+export function createApprovalExecutor({ db, bridge, onFailed, youtube, undoMs = UNDO_MS, now = () => new Date() }: Deps) {
   /** Decided long enough ago that Undo is no longer possible. */
   const pastUndo = () => lte(approvals.decidedAt, new Date(now().getTime() - undoMs));
 
@@ -79,6 +81,15 @@ export function createApprovalExecutor({ db, bridge, onFailed, undoMs = UNDO_MS,
           await startApprovedTask(db, Number((a.payload as { taskId: number }).taskId));
           await db.update(approvals).set({ status: "executed" }).where(eq(approvals.id, id));
           await db.insert(auditLog).values({ actor: "owner", action: "coding.started", target: String(id), details: { approval: id } });
+          return;
+        }
+        if (a.kind === "yt_comment_reply") {
+          const p = a.payload as { commentId: number; channelId: number; ytCommentId: string; text: string };
+          if (!youtube) throw new Error("YouTube is not set up on the server");
+          await youtube.reply(p.channelId, p.ytCommentId, p.text);
+          await db.update(ytComments).set({ status: "replied" }).where(eq(ytComments.id, p.commentId));
+          await db.update(approvals).set({ status: "executed", lastError: null }).where(eq(approvals.id, id));
+          await db.insert(auditLog).values({ actor: "youtube", action: "youtube.comment_replied", target: String(p.commentId), details: { approval: id } });
           return;
         }
         if (a.kind !== "client_reply") throw new Error(`No executor for approval kind ${a.kind}`);

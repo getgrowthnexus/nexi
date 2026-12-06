@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { stamp, useTimezone } from "./timezone";
 import { announceApproved } from "./undo-toast";
-import { AlarmClock, Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon, Code2 } from "lucide-react";
+import { MonitorPlay, AlarmClock, Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon, Code2 } from "lucide-react";
 
 export type ApprovalView = {
   id: number;
@@ -20,6 +20,7 @@ export type ApprovalView = {
 
 const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string; noEdit?: boolean }> = {
   client_reply: { label: "Client reply", icon: MessageCircle, draftBy: "Dona's draft" },
+  yt_comment_reply: { label: "YouTube comment", icon: MonitorPlay, draftBy: "Mahi's draft" },
   coding_start: { label: "Start coding", icon: Code2, noEdit: true },
   send_file: { label: "Send file", icon: FileText },
   payment: { label: "Payment", icon: Wallet },
