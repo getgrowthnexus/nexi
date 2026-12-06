@@ -9,4 +9,5 @@ export * from "./coding-guard";
 export * from "./agent-switches";
 export * from "./quiet-hours";
 export * from "./undo";
+export * from "./attachments";
 export * from "./youtube-api";

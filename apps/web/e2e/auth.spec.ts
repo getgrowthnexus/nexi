@@ -66,7 +66,7 @@ test("owner signs up and goes straight to the QR code without typing the passwor
   await page.getByRole("button", { name: "Finish setup" }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
+  await expect(page.getByLabel("Message to Nexi").filter({ visible: true })).toBeVisible();
 });
 
 test("a second sign-up is rejected with 403", async ({ request }) => {

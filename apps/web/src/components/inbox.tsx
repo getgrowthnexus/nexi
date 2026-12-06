@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, CircleAlert, Code2, FileText, Inbox as InboxIcon, MessageCircle, MessageCircleWarning, Newspaper, Receipt, Trash2, Wallet, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, Code2, FileText, MessageCircle, MessageCircleWarning, Receipt, Trash2, Wallet, type LucideIcon } from "lucide-react";
 import { kindOf, TABS, type InboxItem, type InboxTab } from "@/lib/inbox";
 import type { CodingTaskView } from "@/lib/coding-data";
 import { ApprovalCard } from "./approval-card";
 import { NeedsOwnerCard } from "./needs-owner-card";
 import { ChaiCup } from "./illustrations";
-import { stamp, useTimezone } from "./timezone";
 
 export type KeyedItem = InboxItem & { key: string; snoozed: boolean };
 
@@ -64,27 +63,19 @@ function ago(iso: string, now: Date): string {
   return `${Math.round(m / 1440)}d`;
 }
 
-/** The left column: kind filters and a roomy list of everything waiting, with Nexi's brief pinned on top. */
+/** Kind filters and a compact list of everything waiting for a decision. */
 export function InboxList(props: {
   items: KeyedItem[];
   counts: Record<InboxTab, number>;
   tab: InboxTab;
   onTab: (t: InboxTab) => void;
   selected: number;
-  briefOpen: boolean;
   onSelect: (index: number) => void;
-  onBrief: () => void;
-  briefAt: string | null;
   now: Date;
 }) {
-  const tz = useTimezone();
   return (
-    <section aria-labelledby="approvals-heading" className="flex min-h-0 flex-1 flex-col">
-      <h2 id="approvals-heading" className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
-        <InboxIcon size={15} aria-hidden="true" />
-        Waiting for you
-      </h2>
-      <div role="tablist" aria-label="Kinds" className="mt-4 flex gap-2 overflow-x-auto pb-1">
+    <section aria-label="Everything waiting" className="flex flex-col">
+      <div role="tablist" aria-label="Kinds" className="flex gap-2 overflow-x-auto pb-1">
         {TABS.filter((t) => t.id === "all" || props.counts[t.id] > 0).map((t) => (
           <button
             key={t.id}
@@ -102,46 +93,28 @@ export function InboxList(props: {
         ))}
       </div>
 
-      <ul className="-mx-2 mt-6 min-h-0 flex-1 space-y-3 overflow-y-auto px-2 pb-4">
-        <li>
-          <button
-            type="button"
-            onClick={props.onBrief}
-            aria-current={props.briefOpen || undefined}
-            className={`flex w-full items-center gap-4 rounded-[20px] border px-5 py-5 text-left transition-colors ${
-              props.briefOpen ? "nexi-raised border-transparent" : "border-transparent hover:bg-paper/60"
-            }`}
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-ink">
-              <Newspaper size={18} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-medium">Nexi&apos;s brief</span>
-              <span className="block truncate text-[12px] text-ink-soft">{props.briefAt ? `Updated ${stamp(props.briefAt, tz)}` : "Preparing your first brief"}</span>
-            </span>
-          </button>
-        </li>
+      <ul className="-mx-2 mt-4 space-y-1 px-2">
         {props.items.map((item, i) => {
           const r = rowText(item);
           const { Icon, tile } = rowIcon(item);
-          const active = !props.briefOpen && i === props.selected;
+          const active = i === props.selected;
           return (
             <li key={item.key}>
               <button
                 type="button"
                 onClick={() => props.onSelect(i)}
                 aria-current={active || undefined}
-                className={`flex w-full items-center gap-4 rounded-[20px] border px-5 py-5 text-left transition-colors ${active ? "nexi-raised border-transparent" : "border-transparent hover:bg-paper/60"}`}
+                className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors ${active ? "bg-blush" : "hover:bg-paper/60"}`}
               >
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tile}`}>
-                  <Icon size={18} aria-hidden="true" />
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${tile}`}>
+                  <Icon size={15} aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-3">
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{r.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{r.title}</span>
                     {r.at && <span className="shrink-0 text-[11px] tabular-nums text-ink-soft">{ago(r.at, props.now)}</span>}
                   </span>
-                  <span className="mt-1 block truncate text-[12px] text-ink-soft">{r.sub}</span>
+                  <span className="block truncate text-[12px] text-ink-soft">{r.sub}</span>
                 </span>
               </button>
             </li>
@@ -174,16 +147,11 @@ function CodingCard({ task }: { task: CodingTaskView }) {
 }
 
 /** The selected item, with previous/next and a counter. */
-export function InboxDetail(props: { item: KeyedItem | undefined; position: number; total: number; onMove: (d: number) => void; onBack?: () => void }) {
+export function InboxDetail(props: { item: KeyedItem | undefined; position: number; total: number; onMove: (d: number) => void }) {
   const { item } = props;
   return (
     <section aria-label="Selected item" className="flex min-h-0 flex-col">
       <div className="flex items-center gap-2">
-        {props.onBack && (
-          <button type="button" onClick={props.onBack} className="rounded-md px-3 py-1 text-[12px] font-medium text-ink-soft hover:bg-paper lg:hidden">
-            <ChevronLeft size={14} aria-hidden="true" className="inline" /> List
-          </button>
-        )}
         <span className="flex-1" />
         {props.total > 0 && (
           <div className="flex items-center gap-1">
@@ -199,7 +167,7 @@ export function InboxDetail(props: { item: KeyedItem | undefined; position: numb
           </div>
         )}
       </div>
-      <div className="mt-2 min-h-0 overflow-y-auto">
+      <div className="mt-2">
         {item ? (
           <div key={item.key} data-inbox-current className="nexi-pop">
             {item.type === "approval" ? (
@@ -211,7 +179,7 @@ export function InboxDetail(props: { item: KeyedItem | undefined; position: numb
             )}
           </div>
         ) : (
-          <p className="py-8 text-center text-[14px] text-ink-soft">All clear. Ask Nexi anything below.</p>
+          <p className="py-8 text-center text-[14px] text-ink-soft">All clear.</p>
         )}
       </div>
     </section>

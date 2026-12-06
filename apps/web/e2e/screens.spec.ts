@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { test } from "@playwright/test";
+import { withAttachments } from "@nexi/shared";
 import { createOwnerAndLogin, sql } from "./helpers";
 import { E2E_DATABASE_URL } from "../playwright.config";
 
@@ -141,4 +142,51 @@ test("capture Studio screens", async ({ page }) => {
   await page.goto(`/studio/${s!.id}`);
   await page.waitForTimeout(1000);
   await page.screenshot({ path: out("studio-script"), fullPage: true });
+});
+
+test("capture the chat Home", async ({ page }) => {
+  test.setTimeout(120_000);
+  execFileSync(process.execPath, [seed], { env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL }, stdio: "ignore" });
+  await page.context().clearCookies();
+  await createOwnerAndLogin(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: out("chat-home") });
+  await page.getByRole("button", { name: "More" }).filter({ visible: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: out("chat-plus-menu") });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Team" }).filter({ visible: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: out("chat-team") });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Close decisions" }).filter({ visible: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: out("chat-rail-closed") });
+  const db = sql();
+  await db`truncate table chat_messages`;
+  await db.end();
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: out("chat-empty") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: out("chat-mobile") });
+  const db2 = sql();
+  const file = withAttachments("", [{ name: "logo-brief.md", content: "# Logo brief\nMinimal, green, Urdu wordmark" }]);
+  await db2`insert into chat_messages (role, body) values
+    ('owner', ${"Ali ke logo ka brief dekho, price kya bataun?" + file}),
+    ('manager', 'Brief parh liya boss. Minimal green wordmark ke liye USD 120 se 150 theek rahega. Dona ka draft Approve kar dein to main Ali ko bhej deti hoon.'),
+    ('owner', 'Mahi se Lost Empires ke liye 5 ideas mangwao'),
+    ('manager', 'Ho gaya. Mahi Lost Empires ke 5 naye ideas likh rahi hai, Studio mein aa jayenge.')`;
+  await db2.end();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: out("chat-conversation") });
 });

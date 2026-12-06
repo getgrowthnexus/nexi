@@ -3,7 +3,8 @@ import { z } from "zod";
 import { chatMessages, getDb } from "@nexi/db";
 import { getSession } from "@/lib/session";
 
-const Body = z.object({ text: z.string().trim().min(1).max(4000) });
+// Room for two attached text files (MAX_ATTACH_BYTES each) plus the message.
+const Body = z.object({ text: z.string().trim().min(1).max(130_000) });
 
 /** Saves the owner's message; the orchestrator answers it and the reply arrives over /api/events. */
 export async function POST(req: NextRequest) {

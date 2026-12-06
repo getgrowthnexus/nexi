@@ -17,6 +17,7 @@ import { usageView } from "@/lib/usage-data";
 import { voicePrefs } from "@/lib/voice/service";
 import { weekImpact } from "@/lib/impact-data";
 import { savedText } from "@/lib/impact";
+import { getSettingsView } from "@/lib/settings-data";
 
 function ownerHour(now: Date, tz: string) {
   return Number(
@@ -41,7 +42,7 @@ export default async function Home() {
   await connection(); // the greeting and numbers depend on the time of the request
   const now = new Date();
   const tz = await ownerTimezone();
-  const [pending, brief, status, chat, stats, voice, meeting, unanswered, coding, switches, usage, impact] =
+  const [pending, brief, status, chat, stats, voice, meeting, unanswered, coding, switches, usage, impact, settingsView] =
     await Promise.all([
       pendingApprovals(),
       latestBrief(),
@@ -55,6 +56,7 @@ export default async function Home() {
       agentSwitches(),
       usageView(now),
       weekImpact(now),
+      getSettingsView(),
     ]);
   const toDo = pending.length + unanswered.length + coding.length; // everything in the Home list
   const firstName = owner.user.name.split(" ")[0] ?? "";
@@ -73,8 +75,8 @@ export default async function Home() {
   ];
 
   return (
-    // No page scroll: Home fills the screen (phones: minus the top bar and the tab bar) and columns scroll inside.
-    <main className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-[1480px] flex-col gap-4 overflow-hidden px-4 py-6 sm:px-8 md:h-dvh lg:px-12 lg:py-10">
+    // No page scroll: Home is one full-height conversation (phones: minus the top bar and the tab bar).
+    <main className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-[1480px] flex-col gap-4 overflow-hidden px-4 py-4 sm:px-8 md:h-dvh lg:px-12 lg:py-6">
       <HomeLive
         greeting={greetingText}
         meeting={<MeetingButton meeting={(meeting as Meeting | undefined) ?? null} />}
@@ -87,6 +89,7 @@ export default async function Home() {
         coding={coding}
         switches={switches}
         usage={usage}
+        tone={settingsView.nexiTone}
         autoRead={voice.autoRead}
       />
     </main>

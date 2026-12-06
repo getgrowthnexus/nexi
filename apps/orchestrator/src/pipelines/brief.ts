@@ -1,5 +1,6 @@
 import { approvals, auditLog, chatMessages, clients, codeProjects, codingTasks, messages, settings, type Db } from "@nexi/db";
 import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
+import { withoutAttachments } from "@nexi/shared";
 import type { runAgent as RunAgent } from "../agents/run-agent";
 import { intakeCoding, knownProjectsText, ManagerTurn } from "./coding-intake";
 import { intakeStudio, knownStudioText, studioBriefLines } from "./youtube";
@@ -134,7 +135,7 @@ export async function answerOwnerMessages(deps: Deps, tz: string) {
       await knownStudioText(db),
       "",
       "Conversation so far:",
-      ...history.map((h) => `${h.role === "owner" ? "Owner" : "Manager"}: ${h.body}`),
+      ...history.map((h) => `${h.role === "owner" ? "Owner" : "Manager"}: ${withoutAttachments(h.body)}`),
       "",
       `Answer the owner's latest message: ${q.body}`,
     ].join("\n");
