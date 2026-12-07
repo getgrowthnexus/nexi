@@ -34,13 +34,13 @@ function BriefCard({ brief }: { brief: Brief | null }) {
     setLong(!!el && el.scrollHeight > BRIEF_FOLD + 24);
   }, [brief?.text]);
   return (
-    <section aria-labelledby="brief-heading" className="flex items-start gap-3">
-      <AgentAvatar id="manager" size={30} />
-      <div className="nexi-raised min-w-0 flex-1 rounded-[24px] p-5">
-        <div className="flex items-center gap-3">
-          <h2 id="brief-heading" className="flex-1 text-[14px] font-semibold">
+    <section aria-labelledby="brief-heading" className="grid grid-cols-[28px_1fr] gap-x-4 sm:grid-cols-[32px_1fr]">
+      <AgentAvatar id="manager" size={28} />
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <h2 id="brief-heading" className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold">
             Nexi&apos;s brief
-            <span className="ml-2 text-[12px] font-normal text-ink-soft">{brief ? `Updated ${stamp(brief.createdAt, tz)}` : "Not ready yet"}</span>
+            <span className="font-normal tabular-nums text-ink-soft">{brief ? `Updated ${stamp(brief.createdAt, tz)}` : "Not ready yet"}</span>
           </h2>
           {brief && <SpeakButton id={`brief-${brief.createdAt}`} agent="manager" text={toPlainText(brief.text)} compact ariaLabel="Listen to the brief" />}
         </div>
@@ -49,13 +49,13 @@ function BriefCard({ brief }: { brief: Brief | null }) {
             <div
               ref={textRef}
               data-testid="brief-text"
-              className={`relative mt-3 overflow-hidden text-[15px] leading-7 ${long && !open ? "[mask-image:linear-gradient(to_bottom,black_60%,transparent)]" : ""}`}
+              className={`relative mt-1 overflow-hidden text-[15px] leading-7 ${long && !open ? "[mask-image:linear-gradient(to_bottom,black_60%,transparent)]" : ""}`}
               style={long && !open ? { maxHeight: BRIEF_FOLD } : undefined}
             >
               <NexiReply body={brief.text} />
             </div>
             {long && (
-              <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-2 text-[12px] font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+              <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-3 rounded-sm text-[13px] font-medium text-rust-text underline-offset-4 hover:underline">
                 {open ? "Show less" : "Read all"}
               </button>
             )}
@@ -173,12 +173,12 @@ export function HomeLive(props: {
       role="tab"
       aria-selected={phone === id}
       onClick={() => setPhone(id)}
-      className={`flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium transition-colors ${
-        phone === id ? "bg-rust text-on-rust shadow-soft" : "text-ink-soft hover:text-ink"
+      className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
+        phone === id ? "bg-paper text-ink shadow-[0_0_0_1px_var(--line)]" : "text-ink-soft hover:text-ink"
       }`}
     >
       <Icon size={15} aria-hidden="true" /> {label}
-      {!!badge && <span className="rounded-full bg-rust px-2 text-[11px] font-semibold text-on-rust">{badge}</span>}
+      {!!badge && <span className="rounded-full bg-rust px-2 text-[11px] font-semibold tabular-nums text-on-rust">{badge}</span>}
     </button>
   );
 
@@ -193,8 +193,8 @@ export function HomeLive(props: {
         if (window.matchMedia("(min-width: 1280px)").matches) setRailOpen((o) => !o);
         else setDrawer((o) => !o);
       }}
-      className={`hidden items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium lg:inline-flex ${
-        all.length ? "bg-rust text-on-rust hover:bg-rust-hover" : "nexi-raised text-ink-soft hover:text-ink"
+      className={`hidden h-9 items-center gap-2 rounded-md px-3 text-[13px] font-medium lg:inline-flex ${
+        all.length ? "bg-rust text-on-rust hover:bg-rust-hover" : "border border-line text-ink-soft hover:bg-sand hover:text-ink"
       }`}
     >
       <InboxIcon size={15} aria-hidden="true" />
@@ -203,11 +203,11 @@ export function HomeLive(props: {
   );
 
   const rail = (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-1 pb-4">
-      <div className="flex items-center gap-2">
-        <h2 id="approvals-heading" className="flex flex-1 items-center gap-2 text-[13px] font-medium text-ink-soft">
-          <InboxIcon size={15} aria-hidden="true" />
+    <div className="nexi-noscroll flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 bg-paper px-5">
+        <h2 id="approvals-heading" className="flex flex-1 items-baseline gap-2 text-[14px] font-semibold">
           Waiting for you
+          <span className="text-[13px] font-normal tabular-nums text-ink-soft">{all.length}</span>
         </h2>
         <button
           type="button"
@@ -216,16 +216,17 @@ export function HomeLive(props: {
             setRailOpen(false);
             setDrawer(false);
           }}
-          className="hidden h-8 w-8 place-items-center rounded-full text-ink-soft hover:bg-sand hover:text-ink lg:grid"
+          className="hidden h-8 w-8 place-items-center rounded-md text-ink-soft hover:bg-sand hover:text-ink lg:grid"
         >
           <PanelRightClose size={16} aria-hidden="true" />
         </button>
       </div>
       {items.length > 0 && (
-        <div className="nexi-raised rounded-[24px] p-5">
+        <div className="mx-3 rounded-lg bg-cream p-4 shadow-[0_0_0_1px_var(--line)]">
           <InboxDetail item={current} position={pos} total={items.length} onMove={move} />
         </div>
       )}
+      <div className="px-3 pb-4 pt-6">
       <InboxList
         items={items}
         counts={counts}
@@ -238,18 +239,19 @@ export function HomeLive(props: {
         onSelect={(i) => setIndex(i)}
         now={now}
       />
+      </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div role="tablist" aria-label="Home panels" className="nexi-raised flex gap-1 rounded-full p-1 lg:hidden">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div role="tablist" aria-label="Home panels" className="mx-4 mt-3 flex gap-1 rounded-lg bg-sand p-1 lg:hidden">
         {phoneTab("chat", "Nexi", MessagesSquare)}
         {phoneTab("inbox", "Decide", InboxIcon, all.length)}
         {phoneTab("team", "Team", Users)}
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-8">
+      <div className="flex min-h-0 flex-1">
         {/* The conversation with Nexi fills the page. */}
         <div className={`${phone === "chat" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col lg:flex`}>
           <NexiChat
@@ -258,7 +260,6 @@ export function HomeLive(props: {
             onSent={(line) => setChat((prev) => (prev.some((l) => l.id === line.id) ? prev : [...prev, line]))}
             hero={{ ...props.greeting, stats: props.stats }}
             brief={<BriefCard brief={brief} />}
-            team={team}
             tone={props.tone}
             topRight={
               <>
@@ -270,18 +271,18 @@ export function HomeLive(props: {
         </div>
 
         {/* Decisions: a column on wide screens, a drawer below that, a tab on phones. */}
-        {drawer && <div className="fixed inset-0 z-30 bg-ink/30 xl:hidden" aria-hidden="true" onClick={() => setDrawer(false)} />}
+        {drawer && <div className="fixed inset-0 z-30 bg-black/40 xl:hidden" aria-hidden="true" onClick={() => setDrawer(false)} />}
         <aside
           aria-labelledby="approvals-heading"
-          className={`min-h-0 flex-col ${phone === "inbox" ? "flex flex-1" : "hidden"} lg:w-[420px] lg:flex-none ${
-            drawer ? "lg:fixed lg:inset-y-4 lg:right-4 lg:z-40 lg:flex lg:rounded-band lg:bg-cream lg:p-6 lg:shadow-pop" : "lg:hidden"
-          } ${railOpen ? "xl:static xl:flex xl:bg-transparent xl:p-0 xl:shadow-none" : "xl:hidden"}`}
+          className={`min-h-0 flex-col bg-paper ${phone === "inbox" ? "flex flex-1" : "hidden"} lg:w-[440px] lg:flex-none lg:border-l lg:border-line xl:rounded-r-xl ${
+            drawer ? "lg:fixed lg:inset-y-0 lg:right-0 lg:z-40 lg:flex lg:shadow-pop" : "lg:hidden"
+          } ${railOpen ? "xl:static xl:flex xl:shadow-none" : "xl:hidden"}`}
         >
           {rail}
         </aside>
 
         {/* Phones: the team switches (desktop has them in the sidebar and the chat box). */}
-        {phone === "team" && <div className="min-h-0 flex-1 space-y-4 overflow-y-auto lg:hidden">{team}</div>}
+        {phone === "team" && <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 lg:hidden">{team}</div>}
       </div>
     </div>
   );

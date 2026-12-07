@@ -62,8 +62,8 @@ export function PushSettings({ publicKey }: { publicKey: string | null }) {
 
   return (
     <section aria-labelledby="push-heading">
-      <SectionTitle id="push-heading">Phone alerts</SectionTitle>
-      <div className="space-y-3 rounded-band border border-line bg-paper p-4 text-[14px] shadow-soft sm:p-6">
+      <SectionTitle id="push-heading" hint="Notifications on this phone or computer.">Phone alerts</SectionTitle>
+      <div className="space-y-3 rounded-lg border border-line bg-paper p-4 text-[14px] sm:p-6">
         <p className="text-ink-soft">Get a notification when something needs your approval, and when Nexi&apos;s brief is ready. Turn it on on each phone or computer you use.</p>
         {note[state] ? (
           <p className="rounded-md bg-sand px-3 py-2 text-[13px]">{note[state]}</p>
@@ -73,7 +73,7 @@ export function PushSettings({ publicKey }: { publicKey: string | null }) {
             disabled={state === "checking" || state === "busy"}
             onClick={state === "on" ? turnOff : turnOn}
             className={`inline-flex items-center gap-2 rounded-md px-4 py-3 text-[13px] font-semibold disabled:opacity-50 ${
-              state === "on" ? "border border-line bg-cream text-ink hover:border-ink-soft" : "bg-rust text-on-rust hover:bg-rust-hover"
+              state === "on" ? "border border-line bg-cream text-ink hover:border-line-strong" : "bg-rust text-on-rust hover:bg-rust-hover"
             }`}
           >
             {state === "busy" || state === "checking" ? (

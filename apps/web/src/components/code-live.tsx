@@ -2,8 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, FileDiff, GitBranch, GitPullRequest, LoaderCircle, RotateCcw, X } from "lucide-react";
-import { AgentAvatar } from "./agent-avatar";
-import { SectionTitle } from "./brand";
+import { AgentAvatar, agentColor } from "./agent-avatar";
 import { stamp, useTimezone } from "./timezone";
 
 export type Step = { id: number; agent: string; text: string; at: string };
@@ -24,7 +23,7 @@ export type TaskItem = {
 };
 
 const STATUS: Record<string, { label: string; tone: string }> = {
-  running: { label: "Working", tone: "text-rust" },
+  running: { label: "Working", tone: "text-rust-text" },
   queued: { label: "In the queue", tone: "text-ink-soft" },
   waiting_start: { label: "Waiting for your Start", tone: "text-warn" },
   done: { label: "Done", tone: "text-ok" },
@@ -50,7 +49,7 @@ function CancelButton({ task }: { task: TaskItem }) {
         router.refresh();
         setBusy(false);
       }}
-      className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[12px] font-semibold hover:border-ink-soft disabled:opacity-50"
+      className="inline-flex h-8 items-center gap-2 rounded-md border border-line px-3 text-[12px] font-medium hover:border-line-strong hover:bg-sand disabled:opacity-50"
     >
       {busy ? <LoaderCircle size={14} aria-hidden="true" className="animate-spin" /> : <X size={14} aria-hidden="true" />}
       Cancel
@@ -77,7 +76,7 @@ function RetryButton({ task }: { task: TaskItem }) {
           if (res.ok || res.status === 409) router.refresh();
           else setError(true);
         }}
-        className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[12px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
+        className="inline-flex h-8 items-center gap-2 rounded-md bg-rust px-3 text-[12px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
       >
         {busy ? <LoaderCircle size={14} aria-hidden="true" className="animate-spin" /> : <RotateCcw size={14} aria-hidden="true" />}
         Retry
@@ -90,7 +89,7 @@ function RetryButton({ task }: { task: TaskItem }) {
 function Links({ task }: { task: TaskItem }) {
   if (!task.prUrl && !task.liveUrl && !task.branch) return null;
   return (
-    <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium">
+    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium">
       {task.prUrl && (
         <a href={task.prUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-ink hover:underline">
           <GitPullRequest size={14} aria-hidden="true" />
@@ -119,7 +118,48 @@ function Links({ task }: { task: TaskItem }) {
   );
 }
 
-/** The Code page's live part: the running task's steps stream in; any status change reloads the lists. */
+function TaskCard({ task, tz, children }: { task: TaskItem; tz: string; children?: React.ReactNode }) {
+  const st = STATUS[task.status];
+  return (
+    <article className="rounded-lg bg-paper p-4 shadow-[0_0_0_1px_var(--line)]">
+      <p className="flex items-center gap-2 text-[12px] text-ink-soft">
+        <span className="truncate">{task.project}</span>
+        {task.size === "big" && <span className="rounded-sm bg-sand px-1 text-[11px]">big</span>}
+        <span className="flex-1" />
+        {task.endedAt && <time className="shrink-0 tabular-nums">{stamp(task.endedAt, tz)}</time>}
+      </p>
+      <p className="mt-1 text-[14px] font-medium leading-snug">{task.summary}</p>
+      {st && task.status !== "done" && task.status !== "running" && <p className={`mt-2 text-[12px] font-medium ${st.tone}`}>{st.label}</p>}
+      {task.lastError && task.status === "failed" && <p className="mt-2 rounded-md bg-rust-deep/10 px-3 py-2 text-[12px] text-rust-deep">{task.lastError}</p>}
+      {task.result && <p className="mt-2 line-clamp-4 whitespace-pre-line text-[12px] leading-5 text-ink-soft">{task.result}</p>}
+      {task.backupPath && <p className="mt-2 truncate text-[11px] text-ink-soft">Backup: {task.backupPath}</p>}
+      <Links task={task} />
+      {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
+    </article>
+  );
+}
+
+function Column({ id, title, count, dot, children, empty }: { id: string; title: string; count: number; dot: string; children: React.ReactNode; empty: string }) {
+  return (
+    <section aria-labelledby={id} className="nexi-noscroll flex min-h-0 min-w-[260px] flex-1 flex-col rounded-lg bg-sand/40 md:overflow-y-auto">
+      <h2 id={id} className="sticky top-0 z-10 flex items-center gap-2 rounded-t-lg bg-cream/90 px-3 py-3 text-[13px] font-semibold backdrop-blur">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: dot }} />
+        {title}
+        <span className="font-normal tabular-nums text-ink-soft">{count}</span>
+      </h2>
+      <div className="flex flex-col gap-2 p-2 pt-0">
+        {count === 0 ? <p className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-[12px] text-ink-soft">{empty}</p> : children}
+      </div>
+    </section>
+  );
+}
+
+const NEEDS = ["failed", "needs_ok", "done_with_problem"];
+
+/**
+ * The Code board: four columns in the order work flows (Queue, Working now, Needs you, Done). The running
+ * task's steps stream in live; any status change reloads the board.
+ */
 export function CodeLive({ running, steps: initialSteps, queue, recent }: { running: TaskItem | null; steps: Step[]; queue: TaskItem[]; recent: TaskItem[] }) {
   const router = useRouter();
   const tz = useTimezone();
@@ -141,85 +181,61 @@ export function CodeLive({ running, steps: initialSteps, queue, recent }: { runn
     return () => es.close();
   }, [runningId, router]);
 
+  const needs = recent.filter((t) => NEEDS.includes(t.status));
+  const done = recent.filter((t) => !NEEDS.includes(t.status));
+
   return (
-    <div className="space-y-12">
-      <section aria-labelledby="now-heading">
-        <SectionTitle id="now-heading">Working now</SectionTitle>
-        {running ? (
-          <article className="nexi-raised rounded-band p-6 sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[12px] font-semibold text-ink-soft">{running.project}</p>
-                <p className="text-[16px] font-semibold">{running.summary}</p>
-              </div>
-              <CancelButton task={running} />
-            </div>
-            <ol className="mt-4 space-y-2 border-t border-line pt-4 text-[13px]">
+    <div className="nexi-noscroll flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto p-3 md:flex-row">
+      <Column id="queue-heading" title="Queue" count={queue.length} dot="var(--line-strong)" empty="Nothing waiting. New tasks from Home land here.">
+        {queue.map((t) => (
+          <TaskCard key={t.id} task={t} tz={tz}>
+            <CancelButton task={t} />
+          </TaskCard>
+        ))}
+      </Column>
+
+      <Column id="now-heading" title="Working now" count={running ? 1 : 0} dot={agentColor("coding")} empty="Alice is free. Ask Nexi on Home for a code change.">
+        {running && (
+          <article className="rounded-lg bg-paper p-4 shadow-[0_0_0_1px_var(--line),inset_3px_0_0_var(--agent-alice)]">
+            <p className="flex items-center gap-2 text-[12px] text-ink-soft">
+              <span className="nexi-live-dot" style={{ "--dot": agentColor("coding") } as React.CSSProperties} />
+              {running.project}
+            </p>
+            <p className="mt-1 text-[14px] font-medium leading-snug">{running.summary}</p>
+            <ol className="mt-3 space-y-3 border-t border-line pt-3 text-[12px]">
               {steps.map((s) => (
-                <li key={s.id} className="nexi-pop flex items-start gap-3">
-                  <AgentAvatar id={AGENT[s.agent] ?? "manager"} size={24} />
-                  <span className="min-w-0 flex-1">
+                <li key={s.id} className="nexi-pop grid grid-cols-[20px_1fr] gap-x-2">
+                  <AgentAvatar id={AGENT[s.agent] ?? "manager"} size={20} />
+                  <span className="min-w-0">
                     <span className="font-semibold">{AGENT_NAME[s.agent] ?? s.agent}</span> {s.text}
+                    <span className="block text-[11px] tabular-nums text-ink-soft">{stamp(s.at, tz)}</span>
                   </span>
-                  <span className="shrink-0 text-[12px] text-ink-soft">{stamp(s.at, tz)}</span>
                 </li>
               ))}
               {steps.length === 0 && <li className="text-ink-soft">Starting…</li>}
             </ol>
+            <div className="mt-3">
+              <CancelButton task={running} />
+            </div>
           </article>
-        ) : (
-          <p className="nexi-raised rounded-band p-6 text-[14px] text-ink-soft sm:p-8">
-            Alice is free. Ask Nexi on Home for a code change, for example &quot;JUC site par contact button theek karo&quot;.
-          </p>
         )}
-      </section>
+      </Column>
 
-      {queue.length > 0 && (
-        <section aria-labelledby="queue-heading">
-          <SectionTitle id="queue-heading">Queue</SectionTitle>
-          <ul className="space-y-3">
-            {queue.map((t) => (
-              <li key={t.id} className="nexi-raised flex flex-wrap items-center gap-4 rounded-band p-6">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-semibold text-ink-soft">
-                    {t.project} · <span className={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</span>
-                  </p>
-                  <p className="font-semibold">{t.summary}</p>
-                </div>
-                <CancelButton task={t} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Column id="needs-heading" title="Needs you" count={needs.length} dot="var(--warn)" empty="Nothing to check.">
+        {needs.map((t) => (
+          <TaskCard key={t.id} task={t} tz={tz}>
+            {t.status === "failed" && <RetryButton task={t} />}
+          </TaskCard>
+        ))}
+      </Column>
 
-      <section aria-labelledby="recent-heading">
-        <SectionTitle id="recent-heading">Recent</SectionTitle>
-        {recent.length === 0 ? (
-          <p className="text-[14px] text-ink-soft">No finished tasks yet.</p>
-        ) : (
-          <ul className="space-y-4">
-            {recent.map((t) => (
-              <li key={t.id} className="nexi-raised rounded-band p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-semibold text-ink-soft">
-                      {t.project} · <span className={STATUS[t.status]?.tone}>{STATUS[t.status]?.label ?? t.status}</span>
-                      {t.endedAt ? ` · ${stamp(t.endedAt, tz)}` : ""}
-                    </p>
-                    <p className="mt-1 font-semibold">{t.summary}</p>
-                  </div>
-                  {(t.status === "failed" || t.status === "cancelled") && <RetryButton task={t} />}
-                </div>
-                {t.lastError && t.status === "failed" && <p className="mt-3 rounded-2xl bg-blush px-4 py-3 text-[13px] text-rust-deep">{t.lastError}</p>}
-                {t.result && <p className="mt-2 whitespace-pre-line text-[13px] text-ink-soft">{t.result}</p>}
-                {t.backupPath && <p className="mt-2 text-[12px] text-ink-soft">Backup: {t.backupPath}</p>}
-                <Links task={t} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <Column id="recent-heading" title="Done" count={done.length} dot="var(--ok)" empty="No finished tasks yet.">
+        {done.map((t) => (
+          <TaskCard key={t.id} task={t} tz={tz}>
+            {t.status === "cancelled" && <RetryButton task={t} />}
+          </TaskCard>
+        ))}
+      </Column>
     </div>
   );
 }

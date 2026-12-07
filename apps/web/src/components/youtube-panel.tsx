@@ -15,16 +15,16 @@ const RESULT: Record<string, { text: string; bad?: boolean }> = {
 export function YouTubeConnect({ yt, result }: { yt: YouTubeState; result: string | null }) {
   const r = result ? RESULT[result] : undefined;
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="relative flex items-center">
       <a
         href="/api/youtube/connect"
-        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold ${yt.connected ? "bg-sand hover:bg-line" : "bg-rust text-on-rust hover:bg-rust-hover"}`}
+        className={`inline-flex items-center gap-2 h-8 rounded-md px-3 text-[13px] font-semibold ${yt.connected ? "bg-sand hover:bg-line" : "bg-rust text-on-rust hover:bg-rust-hover"}`}
       >
         <MonitorPlay size={15} aria-hidden="true" />
         {yt.connected ? "Reconnect YouTube" : "Connect YouTube"}
       </a>
       {r && (
-        <p role="status" className={`max-w-sm text-right text-[12px] ${r.bad ? "text-rust-deep" : "text-ok"}`}>
+        <p role="status" className={`nexi-pop absolute right-0 top-full z-30 mt-2 w-72 rounded-md bg-paper px-3 py-2 text-[12px] shadow-pop ${r.bad ? "text-rust-deep" : "text-ok"}`}>
           {r.text}
         </p>
       )}
@@ -35,17 +35,17 @@ export function YouTubeConnect({ yt, result }: { yt: YouTubeState; result: strin
 /** Shown when the server has no Google app yet: the owner's one-time setup, in plain steps. */
 export function YouTubeSetup({ redirectUri }: { redirectUri: string }) {
   return (
-    <section aria-label="Set up YouTube" className="nexi-raised mb-10 rounded-band p-8">
-      <h2 className="flex items-center gap-2 text-[16px] font-bold">
-        <MonitorPlay size={18} aria-hidden="true" />
+    <section aria-label="Set up YouTube" className="rounded-lg bg-paper p-4 shadow-[0_0_0_1px_var(--line)]">
+      <h2 className="flex items-center gap-2 text-[14px] font-semibold">
+        <MonitorPlay size={16} aria-hidden="true" />
         One-time setup before YouTube can connect
       </h2>
-      <ol className="mt-4 list-decimal space-y-2 pl-6 text-[13px] leading-6">
+      <ol className="mt-3 list-decimal space-y-2 pl-4 text-[12px] leading-5 text-ink-soft">
         <li>Open console.cloud.google.com, create a project called Nexi.</li>
         <li>APIs and services, Library: enable “YouTube Data API v3” and “YouTube Analytics API”.</li>
         <li>OAuth consent screen: External, app name Nexi, add your own Gmail as a test user.</li>
         <li>
-          Credentials, Create, OAuth client ID, Web application. Authorised redirect URI: <code className="rounded bg-sand px-2 py-1 text-[12px]">{redirectUri}</code>
+          Credentials, Create, OAuth client ID, Web application. Authorised redirect URI: <code className="break-all rounded-sm bg-sand px-1 text-[11px] text-ink">{redirectUri}</code>
         </li>
         <li>Give Claude the Client ID and Client secret; they go only into the server’s private settings file.</li>
       </ol>
@@ -67,9 +67,9 @@ export function ChannelNumbers({ channel, yt }: { channel: StudioChannel; yt: Yo
       ]
     : [];
   return (
-    <section aria-label="Channel numbers" data-testid="channel-numbers" className="mb-10 space-y-4">
+    <section aria-label="Channel numbers" data-testid="channel-numbers" className="space-y-4">
       {errors.map((e) => (
-        <p key={e} role="alert" className="flex items-start gap-2 rounded-2xl bg-blush px-4 py-3 text-[13px] text-rust-deep">
+        <p key={e} role="alert" className="flex items-start gap-2 rounded-md bg-blush px-3 py-2 text-[13px] text-rust-deep">
           <CircleAlert size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
           {e.slice(channel.name.length + 2)}
         </p>
@@ -78,25 +78,25 @@ export function ChannelNumbers({ channel, yt }: { channel: StudioChannel; yt: Yo
         <p className="px-1 text-[13px] text-ink-soft">Linked to YouTube. The first numbers arrive within 30 minutes.</p>
       ) : (
         <>
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-2">
             {tiles.map((t) => (
-              <li key={t.label} className="nexi-raised flex items-center gap-3 rounded-[22px] px-4 py-4">
-                <t.icon size={16} aria-hidden="true" className="shrink-0 text-ink-soft" />
-                <span className="min-w-0">
-                  <span className="block truncate text-[20px] font-extrabold tracking-[-0.03em] tabular-nums">{t.value}</span>
+              <li key={t.label} className="rounded-md bg-paper px-3 py-3 shadow-[0_0_0_1px_var(--line)]">
+                <t.icon size={14} aria-hidden="true" className="text-ink-soft" />
+                <span className="mt-2 block min-w-0">
+                  <span className="block truncate text-[20px] font-semibold tracking-[-0.03em] tabular-nums">{t.value}</span>
                   <span className="block truncate text-[11px] text-ink-soft">{t.label}</span>
                 </span>
               </li>
             ))}
           </ul>
           {s.recent.length > 0 && (
-            <ul aria-label="Latest videos" className="nexi-raised divide-y divide-line rounded-band px-2">
+            <ul aria-label="Latest videos" className="divide-y divide-line rounded-md bg-paper shadow-[0_0_0_1px_var(--line)]">
               {s.recent.map((v) => (
-                <li key={v.id} className="flex items-center gap-4 px-4 py-3">
-                  <a href={`https://youtu.be/${v.id}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-[13px] font-medium hover:underline">
+                <li key={v.id} className="px-3 py-2">
+                  <a href={`https://youtu.be/${v.id}`} target="_blank" rel="noreferrer" className="block truncate text-[13px] font-medium hover:underline">
                     {v.title}
                   </a>
-                  <span className="shrink-0 text-[12px] tabular-nums text-ink-soft">
+                  <span className="block text-[11px] tabular-nums text-ink-soft">
                     {n(v.views)} views · {n(v.comments)} comments
                   </span>
                 </li>

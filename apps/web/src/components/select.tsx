@@ -91,7 +91,7 @@ export function Select(props: {
             setOpen(true);
           }
         }}
-        className={`flex w-full items-center gap-3 rounded-md border bg-cream px-3 py-3 text-left text-[14px] ${open ? "border-rust" : "border-line hover:border-ink-soft"}`}
+        className={`flex w-full items-center gap-3 rounded-md border bg-cream px-3 py-3 text-left text-[14px] ${open ? "border-rust" : "border-line hover:border-line-strong"}`}
       >
         <span id={`${id}-value`} className="min-w-0 flex-1 truncate">
           {selected ? (
@@ -146,7 +146,7 @@ export function Select(props: {
                     <span className={`block truncate ${isSel ? "font-semibold" : "font-semibold"}`}>{o.label}</span>
                     {o.hint && <span className="block truncate text-[12px] text-ink-soft">{o.hint}</span>}
                   </span>
-                  {isSel && <Check size={16} aria-hidden="true" className="shrink-0 text-rust" />}
+                  {isSel && <Check size={16} aria-hidden="true" className="shrink-0 text-rust-text" />}
                 </li>
               );
             })}

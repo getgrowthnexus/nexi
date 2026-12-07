@@ -56,15 +56,15 @@ export function NexiReply({ body }: { body: string }) {
             {b.text}
           </p>
         ) : b.decision ? (
-          <div key={i} className="rounded-md border border-rust-tint bg-blush px-3 py-2">
-            <p className="mb-1 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-rust">
+          <div key={i} className="rounded-md border-l-2 border-rust bg-blush px-4 py-3">
+            <p className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-rust-text">
               <CircleHelp size={14} aria-hidden="true" />
               {b.title}
             </p>
             <ul className="space-y-1">
               {b.items.map((it, j) => (
                 <li key={j} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rust" />
+                  <span aria-hidden="true" className="mt-[11px] h-1 w-3 shrink-0 rounded-full bg-rust" />
                   <span>{it}</span>
                 </li>
               ))}
@@ -72,11 +72,11 @@ export function NexiReply({ body }: { body: string }) {
           </div>
         ) : (
           <div key={i}>
-            {b.title && <p className="mb-1 text-[13px] font-semibold">{b.title}</p>}
+            {b.title && <p className="mb-2 text-[13px] font-semibold text-ink-soft">{b.title}</p>}
             <ul className="space-y-1">
               {b.items.map((it, j) => (
                 <li key={j} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink-soft/60" />
+                  <span aria-hidden="true" className="mt-[11px] h-1 w-3 shrink-0 rounded-full bg-line-strong" />
                   <span>{it}</span>
                 </li>
               ))}
@@ -106,7 +106,7 @@ function Popover({ open, onClose, children, label, wide = false }: { open: boole
   return (
     <>
       <div className="fixed inset-0 z-30" aria-hidden="true" onMouseDown={onClose} />
-      <div role="dialog" aria-label={label} className={`nexi-pop absolute bottom-full left-0 z-40 mb-2 max-h-[70vh] overflow-y-auto rounded-[24px] bg-paper p-2 shadow-pop ${wide ? "w-[360px]" : "w-[280px]"}`}>
+      <div role="dialog" aria-label={label} className={`nexi-pop absolute bottom-full left-0 z-40 mb-2 max-h-[70vh] overflow-y-auto rounded-lg bg-paper p-1 shadow-pop ${wide ? "w-[360px]" : "w-[300px]"}`}>
         {children}
       </div>
     </>
@@ -219,22 +219,22 @@ export function NexiChat(props: {
     rec.start();
   }
 
-  const toolBtn = "inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12px] font-medium text-ink-soft hover:bg-sand hover:text-ink";
+  const toolBtn = "inline-flex h-8 items-center gap-2 rounded-md px-2 text-[12px] font-medium text-ink-soft hover:bg-sand hover:text-ink";
 
   const composer = (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full">
       <form
         aria-label="Message Nexi"
         onSubmit={(e) => {
           e.preventDefault();
           void sendText(text);
         }}
-        className="nexi-raised relative rounded-[28px] p-3 focus-within:ring-1 focus-within:ring-ink-soft"
+        className="relative rounded-2xl bg-paper p-2 shadow-[0_0_0_1px_var(--line),0_8px_24px_-16px_#00000059] transition-shadow focus-within:shadow-[0_0_0_1px_var(--rust-fill),0_0_0_4px_var(--rust-tint)]"
       >
         {files.length > 0 && (
           <ul aria-label="Attached files" className="mb-2 flex flex-wrap gap-2 px-1">
             {files.map((f) => (
-              <li key={f.name} className="inline-flex items-center gap-2 rounded-2xl bg-sand py-2 pl-3 pr-1 text-[12px]">
+              <li key={f.name} className="inline-flex items-center gap-2 rounded-md bg-sand py-1 pl-3 pr-1 text-[12px]">
                 <FileText size={14} aria-hidden="true" />
                 <span className="max-w-[200px] truncate font-medium">{f.name}</span>
                 <span className="text-ink-soft">{Math.ceil(f.content.length / 1000)} KB</span>
@@ -249,7 +249,7 @@ export function NexiChat(props: {
           ref={inputRef}
           id="nexi-chat-input"
           aria-label="Message to Nexi"
-          rows={empty ? 3 : 2}
+          rows={2}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -259,11 +259,11 @@ export function NexiChat(props: {
             }
           }}
           placeholder="Nexi se kuch bhi poochein, ya kaam dein…"
-          className="block max-h-[216px] w-full resize-none bg-transparent px-3 py-2 text-[15px] leading-7 outline-none placeholder:text-ink-soft/70"
+          className="block max-h-[216px] w-full resize-none bg-transparent px-3 py-2 text-[15px] leading-7 outline-none placeholder:text-ink-soft"
         />
         <div className="mt-1 flex items-center gap-1">
           <div className="relative">
-            <button type="button" aria-label="More" aria-expanded={menu === "plus"} onClick={() => setMenu(menu === "plus" ? null : "plus")} className="grid h-9 w-9 place-items-center rounded-full text-ink-soft hover:bg-sand hover:text-ink">
+            <button type="button" aria-label="More" aria-expanded={menu === "plus"} onClick={() => setMenu(menu === "plus" ? null : "plus")} className="grid h-8 w-8 place-items-center rounded-md text-ink-soft hover:bg-sand hover:text-ink">
               <Plus size={18} aria-hidden="true" />
             </button>
             <Popover open={menu === "plus"} onClose={() => setMenu(null)} label="Add to the message">
@@ -273,7 +273,7 @@ export function NexiChat(props: {
                   setMenu(null);
                   fileRef.current?.click();
                 }}
-                className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[13px] hover:bg-sand"
+                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-[13px] hover:bg-sand"
               >
                 <Paperclip size={16} aria-hidden="true" />
                 <span className="flex-1">
@@ -281,7 +281,7 @@ export function NexiChat(props: {
                   <span className="block text-[11px] text-ink-soft">Text, CSV, JSON or code, up to 60 KB</span>
                 </span>
               </button>
-              <p className="px-3 pb-1 pt-3 text-[11px] font-medium text-ink-soft">Hand work to the team</p>
+              <p className="mx-2 mt-1 border-t border-line px-1 pb-1 pt-3 text-[12px] text-ink-soft">Hand work to the team</p>
               {STARTERS.map((st) => (
                 <button
                   key={st.label}
@@ -295,7 +295,7 @@ export function NexiChat(props: {
                       el?.setSelectionRange(st.text.length, st.text.length);
                     });
                   }}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[13px] font-medium hover:bg-sand"
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-[13px] font-medium hover:bg-sand"
                 >
                   <st.icon size={16} aria-hidden="true" />
                   {st.label}
@@ -325,7 +325,7 @@ export function NexiChat(props: {
             onClick={toggleMic}
             aria-pressed={listening}
             aria-label={listening ? "Stop voice input" : "Start voice input"}
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${listening ? "bg-rust text-on-rust" : "text-ink-soft hover:bg-sand hover:text-ink"}`}
+            className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${listening ? "bg-rust-deep text-white" : "text-ink-soft hover:bg-sand hover:text-ink"}`}
           >
             {listening ? <Square size={15} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
           </button>
@@ -333,7 +333,7 @@ export function NexiChat(props: {
             type="submit"
             disabled={sending || (!text.trim() && !files.length)}
             aria-label="Send"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-rust text-on-rust hover:bg-rust-hover disabled:opacity-30"
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${sending || text.trim() || files.length ? "nexi-orb text-on-rust shadow-[0_6px_16px_-6px_var(--rust-fill)] hover:brightness-110" : "bg-sand text-ink-soft"}`}
           >
             {sending ? <LoaderCircle size={17} aria-hidden="true" className="animate-spin" /> : <ArrowUp size={18} aria-hidden="true" />}
           </button>
@@ -349,30 +349,24 @@ export function NexiChat(props: {
 
   return (
     <section aria-label="Ask Nexi" className="flex min-h-0 flex-1 flex-col">
-      {/* Top bar: the numbers at a glance on the left, page actions on the right. */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2 pb-4">
-        <ul aria-label="At a glance" className="hidden min-w-0 flex-1 flex-wrap gap-2 sm:flex">
-          {props.hero.stats.map((s) => (
-            <li key={s.label} className="rounded-full bg-sand px-3 py-1 text-[12px] text-ink-soft">
-              <span className="font-bold tabular-nums text-ink">{s.value}</span> {s.label}
-            </li>
-          ))}
-        </ul>
-        <span className="flex-1 sm:hidden" />
+      {/* Toolbar: the day on the left, page actions on the right. No rule under it; space does the work. */}
+      <div className="flex h-14 shrink-0 items-center gap-2 px-4 sm:px-6">
+        <p className="flex-1 truncate text-[13px] text-ink-soft">{props.hero.date}</p>
         {props.topRight}
       </div>
-      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className={`mx-auto flex w-full max-w-3xl flex-col ${empty ? "min-h-full justify-center" : ""} gap-6 px-1 pb-6 pt-4`}>
-          {/* The greeting opens the conversation. */}
-          <header className={empty ? "text-center" : ""}>
-            <p className="text-[12px] text-ink-soft">{props.hero.date}</p>
-            <h1 className={`mt-2 font-extrabold leading-[1.05] tracking-[-0.05em] ${empty ? "text-[40px]" : "text-[28px]"}`}>{props.hero.hello}</h1>
-            <p className="mt-2 text-[14px] text-ink-soft">
-              {props.hero.line}
+
+      <div ref={listRef} className="nexi-noscroll min-h-0 flex-1 overflow-y-auto px-4 sm:px-8">
+        {/* One column. Avatars hang in a 48px gutter so every line of text shares one left edge. */}
+        <div className={`mx-auto flex w-full max-w-[760px] flex-col pb-6 ${empty ? "min-h-full justify-center" : "pt-6"}`}>
+          <header className="sm:pl-12">
+            <h1 className="nexi-display text-[40px] sm:text-[52px]">{props.hero.hello}</h1>
+            <p className="mt-3 max-w-[62ch] text-[15px] leading-7 text-ink-soft">
+              <span className="text-ink">{props.hero.line}</span>{" "}
+              <span aria-label="At a glance">{props.hero.stats.map((st) => `${st.value} ${st.label}`).join(", ")}.</span>
               {props.hero.impact && (
                 <>
                   {" "}
-                  <a href="/activity" data-testid="impact-line" className="font-medium text-ink underline-offset-4 hover:underline">
+                  <a href="/activity" data-testid="impact-line" className="underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink">
                     {props.hero.impact}
                   </a>
                 </>
@@ -380,82 +374,89 @@ export function NexiChat(props: {
             </p>
           </header>
 
-          {props.brief}
+          <div className="mt-8 space-y-8">
+            {props.brief}
 
-          {empty && (
-            <>
-              {composer}
-              <ul aria-label="Suggestions" className="flex flex-wrap justify-center gap-2">
-                {QUICK.map((q) => (
-                  <li key={q.text}>
-                    <button
-                      type="button"
-                      disabled={sending}
-                      title={q.hint}
-                      onClick={() => void sendText(q.text)}
-                      className="rounded-full border border-line px-4 py-2 text-[13px] font-medium text-ink-soft hover:border-ink-soft hover:text-ink disabled:opacity-50"
-                    >
-                      {q.text}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-
-          {!empty && (
-            <ol className="space-y-6" aria-live="polite">
-              {chat.map((l) => {
-                if (l.role === "owner") {
-                  const { text: said, files: att } = splitAttachments(l.body);
-                  return (
-                    <li key={l.id} className={`ml-auto flex max-w-[80%] flex-col items-end gap-1 ${l.id > newAfter ? "nexi-pop" : ""}`}>
-                      {att.map((f) => (
-                        <span key={f} className="inline-flex items-center gap-2 rounded-2xl bg-sand px-3 py-2 text-[12px] font-medium">
-                          <FileText size={14} aria-hidden="true" />
-                          {f}
-                        </span>
-                      ))}
-                      {said && <span className="whitespace-pre-wrap rounded-3xl rounded-br-md bg-rust px-5 py-3 text-[15px] leading-7 text-on-rust">{said}</span>}
-                      <time className="text-[11px] text-ink-soft" dateTime={l.createdAt}>
-                        {stamp(l.createdAt, tz)}
-                      </time>
-                    </li>
-                  );
-                }
-                return (
-                  <li key={l.id} className={`flex items-start gap-3 ${l.id > newAfter ? "nexi-pop" : ""}`}>
-                    <AgentAvatar id="manager" size={30} />
-                    <div className="min-w-0 flex-1 pt-1">
-                      <div className="text-[15px] leading-7">
-                        <NexiReply body={l.body} />
-                      </div>
-                      <div className="mt-2 flex items-center gap-2">
-                        <time className="text-[11px] text-ink-soft" dateTime={l.createdAt}>
+            {!empty && (
+              <ol className="space-y-8" aria-live="polite">
+                {chat.map((l) => {
+                  if (l.role === "owner") {
+                    const { text: said, files: att } = splitAttachments(l.body);
+                    return (
+                      <li key={l.id} className={`ml-auto flex max-w-[80%] flex-col items-end gap-1 ${l.id > newAfter ? "nexi-pop" : ""}`}>
+                        {att.map((f) => (
+                          <span key={f} className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-[12px] font-medium">
+                            <FileText size={14} aria-hidden="true" />
+                            {f}
+                          </span>
+                        ))}
+                        {said && <span className="whitespace-pre-wrap rounded-2xl rounded-br-sm bg-sand px-4 py-3 text-[15px] leading-7 text-ink">{said}</span>}
+                        <time className="text-[11px] tabular-nums text-ink-soft" dateTime={l.createdAt}>
                           {stamp(l.createdAt, tz)}
                         </time>
-                        <SpeakButton id={`chat-${l.id}`} agent="manager" text={toPlainText(l.body)} compact ariaLabel="Listen to Nexi's reply" />
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={l.id} className={`grid grid-cols-[28px_1fr] gap-x-4 sm:grid-cols-[32px_1fr] ${l.id > newAfter ? "nexi-pop" : ""}`}>
+                      <AgentAvatar id="manager" size={28} />
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-2 text-[13px]">
+                          <span className="font-semibold">Nexi</span>
+                          <time className="tabular-nums text-ink-soft" dateTime={l.createdAt}>
+                            {stamp(l.createdAt, tz)}
+                          </time>
+                          <SpeakButton id={`chat-${l.id}`} agent="manager" text={toPlainText(l.body)} compact ariaLabel="Listen to Nexi's reply" />
+                        </p>
+                        <div className="mt-1 text-[15px] leading-7">
+                          <NexiReply body={l.body} />
+                        </div>
                       </div>
-                    </div>
+                    </li>
+                  );
+                })}
+                {waitingForReply && (
+                  <li className="nexi-pop grid grid-cols-[28px_1fr] items-center gap-x-4 text-[13px] text-ink-soft sm:grid-cols-[32px_1fr]">
+                    <AgentAvatar id="manager" size={28} />
+                    <span className="flex items-center gap-2">
+                      <span className="flex gap-1" aria-hidden="true">
+                        {[0, 1, 2].map((i) => (
+                          <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-rust" style={{ animationDelay: `${i * 120}ms` }} />
+                        ))}
+                      </span>
+                      Nexi is thinking…
+                    </span>
                   </li>
-                );
-              })}
-              {waitingForReply && (
-                <li className="nexi-pop flex items-center gap-3 text-[13px] text-ink-soft">
-                  <AgentAvatar id="manager" size={30} />
-                  <span className="flex gap-1" aria-hidden="true">
-                    {[0, 1, 2].map((i) => (
-                      <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-soft" style={{ animationDelay: `${i * 120}ms` }} />
-                    ))}
-                  </span>
-                  Nexi is thinking…
-                </li>
-              )}
-            </ol>
-          )}
+                )}
+              </ol>
+            )}
+          </div>
         </div>
       </div>
-      {!empty && <div className="shrink-0 pb-1 pt-3">{composer}</div>}
+
+      {/* The composer is docked to the bottom of the sheet, aligned to the same text column. */}
+      <div className="relative shrink-0 bg-cream px-4 pb-4 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-gradient-to-t before:from-cream before:to-transparent sm:px-8">
+        <div className="mx-auto w-full max-w-[760px] sm:pl-12">
+          {empty && (
+            <ul aria-label="Suggestions" className="mb-3 flex flex-wrap gap-2">
+              {QUICK.map((q) => (
+                <li key={q.text}>
+                  <button
+                    type="button"
+                    disabled={sending}
+                    title={q.hint}
+                    onClick={() => void sendText(q.text)}
+                    className="rounded-md border border-line bg-paper px-3 py-1 text-[13px] text-ink-soft hover:border-line-strong hover:text-ink disabled:opacity-50"
+                  >
+                    {q.text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {composer}
+        </div>
+      </div>
     </section>
   );
 }

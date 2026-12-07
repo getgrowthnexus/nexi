@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { resetData, sql } from "./helpers";
+import { openTeam, ready, resetData, sql } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetData();
@@ -11,6 +11,8 @@ test("shows the latest brief, PC status, and records the visit as a brief reques
   await db`insert into settings (key, value) values ('latestBrief', ${db.json(brief)})`;
   await page.goto("/");
   await expect(page.getByTestId("brief-text").filter({ visible: true })).toHaveText(brief.text);
+  await ready(page);
+  await openTeam(page);
   await expect(page.getByText("Waiting for your PC")).toBeVisible();
   await expect
     .poll(async () => (await db`select value from settings where key = 'briefRequest'`).length, { timeout: 10_000 })

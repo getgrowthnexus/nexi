@@ -40,12 +40,12 @@ test("capture main screens", async ({ page }) => {
   }
   // Another theme, both modes, and the picker itself.
   await page.goto("/");
-  await page.evaluate(() => localStorage.setItem("nexi-theme", "lime"));
+  await page.evaluate(() => localStorage.setItem("nexi-theme", "sky"));
   for (const scheme of ["dark", "light"] as const) {
     await page.evaluate((m) => localStorage.setItem("theme", m), scheme);
     await page.reload();
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: out(`home-lime-${scheme}`) });
+    await page.screenshot({ path: out(`home-sky-${scheme}`) });
   }
   await page.goto("/settings");
   await page.waitForTimeout(800);
@@ -59,7 +59,7 @@ test("capture main screens", async ({ page }) => {
   await page.screenshot({ path: out("command-box") });
   await page.keyboard.press("Escape");
   await page.evaluate(() => {
-    localStorage.setItem("nexi-theme", "ink");
+    localStorage.setItem("nexi-theme", "saffron");
     localStorage.setItem("theme", "light");
   });
   await page.emulateMedia({ colorScheme: "light" });

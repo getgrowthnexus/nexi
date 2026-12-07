@@ -83,15 +83,15 @@ export function VoiceSettings({ initialVoices }: { initialVoices: Partial<Record
 
   return (
     <section aria-labelledby="voices-heading">
-      <SectionTitle id="voices-heading">Voices</SectionTitle>
-      <div className="rounded-band border border-line bg-paper p-4 shadow-soft sm:p-6">
+      <SectionTitle id="voices-heading" hint="Who sounds like whom when Nexi and the team speak.">Voices</SectionTitle>
+      <div className="rounded-lg border border-line bg-paper p-4 sm:p-6">
         {!status ? (
           <p className="flex items-center gap-2 text-[14px] text-ink-soft">
             <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> Checking your ElevenLabs connection
           </p>
         ) : !status.hasKey ? (
           <div className="flex gap-4">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blush text-rust">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blush text-rust-text">
               <KeyRound size={18} aria-hidden="true" />
             </span>
             <div className="space-y-2 text-[14px]">

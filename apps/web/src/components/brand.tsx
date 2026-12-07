@@ -11,21 +11,22 @@ export function NexiMark({ size = 28, className }: { size?: number; className?: 
 
 export function Wordmark() {
   return (
-    <span className="flex items-center gap-3">
-      <NexiMark size={28} />
-      <span className="text-[26px] font-black leading-none tracking-[-0.07em]">nexi</span>
+    <span className="flex items-center gap-2">
+      <NexiMark size={22} />
+      <span className="nexi-display text-[24px] leading-none">Nexi</span>
     </span>
   );
 }
 
-/** Section label: small and muted, above its card. */
-export function SectionTitle({ id, children, aside }: { id?: string; children: React.ReactNode; aside?: React.ReactNode }) {
+/** Section label: small and muted, above its card. In Settings it becomes the left column of a row. */
+export function SectionTitle({ id, children, aside, hint }: { id?: string; children: React.ReactNode; aside?: React.ReactNode; hint?: string }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3 px-1">
+    <div className="mb-3 flex items-end justify-between gap-3">
       <div>
-        <h2 id={id} className="text-[13px] font-semibold text-ink-soft">
+        <h2 id={id} className="text-[14px] font-semibold text-ink">
           {children}
         </h2>
+        {hint && <p className="mt-1 max-w-[30ch] text-[12px] leading-5 text-ink-soft">{hint}</p>}
       </div>
       {aside}
     </div>

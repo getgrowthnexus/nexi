@@ -16,7 +16,7 @@ const ERRORS: Record<string, string> = {
 };
 
 const input = "w-full rounded-md border border-line bg-paper px-3 py-3 text-[15px] outline-none focus:border-rust";
-const smallButton = "rounded-md border border-line px-3 py-2 text-[12px] font-semibold hover:border-ink-soft";
+const smallButton = "rounded-md border border-line px-3 py-2 text-[12px] font-semibold hover:border-line-strong";
 
 /** GitHub, Vercel and Netlify accounts Alice works with. Tokens go in once and never come back to the browser. */
 export function IntegrationsSettings({ initial }: { initial: IntegrationItem[] }) {
@@ -70,8 +70,8 @@ export function IntegrationsSettings({ initial }: { initial: IntegrationItem[] }
 
   return (
     <section aria-labelledby="integrations-heading">
-      <SectionTitle id="integrations-heading">Connected accounts</SectionTitle>
-      <div className="space-y-4 rounded-band border border-line bg-paper p-4 text-[14px] shadow-soft sm:p-6">
+      <SectionTitle id="integrations-heading" hint="Tokens Alice uses to push code and deploy.">Connected accounts</SectionTitle>
+      <div className="space-y-4 rounded-lg border border-line bg-paper p-4 text-[14px] sm:p-6">
         <p className="text-ink-soft">
           GitHub, Vercel and Netlify accounts Alice may use. Make a token on the provider&apos;s site and paste it here. Nexi keeps it encrypted and never shows it again.
         </p>

@@ -35,11 +35,11 @@ export function SearchButton() {
     <button
       type="button"
       onClick={openCommandPalette}
-      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[14px] font-medium text-ink-soft hover:bg-paper/60 hover:text-ink"
+      className="flex h-10 w-full max-w-[420px] items-center gap-3 rounded-md bg-paper px-3 text-[13px] text-ink-soft shadow-soft hover:text-ink hover:shadow-[0_0_0_1px_var(--line-strong)]"
     >
-      <Search size={18} aria-hidden="true" />
-      <span className="flex-1 text-left">Search</span>
-      <kbd className="rounded-md bg-sand px-2 py-1 text-[11px] font-medium">Ctrl K</kbd>
+      <Search size={16} aria-hidden="true" />
+      <span className="flex-1 text-left">Search or ask Nexi</span>
+      <kbd className="rounded-sm border border-line px-2 py-1 font-sans text-[11px] font-medium leading-none">Ctrl K</kbd>
     </button>
   );
 }
@@ -212,9 +212,9 @@ export function CommandPalette({ clients }: { clients: { id: number; name: strin
 }
 
 /** Phones: a search icon in the top bar opens the same command box. */
-export function SearchIcon() {
+export function SearchIcon({ className = "" }: { className?: string }) {
   return (
-    <button type="button" onClick={openCommandPalette} aria-label="Search" className="grid h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-sand hover:text-ink">
+    <button type="button" onClick={openCommandPalette} aria-label="Search" className={`${className} grid h-10 w-10 place-items-center rounded-md text-ink-soft hover:bg-sand hover:text-ink`}>
       <Search size={18} aria-hidden="true" />
     </button>
   );

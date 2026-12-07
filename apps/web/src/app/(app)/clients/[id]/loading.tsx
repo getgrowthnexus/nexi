@@ -1,5 +1,5 @@
-import { DetailSkeleton } from "@/components/skeleton";
+import { FrameSkeleton } from "@/components/skeleton";
 
 export default function Loading() {
-  return <DetailSkeleton />;
+  return <FrameSkeleton label="Loading client" right />;
 }

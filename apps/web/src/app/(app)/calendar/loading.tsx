@@ -1,5 +1,5 @@
-import { AgendaSkeleton } from "@/components/skeleton";
+import { FrameSkeleton } from "@/components/skeleton";
 
 export default function Loading() {
-  return <AgendaSkeleton />;
+  return <FrameSkeleton label="Loading calendar" left />;
 }

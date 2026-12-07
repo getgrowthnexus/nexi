@@ -1,5 +1,5 @@
-import { ListSkeleton } from "@/components/skeleton";
+import { FrameSkeleton } from "@/components/skeleton";
 
 export default function Loading() {
-  return <ListSkeleton label="Loading settings" />;
+  return <FrameSkeleton label="Loading settings" left />;
 }

@@ -53,3 +53,9 @@ export async function createOwner(api: APIRequestContext) {
   const ver = await api.post("/api/auth/two-factor/verify-totp", { data: { code }, headers });
   if (!ver.ok()) throw new Error(`2fa verify failed: ${ver.status()} ${await ver.text()}`);
 }
+
+/** The team switches and usage live in the top bar's team sheet; opens it. */
+export async function openTeam(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: "Team", exact: true }).click();
+  await page.getByRole("dialog", { name: "Your team" }).waitFor();
+}

@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { SideNav, TabBar } from "@/components/app-nav";
-import { Wordmark } from "@/components/brand";
+import { NexiMark, Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme";
 import { liveStatus } from "@/lib/home-data";
 import { agentSwitches } from "@/lib/agent-switches";
 import { usageView } from "@/lib/usage-data";
-import { TeamPanel } from "@/components/team-controls";
+import { PresenceBar } from "@/components/presence";
 import { CommandPalette, SearchButton, SearchIcon } from "@/components/command-palette";
 import { UndoToast } from "@/components/undo-toast";
 import { clientNames } from "@/lib/crm-data";
@@ -26,37 +27,44 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <TimezoneProvider tz={tz}>
-    <div className="min-h-screen md:grid md:grid-cols-[264px_1fr]">
+    <div className="min-h-screen md:grid md:grid-cols-[72px_1fr]">
+      {/* The rail sits on the chrome: mark, pages, then the mode switch and the owner at the foot. */}
       <div className="hidden md:block">
-      <aside className="sticky top-0 flex h-screen flex-col overflow-y-auto px-4 py-6">
-        <div className="px-3">
-          <Wordmark />
-        </div>
-        <div className="mt-8">
-          <SearchButton />
-        </div>
-        <nav aria-label="Main" className="mt-2">
-          <SideNav pending={status.pending} />
-        </nav>
-        <div className="mt-auto space-y-3 pt-8">
-          <TeamPanel status={status} switches={switches} usage={usage} poll />
-          <div className="flex items-center justify-between px-3">
-            <span className="truncate text-[12px] text-ink-soft">{session.user.name}</span>
+        <aside className="sticky top-0 flex h-screen flex-col items-stretch px-2 pb-3 pt-2">
+          <Link href="/" aria-label="Nexi home" className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-md text-ink hover:bg-sand">
+            <NexiMark size={24} />
+          </Link>
+          <nav aria-label="Main">
+            <SideNav pending={status.pending} />
+          </nav>
+          <div className="mt-auto flex flex-col items-center gap-2">
             <ThemeToggle />
+            <span title={session.user.name} className="grid h-8 w-8 place-items-center rounded-full bg-sand text-[12px] font-semibold text-ink-soft">
+              {session.user.name.slice(0, 1).toUpperCase()}
+            </span>
           </div>
-        </div>
-      </aside>
+        </aside>
       </div>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-cream/90 px-4 py-3 backdrop-blur md:hidden">
-        <Wordmark />
-        <span className="flex items-center gap-1">
-          <SearchIcon />
-          <ThemeToggle />
-        </span>
-      </header>
-
-      <div className="min-w-0 pb-24 md:pb-0">{children}</div>
+      <div className="flex min-h-screen min-w-0 flex-col md:pb-2 md:pr-2">
+        {/* Top bar, also on the chrome: search on the left, the team on duty on the right. */}
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 bg-chrome/90 px-3 backdrop-blur md:px-1">
+          <Link href="/" aria-label="Nexi home" className="md:hidden">
+            <Wordmark />
+          </Link>
+          <div className="hidden flex-1 md:block">
+            <SearchButton />
+          </div>
+          <span className="flex-1 md:hidden" />
+          <SearchIcon className="md:hidden" />
+          <PresenceBar status={status} switches={switches} usage={usage} />
+          <span className="md:hidden">
+            <ThemeToggle />
+          </span>
+        </header>
+        {/* The sheet: every page lives on this one framed surface. */}
+        <div className="nexi-sheet min-w-0 flex-1 rounded-t-xl pb-24 md:rounded-xl md:pb-0">{children}</div>
+      </div>
       <TabBar pending={status.pending} />
       <CommandPalette clients={clients} />
       <UndoToast />

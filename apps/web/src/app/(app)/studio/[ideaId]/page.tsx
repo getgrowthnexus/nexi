@@ -22,7 +22,7 @@ export default async function ScriptPage({ params }: PageProps<"/studio/[ideaId]
         <ArrowLeft size={15} aria-hidden="true" />
         {idea.channel.name}
       </Link>
-      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.045em]">{idea.title}</h1>
+      <h1 className="nexi-display text-[40px] leading-tight tracking-[-0.045em]">{idea.title}</h1>
       <p className="mt-2 text-[14px] text-ink-soft">“{idea.hook}”</p>
       {idea.script && <p className="mt-2 text-[12px] text-ink-soft">{`About ${words.toLocaleString("en")} spoken words, ~${minutes} min of narration`}</p>}
 
@@ -43,7 +43,7 @@ export default async function ScriptPage({ params }: PageProps<"/studio/[ideaId]
             <div data-testid="script" className="space-y-3 text-[15px] leading-7">
               {idea.script.split("\n").map((line, i) =>
                 /^\[.*\]/.test(line.trim()) ? (
-                  <h3 key={i} className="pt-4 text-[12px] font-bold uppercase tracking-wide text-ink-soft">
+                  <h3 key={i} className="pt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                     {line.trim()}
                   </h3>
                 ) : /^VISUAL:/i.test(line.trim()) ? (

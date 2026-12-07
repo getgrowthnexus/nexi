@@ -25,15 +25,15 @@ export type AgentProfile = {
 };
 
 export const TEAM: readonly AgentProfile[] = [
-  { id: "manager", name: "Nexi", role: "Team lead", phase: 1, tone: "var(--rust)" },
-  { id: "whatsapp-client", name: "Zen", role: "Client chats", phase: 1, tone: "#5f8a6b" },
-  { id: "reply-writer", name: "Dona", role: "Writes replies", phase: 1, tone: "#b4825a" },
-  { id: "guide", name: "Betsy", role: "Explains things", phase: 1, tone: "#7a6aa0" },
-  { id: "coding", name: "Alice", role: "Code and deploys", phase: 2, tone: "#4f7a96" },
-  { id: "tester", name: "Iqra", role: "Checks the work", phase: 2, tone: "#8a7a4f" },
-  { id: "youtube", name: "Mahi", role: "YouTube channels", phase: 3, tone: "#a85466" },
-  { id: "pc", name: "Laila", role: "Works on your PC", phase: 4, tone: "#5e6e7a" },
-  { id: "doer", name: "Noor", role: "Everything else", phase: 2, tone: "#9a6a3f" },
+  { id: "manager", name: "Nexi", role: "Team lead", phase: 1, tone: "var(--agent-nexi)" },
+  { id: "whatsapp-client", name: "Zen", role: "Client chats", phase: 1, tone: "var(--agent-zen)" },
+  { id: "reply-writer", name: "Dona", role: "Writes replies", phase: 1, tone: "var(--agent-dona)" },
+  { id: "guide", name: "Betsy", role: "Explains things", phase: 1, tone: "var(--agent-betsy)" },
+  { id: "coding", name: "Alice", role: "Code and deploys", phase: 2, tone: "var(--agent-alice)" },
+  { id: "tester", name: "Iqra", role: "Checks the work", phase: 2, tone: "var(--agent-iqra)" },
+  { id: "youtube", name: "Mahi", role: "YouTube channels", phase: 3, tone: "var(--agent-mahi)" },
+  { id: "pc", name: "Laila", role: "Works on your PC", phase: 4, tone: "var(--agent-laila)" },
+  { id: "doer", name: "Noor", role: "Everything else", phase: 2, tone: "var(--agent-noor)" },
 ] as const;
 
 export function agentName(id: string): string {

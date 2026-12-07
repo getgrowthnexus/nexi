@@ -3,7 +3,7 @@ import { approvals, auditLog, clients, codingTasks, getDb, messages } from "@nex
 import { desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { describeActivity, type ActivityGroup, type ActivityLine, type ActivityNames } from "./activity-text";
 
-export type ActivityItem = ActivityLine & { id: number; at: string };
+export type ActivityItem = ActivityLine & { id: number; at: string; actor: string };
 
 /** The latest things the team and the owner did, as plain sentences (routine agent runs left out). */
 export async function activityFeed(show: ActivityGroup | "all", limit = 150): Promise<ActivityItem[]> {
@@ -44,7 +44,7 @@ export async function activityFeed(show: ActivityGroup | "all", limit = 150): Pr
   for (const r of rows) {
     const line = describeActivity({ ...r, at: r.at.toISOString() }, names);
     if (!line || (show !== "all" && line.group !== show)) continue;
-    out.push({ ...line, id: r.id, at: r.at.toISOString() });
+    out.push({ ...line, id: r.id, at: r.at.toISOString(), actor: r.actor });
     if (out.length >= limit) break;
   }
   return out;

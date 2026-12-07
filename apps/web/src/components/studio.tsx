@@ -23,7 +23,7 @@ export function useRefreshWhile(active: boolean) {
   }, [active, router]);
 }
 
-const input = "w-full rounded-2xl border border-line bg-cream px-4 py-3 text-[14px] outline-none focus:border-ink-soft";
+const input = "w-full rounded-md border border-line bg-cream px-3 py-2 text-[14px] outline-none focus:border-rust";
 
 export function AddChannel({ first = false }: { first?: boolean }) {
   const router = useRouter();
@@ -35,16 +35,16 @@ export function AddChannel({ first = false }: { first?: boolean }) {
 
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line">
+      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-md border border-dashed border-line-strong px-3 py-2 text-[13px] font-medium text-ink-soft hover:bg-sand hover:text-ink">
         <Plus size={15} aria-hidden="true" />
         Add channel
       </button>
     );
 
-  return (
+  const form = (
     <form
       aria-label="New channel"
-      className="nexi-raised nexi-pop w-full space-y-4 rounded-band p-8"
+      className={`nexi-pop w-full space-y-4 rounded-lg bg-paper p-6 ${first ? "shadow-[0_0_0_1px_var(--line)]" : "shadow-pop"}`}
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -59,7 +59,7 @@ export function AddChannel({ first = false }: { first?: boolean }) {
       <div className="flex items-center gap-3">
         <AgentAvatar id="youtube" size={36} />
         <div className="flex-1">
-          <h2 className="text-[16px] font-bold">{first ? "Tell Mahi about your first channel" : "New channel"}</h2>
+          <h2 className="text-[16px] font-semibold">{first ? "Tell Mahi about your first channel" : "New channel"}</h2>
           <p className="text-[13px] text-ink-soft">The more she knows, the better the ideas.</p>
         </div>
         {!first && (
@@ -95,11 +95,17 @@ export function AddChannel({ first = false }: { first?: boolean }) {
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50">
+      <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50">
         {busy ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <Check size={15} aria-hidden="true" />}
         Save channel
       </button>
     </form>
+  );
+  if (first) return <div className="mx-auto w-full max-w-2xl p-6">{form}</div>;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <div className="w-full max-w-xl">{form}</div>
+    </div>
   );
 }
 
@@ -126,132 +132,142 @@ export function StudioBoard({ channel, ideas, ideasPending, lastError }: { chann
     router.refresh();
   }
 
+  const ideasCol = ideas.filter((i) => i.status === "new" || i.status === "failed");
+  const writingCol = ideas.filter((i) => i.status === "scripting");
   const scripted = ideas.filter((i) => i.status === "scripted");
-  const open = ideas.filter((i) => i.status !== "scripted");
+
+  const ideaCard = (i: StudioIdea) => {
+    const st = STATUS[i.status] ?? STATUS.new!;
+    const writing = i.status === "scripting";
+    return (
+      <li key={i.id} data-testid="studio-idea" className="nexi-pop rounded-lg bg-paper p-4 shadow-[0_0_0_1px_var(--line)]" style={writing ? { boxShadow: "inset 3px 0 0 var(--agent-mahi), 0 0 0 1px var(--line)" } : undefined}>
+        <span className={`inline-block rounded-sm px-2 py-0.5 text-[11px] font-semibold ${st.cls}`}>{st.label}</span>
+        <h3 className="mt-2 text-[14px] font-semibold leading-snug">{i.title}</h3>
+        <p className="mt-2 text-[13px] leading-6">“{i.hook}”</p>
+        <p className="mt-1 text-[12px] leading-5 text-ink-soft">{i.why}</p>
+        {!writing && (
+          <div className="mt-4 flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => act(`s${i.id}`, "/api/studio/requests", { kind: "script", ideaId: i.id })}
+              className="inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-md bg-rust px-3 text-[12px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
+            >
+              {busy === `s${i.id}` ? <LoaderCircle size={14} aria-hidden="true" className="animate-spin" /> : <Wand2 size={14} aria-hidden="true" />}
+              {i.status === "failed" ? "Try again" : "Write script"}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              aria-label={`Drop ${i.title}`}
+              onClick={() => act(`d${i.id}`, `/api/studio/ideas/${i.id}`, { action: "drop" })}
+              className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-[12px] font-medium text-ink-soft hover:bg-sand hover:text-rust-deep"
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              Drop
+            </button>
+          </div>
+        )}
+        {writing && (
+          <p className="mt-4 flex items-center gap-2 text-[12px] text-ink-soft">
+            <LoaderCircle size={14} aria-hidden="true" className="animate-spin" />
+            Writing…
+          </p>
+        )}
+      </li>
+    );
+  };
+
+  const col = (id: string, title: string, count: number, children: React.ReactNode, empty: string) => (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col">
+      <h2 id={id} className="flex h-10 items-center gap-2 px-1 text-[13px] font-semibold">
+        {title}
+        <span className="rounded-sm bg-sand px-2 text-[11px] text-ink-soft">{count}</span>
+      </h2>
+      {count === 0 && !(id === "ideas-heading" && ideasPending) ? <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-[12px] text-ink-soft">{empty}</p> : children}
+    </section>
+  );
 
   return (
-    <div className="space-y-10">
-      <section aria-label="Ask Mahi" className="nexi-raised rounded-band p-8">
-        <div className="flex items-start gap-4">
-          <AgentAvatar id="youtube" size={44} ring={ideasPending ? "online" : undefined} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] text-ink-soft">{[channel.niche, channel.audience, channel.style, channel.language].filter(Boolean).join(" · ")}</p>
-            <h2 className="mt-1 text-[20px] font-bold tracking-[-0.03em]">{ideasPending ? "Mahi is finding ideas…" : "What should Mahi look for?"}</h2>
-            <form
-              className="mt-4 flex flex-col gap-3 sm:flex-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act("ideas", "/api/studio/requests", { kind: "ideas", channelId: channel.id, note: note.trim() || undefined }).then(() => setNote(""));
-              }}
+    <div>
+      <section aria-label="Ask Mahi" className="border-b border-line px-6 py-4">
+        <div className="flex items-center gap-4">
+          <AgentAvatar id="youtube" size={32} ring={ideasPending ? "online" : undefined} />
+          <h2 className="shrink-0 text-[14px] font-semibold">{ideasPending ? "Mahi is finding ideas…" : "What should Mahi look for?"}</h2>
+          <form
+            className="flex min-w-0 flex-1 gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void act("ideas", "/api/studio/requests", { kind: "ideas", channelId: channel.id, note: note.trim() || undefined }).then(() => setNote(""));
+            }}
+          >
+            <input
+              aria-label="Direction for Mahi"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={ideasPending}
+              placeholder="Optional: “more on the Mughals”, “mysteries”, “shorts under 60s”…"
+              className={`${input} min-w-0 flex-1`}
+            />
+            <button
+              type="submit"
+              disabled={ideasPending || busy !== null}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
             >
-              <input
-                aria-label="Direction for Mahi"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                disabled={ideasPending}
-                placeholder="Optional: “more on the Mughals”, “mysteries”, “shorts under 60s”…"
-                className={`${input} flex-1`}
-              />
-              <button
-                type="submit"
-                disabled={ideasPending || busy !== null}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-rust px-5 py-3 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
-              >
-                {ideasPending || busy === "ideas" ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <Sparkles size={15} aria-hidden="true" />}
-                Get 5 ideas
-              </button>
-            </form>
-            {(error || lastError) && (
-              <p role="alert" className="mt-3 text-[13px] text-rust-deep">
-                {error ?? `Last try failed: ${lastError}`}
-              </p>
-            )}
-          </div>
+              {ideasPending || busy === "ideas" ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <Sparkles size={15} aria-hidden="true" />}
+              Get 5 ideas
+            </button>
+          </form>
         </div>
+        {(error || lastError) && (
+          <p role="alert" className="mt-2 text-[13px] text-rust-deep">
+            {error ?? `Last try failed: ${lastError}`}
+          </p>
+        )}
       </section>
 
-      {ideasPending && ideas.length === 0 && (
-        <ul aria-hidden="true" className="grid gap-4 md:grid-cols-2">
-          {[0, 1].map((i) => (
-            <li key={i} className="nexi-raised space-y-3 rounded-[24px] p-6">
-              <div className="nexi-skeleton h-5 w-2/3" />
-              <div className="nexi-skeleton h-4 w-full" />
-              <div className="nexi-skeleton h-4 w-5/6" />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {scripted.length > 0 && (
-        <section aria-labelledby="scripts-heading">
-          <h2 id="scripts-heading" className="mb-4 px-1 text-[13px] font-semibold text-ink-soft">
-            Scripts ({scripted.length})
-          </h2>
-          <ul className="nexi-raised divide-y divide-line rounded-band px-2">
+      <div className="@container p-6"><div className="grid gap-6 @lg:grid-cols-2 @2xl:grid-cols-3">
+        {col(
+          "ideas-heading",
+          "Ideas",
+          ideasCol.length,
+          <ul className="space-y-3">
+            {ideasPending &&
+              [0, 1].map((k) => (
+                <li key={`sk${k}`} aria-hidden="true" className="space-y-3 rounded-lg bg-paper p-4 shadow-[0_0_0_1px_var(--line)]">
+                  <div className="nexi-skeleton h-4 w-2/3" />
+                  <div className="nexi-skeleton h-3 w-full" />
+                  <div className="nexi-skeleton h-3 w-5/6" />
+                </li>
+              ))}
+            {ideasCol.map(ideaCard)}
+          </ul>,
+          "No ideas yet. Ask Mahi above, with or without a direction.",
+        )}
+        {col("writing-heading", "Writing", writingCol.length, <ul className="space-y-3">{writingCol.map(ideaCard)}</ul>, "Pick an idea and press Write script.")}
+        {col(
+          "scripts-heading",
+          "Scripts ready",
+          scripted.length,
+          <ul className="space-y-2">
             {scripted.map((i) => (
               <li key={i.id}>
-                <Link href={`/studio/${i.id}`} className="flex items-center gap-4 rounded-2xl px-4 py-4 hover:bg-cream/60">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ok-tint text-ok">
-                    <FileText size={17} aria-hidden="true" />
+                <Link href={`/studio/${i.id}`} className="flex items-center gap-3 rounded-lg bg-paper p-3 shadow-[0_0_0_1px_var(--line)] hover:bg-sand">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-ok-tint text-ok">
+                    <FileText size={15} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold">{i.title}</span>
+                    <span className="block truncate text-[13px] font-semibold">{i.title}</span>
                     <span className="block truncate text-[12px] text-ink-soft">{i.hook}</span>
                   </span>
-                  <span className="text-[12px] font-medium text-ink-soft">Open</span>
                 </Link>
               </li>
             ))}
-          </ul>
-        </section>
-      )}
-
-      {open.length > 0 && (
-        <section aria-labelledby="ideas-heading">
-          <h2 id="ideas-heading" className="mb-4 px-1 text-[13px] font-semibold text-ink-soft">
-            Ideas ({open.length})
-          </h2>
-          <ul className="grid gap-4 md:grid-cols-2">
-            {open.map((i) => {
-              const st = STATUS[i.status] ?? STATUS.new!;
-              const writing = i.status === "scripting";
-              return (
-                <li key={i.id} data-testid="studio-idea" className="nexi-raised nexi-pop flex flex-col rounded-[24px] p-6">
-                  <span className={`self-start rounded-full px-3 py-1 text-[11px] font-semibold ${st.cls}`}>{st.label}</span>
-                  <h3 className="mt-3 text-[16px] font-bold leading-snug tracking-[-0.02em]">{i.title}</h3>
-                  <p className="mt-2 text-[13px] leading-6">“{i.hook}”</p>
-                  <p className="mt-2 flex-1 text-[12px] leading-5 text-ink-soft">{i.why}</p>
-                  <div className="mt-4 flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={writing || busy !== null}
-                      onClick={() => act(`s${i.id}`, "/api/studio/requests", { kind: "script", ideaId: i.id })}
-                      className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
-                    >
-                      {writing || busy === `s${i.id}` ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <Wand2 size={15} aria-hidden="true" />}
-                      {writing ? "Writing…" : i.status === "failed" ? "Try again" : "Write script"}
-                    </button>
-                    {!writing && (
-                      <button
-                        type="button"
-                        disabled={busy !== null}
-                        aria-label={`Drop ${i.title}`}
-                        onClick={() => act(`d${i.id}`, `/api/studio/ideas/${i.id}`, { action: "drop" })}
-                        className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-medium text-ink-soft hover:bg-sand hover:text-rust-deep"
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                        Drop
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {!ideasPending && ideas.length === 0 && <p className="px-1 text-[14px] text-ink-soft">No ideas yet. Ask Mahi above, with or without a direction.</p>}
+          </ul>,
+          "Finished scripts land here.",
+        )}
+      </div>
+      </div>
     </div>
   );
 }
@@ -266,7 +282,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line"
+      className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[13px] font-medium hover:border-line-strong hover:bg-sand"
     >
       {done ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
       {done ? "Copied" : label}

@@ -18,27 +18,33 @@ function useActive() {
   return (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 }
 
-/** Vertical list for the desktop sidebar. */
+/**
+ * The desktop rail: icon over a small label, the current page marked by a filled tile and a bar on the
+ * rail's edge. Home carries the count of decisions waiting.
+ */
 export function SideNav({ pending }: { pending: number }) {
   const isActive = useActive();
   return (
-    <ul className="space-y-1">
+    <ul className="flex flex-col gap-1">
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = isActive(href);
         return (
-          <li key={href}>
+          <li key={href} className="relative">
+            {active && <span aria-hidden="true" className="absolute -left-2 top-2 bottom-2 w-[3px] rounded-r-full bg-ink" />}
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-[14px] font-medium transition-colors ${
-                active ? "nexi-raised text-ink" : "text-ink-soft hover:bg-paper/60 hover:text-ink"
+              className={`group relative flex flex-col items-center gap-1 rounded-md px-1 py-2 text-[11px] font-medium ${
+                active ? "text-ink" : "text-ink-soft hover:text-ink"
               }`}
             >
-              <Icon size={18} strokeWidth={2} aria-hidden="true" />
+              <span className={`grid h-8 w-10 place-items-center rounded-md ${active ? "bg-sand" : "group-hover:bg-sand/60"}`}>
+                <Icon size={18} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
+              </span>
               <span className="flex-1">{label}</span>
               {href === "/" && pending > 0 && (
                 <span
-                  className="min-w-5 rounded-full px-2 text-center text-[11px] font-semibold tabular-nums text-ink-soft"
+                  className="absolute right-1 top-1 min-w-4 rounded-full bg-rust px-1 text-center text-[10px] font-semibold leading-4 tabular-nums text-on-rust"
                   aria-label={`${pending} waiting for approval`}
                 >
                   {pending}
@@ -56,7 +62,7 @@ export function SideNav({ pending }: { pending: number }) {
 export function TabBar({ pending }: { pending: number }) {
   const isActive = useActive();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-cream/90 backdrop-blur md:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-cream/95 backdrop-blur md:hidden">
       <ul className="grid grid-cols-7 pb-[env(safe-area-inset-bottom)]">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
@@ -65,12 +71,14 @@ export function TabBar({ pending }: { pending: number }) {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-1 py-3 text-[10px] font-semibold ${active ? "text-rust" : "text-ink-soft"}`}
+                className={`relative flex flex-col items-center gap-1 py-2 text-[10px] font-medium ${active ? "text-ink" : "text-ink-soft"}`}
               >
-                <Icon size={21} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+                <span className={`grid h-7 w-10 place-items-center rounded-md ${active ? "bg-sand" : ""}`}>
+                  <Icon size={19} strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
+                </span>
                 {label}
                 {href === "/" && pending > 0 && (
-                  <span className="absolute right-[calc(50%-20px)] top-2 h-2 w-2 rounded-full bg-rust" aria-hidden="true" />
+                  <span className="absolute right-[calc(50%-18px)] top-1 h-2 w-2 rounded-full bg-rust" aria-hidden="true" />
                 )}
               </Link>
             </li>

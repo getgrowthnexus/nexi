@@ -76,7 +76,7 @@ export default async function Home() {
 
   return (
     // No page scroll: Home is one full-height conversation (phones: minus the top bar and the tab bar).
-    <main className="mx-auto flex h-[calc(100dvh-9.5rem)] max-w-[1480px] flex-col gap-4 overflow-hidden px-4 py-4 sm:px-8 md:h-dvh lg:px-12 lg:py-6">
+    <main className="flex h-[calc(100dvh-3.5rem-4.5rem)] flex-col overflow-hidden rounded-t-xl md:rounded-xl md:h-[calc(100dvh-4rem)]">
       <HomeLive
         greeting={greetingText}
         meeting={<MeetingButton meeting={(meeting as Meeting | undefined) ?? null} />}

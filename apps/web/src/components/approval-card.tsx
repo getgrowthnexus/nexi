@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { stamp, useTimezone } from "./timezone";
 import { announceApproved } from "./undo-toast";
+import { AgentAvatar, agentColor } from "./agent-avatar";
+import type { AgentId } from "@nexi/shared";
 import { MonitorPlay, AlarmClock, Check, CircleAlert, FileText, LoaderCircle, MessageCircle, Pencil, Receipt, RotateCcw, Trash2, Wallet, X, type LucideIcon, Code2 } from "lucide-react";
 
 export type ApprovalView = {
@@ -18,10 +20,10 @@ export type ApprovalView = {
   snoozedUntil?: string | null;
 };
 
-const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string; noEdit?: boolean }> = {
-  client_reply: { label: "Client reply", icon: MessageCircle, draftBy: "Dona's draft" },
-  yt_comment_reply: { label: "YouTube comment", icon: MonitorPlay, draftBy: "Mahi's draft" },
-  coding_start: { label: "Start coding", icon: Code2, noEdit: true },
+const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string; agent?: AgentId; noEdit?: boolean }> = {
+  client_reply: { label: "Client reply", icon: MessageCircle, draftBy: "Dona's draft", agent: "reply-writer" },
+  yt_comment_reply: { label: "YouTube comment", icon: MonitorPlay, draftBy: "Mahi's draft", agent: "youtube" },
+  coding_start: { label: "Start coding", icon: Code2, agent: "coding", noEdit: true },
   send_file: { label: "Send file", icon: FileText },
   payment: { label: "Payment", icon: Wallet },
   invoice: { label: "Invoice", icon: Receipt },
@@ -86,11 +88,11 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
     >
       <header>
         <p className="flex items-center gap-2 text-[12px] text-ink-soft">
-          <Icon size={14} aria-hidden="true" />
+          {kind.agent ? <AgentAvatar id={kind.agent} size={18} /> : <Icon size={14} aria-hidden="true" />}
           {kind.label}
           {kind.draftBy && !editing ? ` · ${kind.draftBy}` : ""}
         </p>
-        <h3 className="mt-2 truncate text-[22px] font-bold tracking-[-0.03em]">{approval.clientName ?? kind.label}</h3>
+        <h3 className="mt-2 truncate nexi-display text-[30px] leading-tight">{approval.clientName ?? kind.label}</h3>
         <p className="mt-1 text-[13px] leading-6 text-ink-soft">{approval.reason}</p>
       </header>
 
@@ -111,10 +113,10 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={4}
-            className="w-full rounded-2xl border border-line bg-blush p-5 text-[14px] leading-7"
+            className="w-full rounded-md border border-line bg-cream p-4 text-[14px] leading-7"
           />
         ) : (
-          <blockquote className="whitespace-pre-wrap rounded-2xl bg-blush p-5 text-[14px] leading-7">{approval.preview}</blockquote>
+          <blockquote className="whitespace-pre-wrap rounded-md bg-cream p-4 text-[14px] leading-7" style={{ boxShadow: `inset 3px 0 0 ${kind.agent ? agentColor(kind.agent) : "var(--line-strong)"}, 0 0 0 1px var(--line)` }}>{approval.preview}</blockquote>
         )}
       </div>
 
@@ -131,7 +133,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
             disabled={busy !== null || leaving !== null}
             data-action="approve"
             onClick={() => decide("retry")}
-            className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
           >
             {busy === "retry" ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <RotateCcw size={16} aria-hidden="true" />}
             Retry
@@ -143,7 +145,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
           disabled={busy !== null || leaving !== null}
           data-action="approve"
           onClick={() => decide("approve")}
-          className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
         >
           {busy === "approve" ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <Check size={16} aria-hidden="true" />}
           {editing ? "Approve edited" : "Approve"}
@@ -154,7 +156,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
           disabled={busy !== null || leaving !== null}
           data-action="edit"
           onClick={() => setEditing((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line"
+          className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[13px] font-medium hover:border-line-strong hover:bg-sand"
         >
           <Pencil size={15} aria-hidden="true" />
           {editing ? "Cancel edit" : "Edit"}
@@ -164,7 +166,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
           <button
             type="button"
             onClick={() => snooze(null)}
-            className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line"
+            className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[13px] font-medium hover:border-line-strong hover:bg-sand"
           >
             <AlarmClock size={15} aria-hidden="true" />
             Show now
@@ -175,7 +177,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
             aria-expanded={later}
             data-action="later"
             onClick={() => setLater((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-md bg-sand px-4 py-2 text-[13px] font-medium hover:bg-line"
+            className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[13px] font-medium hover:border-line-strong hover:bg-sand"
           >
             <AlarmClock size={15} aria-hidden="true" />
             Later
@@ -186,7 +188,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
           disabled={busy !== null || leaving !== null}
           data-action="reject"
           onClick={() => decide("reject")}
-          className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-[13px] font-medium text-ink-soft hover:bg-paper hover:text-rust-deep"
+          className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-[13px] font-medium text-ink-soft hover:bg-rust-deep/10 hover:text-rust-deep"
         >
           {busy === "reject" ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <X size={15} aria-hidden="true" />}
           Reject
@@ -206,7 +208,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
               ["Tomorrow", 1440],
             ] as const
           ).map(([label, minutes]) => (
-            <button key={label} type="button" onClick={() => snooze(minutes)} className="rounded-full bg-paper px-4 py-2 text-[12px] font-medium shadow-soft hover:text-ink">
+            <button key={label} type="button" onClick={() => snooze(minutes)} className="rounded-sm border border-line px-3 py-1 text-[12px] font-medium hover:bg-sand">
               {label}
             </button>
           ))}

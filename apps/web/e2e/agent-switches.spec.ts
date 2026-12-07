@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ORIGIN, ready, resetData, sql } from "./helpers";
+import { openTeam, ORIGIN, ready, resetData, sql } from "./helpers";
 
 const switches = async () => {
   const db = sql();
@@ -16,6 +16,7 @@ test("turning Dona off asks for how long, saves it and shows when she is back", 
   await page.setViewportSize({ width: 1360, height: 800 });
   await page.goto("/");
   await ready(page);
+  await openTeam(page);
   await page.getByRole("switch", { name: "Dona on or off" }).click();
   await page.getByRole("button", { name: "24 hours" }).click();
   await expect(page.getByRole("switch", { name: "Dona on or off" })).toHaveAttribute("aria-checked", "false");
@@ -33,11 +34,13 @@ test("pause all stops every agent until resumed, and the state survives a reload
   await page.setViewportSize({ width: 1360, height: 800 });
   await page.goto("/");
   await ready(page);
+  await openTeam(page);
   await page.getByRole("button", { name: "Pause all" }).click();
   await page.getByRole("button", { name: "Until I turn it on" }).click();
   await expect(page.getByTestId("paused-banner").filter({ visible: true })).toContainText("Everything is paused");
   await page.reload();
   await ready(page);
+  await openTeam(page);
   for (const name of ["Zen", "Dona", "Alice", "Daily brief"]) {
     await expect(page.getByRole("switch", { name: `${name} on or off` })).toHaveAttribute("aria-checked", "false");
   }
@@ -72,6 +75,7 @@ test("Home shows usage per Claude login and the voice budget", async ({ page }) 
   await page.setViewportSize({ width: 1360, height: 800 });
   await page.goto("/");
   await ready(page);
+  await openTeam(page);
   const meter = page.getByTestId("usage-meter").filter({ visible: true });
   await expect(meter).toContainText("Main login");
   await expect(meter).toContainText("2 runs in 5 h");
@@ -84,5 +88,7 @@ test("the team panel shows what an agent is doing right now", async ({ page }) =
   await db`insert into agent_runs (agent, account, status) values ('whatsapp-client', 'general', 'running')`;
   await db.end();
   await page.goto("/activity");
+  await ready(page);
+  await openTeam(page);
   await expect(page.getByTestId("team-state-zen").filter({ visible: true }).first()).toContainText("Reading a message");
 });

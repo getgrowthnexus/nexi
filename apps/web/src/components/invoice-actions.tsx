@@ -31,7 +31,7 @@ export function InvoiceActions({ invoiceId, status }: { invoiceId: number; statu
         type="button"
         onClick={request}
         disabled={state === "busy"}
-        className="rounded-md border border-line bg-cream px-3 py-2 text-[13px] font-semibold hover:border-ink-soft disabled:opacity-50"
+        className="rounded-md border border-line bg-cream px-3 py-2 text-[13px] font-semibold hover:border-line-strong disabled:opacity-50"
       >
         {next.label}
       </button>

@@ -4,148 +4,166 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nexi themes (2026-12-05, owner's reference: a soft, lightly raised look, not clay).
- * A theme only sets an accent per mode and a hue that tints the neutrals; every shade below is mixed
- * from those, so each theme works in light and in dark. Mode = the `dark` class (next-themes),
- * theme = data-theme on <html> (components/appearance.tsx).
- * Token names are older than the palette: "rust" is the accent, "rust-deep" danger/attention text,
- * "blush" a selected surface, "cream" the page, "paper" a raised card. Green (ok) and amber (warn)
- * are only for status.
+ * Nexi "Night Desk" (redesign 2026-12-07).
+ * The team works while the owner sleeps; this is the desk they walk up to. Rules:
+ * - Neutral graphite (dark, default) or bone (light) surfaces. Panels are told apart by a tone step and a
+ *   hairline, never by a floating shadow. Only popovers and dialogs cast a shadow.
+ * - Colour means "who": every agent has her own colour (--agent-*), used for her monogram, her live dot
+ *   and the stripe on work she brought in. Nexi's colour is the accent and also means "this is for you".
+ * - Radii by size: 6 small controls, 10 buttons and fields, 14 panels, 20 the composer.
+ * - Motion answers actions. The one ambient moment is the team clocking in on page load.
+ * Token names are older than the palette and are kept so every page follows: "rust" = accent (Nexi's
+ * colour), "rust-deep" = danger text, "blush" = selected row, "cream" = page, "paper" = panel,
+ * "sand" = raised/hover fill, "line" = hairline.
+ * A theme (data-theme on <html>, Settings > Appearance) only swaps Nexi's colour, per mode.
  */
+/* Default accent: Iris, a blue-violet that reads as Nexi's voice and never as a warning colour. */
 :root,
-:root[data-theme="ink"] {
-  --tint: #6e6a8a;
-  --tint-l: 3%;
-  --tint-d: 14%;
-  --accent-l: #17161c;
+:root[data-theme="iris"] {
+  --accent-l: #4f3fe0;
+  --accent-fill-l: #5a4af0;
+  --accent-2-l: #b04be8;
   --on-accent-l: #ffffff;
-  --accent-d: #f1f0f5;
-  --on-accent-d: #17161c;
+  --accent-d: #a397ff;
+  --accent-2-d: #e08cff;
+  --on-accent-d: #130f33;
 }
-:root[data-theme="lime"] {
-  --tint: #6e6a8a;
-  --tint-l: 3%;
-  --tint-d: 16%;
-  --accent-l: #a9d82c;
-  --on-accent-l: #17161c;
-  --accent-d: #c6f24e;
-  --on-accent-d: #17161c;
+:root[data-theme="saffron"] {
+  --accent-l: #a86c00;
+  --accent-fill-l: #e29a14;
+  --accent-2-l: #e0602a;
+  --on-accent-l: #1d1405;
+  --accent-d: #f2b33d;
+  --accent-2-d: #ff8a5c;
+  --on-accent-d: #1d1405;
 }
 :root[data-theme="sky"] {
-  --tint: #3d6f9f;
-  --tint-l: 6%;
-  --tint-d: 20%;
-  --accent-l: #2585e0;
+  --accent-l: #1f6fd1;
+  --accent-fill-l: #2f80e4;
+  --accent-2-l: #12a7c4;
   --on-accent-l: #ffffff;
-  --accent-d: #6cc4ff;
-  --on-accent-d: #0b1a26;
+  --accent-d: #6ab4ff;
+  --accent-2-d: #5fe0f0;
+  --on-accent-d: #07182b;
 }
-:root[data-theme="tangerine"] {
-  --tint: #8a5a3c;
-  --tint-l: 5%;
-  --tint-d: 16%;
-  --accent-l: #ea6f24;
+:root[data-theme="rose"] {
+  --accent-l: #c43d6c;
+  --accent-fill-l: #d9467a;
+  --accent-2-l: #e8743c;
   --on-accent-l: #ffffff;
-  --accent-d: #ff8a3d;
-  --on-accent-d: #1f0f04;
+  --accent-d: #ff8fb5;
+  --accent-2-d: #ffb07a;
+  --on-accent-d: #2b0a17;
 }
-:root[data-theme="bubblegum"] {
-  --tint: #8a4a66;
-  --tint-l: 6%;
-  --tint-d: 18%;
-  --accent-l: #e0508b;
+:root[data-theme="jade"] {
+  --accent-l: #13805f;
+  --accent-fill-l: #15916b;
+  --accent-2-l: #2a8fc0;
   --on-accent-l: #ffffff;
-  --accent-d: #ff9cc8;
-  --on-accent-d: #2a0b18;
+  --accent-d: #4fd6a6;
+  --accent-2-d: #6ac8ff;
+  --on-accent-d: #04211a;
 }
-:root[data-theme="lavender"] {
-  --tint: #6a5ac8;
-  --tint-l: 8%;
-  --tint-d: 20%;
-  --accent-l: #7357ec;
+:root[data-theme="chalk"] {
+  --accent-l: #1b1b1f;
+  --accent-fill-l: #1b1b1f;
+  --accent-2-l: #55555c;
   --on-accent-l: #ffffff;
-  --accent-d: #a594ff;
-  --on-accent-d: #150e33;
-}
-:root[data-theme="matcha"] {
-  --tint: #4f7a46;
-  --tint-l: 7%;
-  --tint-d: 18%;
-  --accent-l: #3d6a33;
-  --on-accent-l: #ffffff;
-  --accent-d: #8cc47a;
-  --on-accent-d: #0e1a0b;
-}
-:root[data-theme="mitti"] {
-  --tint: #a0654a;
-  --tint-l: 8%;
-  --tint-d: 16%;
-  --accent-l: #b4522e;
-  --on-accent-l: #ffffff;
-  --accent-d: #e58a62;
-  --on-accent-d: #24100a;
-}
-:root[data-theme="gold"] {
-  --tint: #8a4256;
-  --tint-l: 5%;
-  --tint-d: 22%;
-  --accent-l: #a2780f;
-  --on-accent-l: #ffffff;
-  --accent-d: #d9b45a;
-  --on-accent-d: #241a05;
+  --accent-d: #ededef;
+  --accent-2-d: #a8a8b0;
+  --on-accent-d: #18191d;
 }
 
+/*
+ * Depth, three levels: chrome (the frame around everything: rail and top bar), the sheet (one framed
+ * surface the page lives on), and panels on the sheet. "cream" is the sheet, so every page that was
+ * built on cream now sits inside the frame.
+ */
 :root {
-  --cream: color-mix(in oklab, var(--tint) var(--tint-l), #f1f1f3);
-  --paper: color-mix(in oklab, var(--tint) 1%, #ffffff);
-  --blush: color-mix(in oklab, var(--tint) calc(var(--tint-l) + 3%), #f6f6f8);
-  --sand: color-mix(in oklab, var(--tint) calc(var(--tint-l) + 4%), #ebebef);
-  --line: color-mix(in oklab, var(--tint) calc(var(--tint-l) + 4%), #e3e3e8);
-  --ink: #17161c;
-  --ink-soft: color-mix(in oklab, var(--tint) 18%, #6c6b76);
+  --chrome: #e8e8ec;
+  --cream: #f8f8fa;
+  --paper: #ffffff;
+  --sand: #efeff3;
+  --blush: color-mix(in oklab, var(--accent-fill-l) 9%, #ffffff);
+  --line: #e2e2e8;
+  --line-strong: #cdcdd5;
+  --ink: #16161b;
+  --ink-soft: #6b6b76;
   --rust: var(--accent-l);
-  --rust-hover: color-mix(in oklab, var(--accent-l) 86%, #000000);
+  --rust-fill: var(--accent-fill-l);
+  --rust-2: var(--accent-2-l);
+  --rust-hover: color-mix(in oklab, var(--accent-fill-l) 88%, #000000);
   --on-rust: var(--on-accent-l);
-  --rust-tint: color-mix(in oklab, var(--accent-l) 28%, #e3e3e8);
-  --rust-deep: #d23f49;
-  --ok: #1f9e60;
-  --ok-tint: #dff5ea;
-  --warn: #a8700a;
-  --warn-tint: #fbefd4;
-  --shadow-soft: 0 1px 2px #17161c0a, 0 10px 28px -12px #17161c26;
-  --shadow-pop: 0 2px 6px #17161c0f, 0 24px 48px -20px #17161c40;
+  --rust-tint: color-mix(in oklab, var(--accent-fill-l) 22%, #ffffff);
+  --rust-deep: #d22f45;
+  --ok: #138a5e;
+  --ok-tint: #dcf3e8;
+  --warn: #b85b10;
+  --warn-tint: #fcebd9;
+  --shadow-soft: 0 0 0 1px var(--line), 0 1px 2px #16161b0d;
+  --shadow-pop: 0 0 0 1px var(--line), 0 18px 40px -12px #16161b38;
+  --sheet-shadow: 0 0 0 1px #16161b12, 0 1px 3px #16161b0f, 0 12px 32px -18px #16161b2e;
+
+  --agent-nexi: var(--accent-fill-l);
+  --agent-zen: #1f9e6a;
+  --agent-dona: #d64f8a;
+  --agent-betsy: #c98a0e;
+  --agent-alice: #2a86d8;
+  --agent-iqra: #0f9b98;
+  --agent-mahi: #e0533f;
+  --agent-laila: #73808f;
+  --agent-noor: #a7804c;
 }
 
 .dark {
-  --cream: color-mix(in oklab, var(--tint) var(--tint-d), #18171d);
-  --paper: color-mix(in oklab, var(--tint) var(--tint-d), #23222a);
-  --blush: color-mix(in oklab, var(--tint) var(--tint-d), #2b2a33);
-  --sand: color-mix(in oklab, var(--tint) var(--tint-d), #302f39);
-  --line: color-mix(in oklab, var(--tint) var(--tint-d), #34333d);
-  --ink: #f2f1f6;
-  --ink-soft: color-mix(in oklab, var(--tint) 22%, #a3a1ae);
+  --chrome: #0c0d10;
+  --cream: #131418;
+  --paper: #1a1b20;
+  --sand: #22232a;
+  --blush: color-mix(in oklab, var(--accent-d) 11%, #1a1b20);
+  --line: #26272e;
+  --line-strong: #363741;
+  --ink: #eeeef2;
+  --ink-soft: #8b8c98;
   --rust: var(--accent-d);
-  --rust-hover: color-mix(in oklab, var(--accent-d) 85%, #ffffff);
+  --rust-fill: var(--accent-d);
+  --rust-2: var(--accent-2-d);
+  --rust-hover: color-mix(in oklab, var(--accent-d) 86%, #ffffff);
   --on-rust: var(--on-accent-d);
-  --rust-tint: color-mix(in oklab, var(--accent-d) 26%, #34333d);
-  --rust-deep: #f27c82;
-  --ok: #5fd39a;
-  --ok-tint: #173326;
-  --warn: #f5b342;
-  --warn-tint: #3a2e14;
-  --shadow-soft: 0 1px 0 #ffffff0a inset, 0 2px 6px #00000033, 0 14px 30px -12px #0000008c;
-  --shadow-pop: 0 1px 0 #ffffff0f inset, 0 24px 48px -18px #000000b3;
+  --rust-tint: color-mix(in oklab, var(--accent-d) 26%, #1a1b20);
+  --rust-deep: #ff6b7d;
+  --ok: #4ed69a;
+  --ok-tint: #13281e;
+  --warn: #ffa057;
+  --warn-tint: #33220f;
+  --shadow-soft: 0 0 0 1px var(--line);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 24px 48px -16px #000000c0;
+  --sheet-shadow: 0 0 0 1px #ffffff0d, 0 20px 50px -20px #000000;
+
+  --agent-nexi: var(--accent-d);
+  --agent-zen: #4ed69a;
+  --agent-dona: #ff8ab8;
+  --agent-betsy: #f2c45a;
+  --agent-alice: #62b4ff;
+  --agent-iqra: #3fd6cf;
+  --agent-mahi: #ff7f6b;
+  --agent-laila: #a3adbb;
+  --agent-noor: #d9b483;
 }
 
 @theme inline {
+  --color-chrome: var(--chrome);
   --color-cream: var(--cream);
   --color-paper: var(--paper);
   --color-blush: var(--blush);
   --color-sand: var(--sand);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
-  --color-rust: var(--rust);
+  --color-rust: var(--rust-fill);
+  --color-rust-text: var(--rust);
+  --color-rust-2: var(--rust-2);
   --color-rust-deep: var(--rust-deep);
   --color-rust-hover: var(--rust-hover);
   --color-rust-tint: var(--rust-tint);
@@ -156,52 +174,57 @@
   --color-on-rust: var(--on-rust);
   --color-background: var(--cream);
   --color-foreground: var(--ink);
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-band: 28px;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-display: var(--font-serif), Georgia, serif;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 14px;
+  --radius-2xl: 14px;
+  --radius-3xl: 20px;
+  --radius-band: 14px;
   --shadow-soft: var(--shadow-soft);
   --shadow-pop: var(--shadow-pop);
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 body {
-  background: var(--cream);
+  background: var(--chrome);
   color: var(--ink);
-  font-family: var(--font-inter), system-ui, sans-serif;
-  font-feature-settings: "cv11", "ss03";
-  letter-spacing: -0.005em;
+  font-family: var(--font-geist), system-ui, sans-serif;
+  font-feature-settings: "ss01", "tnum" 0;
+  letter-spacing: -0.003em;
 }
 
-/* Raised surface: the soft lift from the owner's reference (no hard border needed). */
+/* Display type: page titles and the greeting. A serif, as if Nexi wrote it by hand on the desk. */
+.nexi-display {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+/* The sheet: the one framed surface a page lives on, inside the chrome. */
+.nexi-sheet {
+  background: var(--cream);
+  box-shadow: var(--sheet-shadow);
+}
+/* Nexi's own gradient (her monogram, the send button when there is something to send). */
+.nexi-orb {
+  background: linear-gradient(135deg, var(--rust-fill), var(--rust-2));
+}
+
+/* A panel: one tone step up from the page and a hairline. (Old name kept; 28 places use it.) */
 .nexi-raised {
   background: var(--paper);
-  box-shadow: var(--shadow-soft);
-}
-
-/* Buttons and button-like links are pills (owner, 2026-12-05). Unlayered, so it wins over the utility. */
-button.rounded-md:not([role="switch"]),
-a.rounded-md.inline-flex {
-  border-radius: 9999px;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 /* ---------- Motion ---------- */
-/* One soft entrance per page, motion that answers actions, nothing that loops except loading shimmer. */
-@keyframes nexi-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 @keyframes nexi-pop {
   from {
     opacity: 0;
-    transform: translateY(4px) scale(0.98);
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -216,36 +239,45 @@ a.rounded-md.inline-flex {
     background-position: -50% 0;
   }
 }
-@keyframes nexi-drift {
-  from {
-    transform: translateX(0);
+/* The team clocks in: each presence chip lights up in turn on page load (the one ambient moment). */
+@keyframes nexi-clock-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
   }
-  to {
-    transform: translateX(-24px);
+  60% {
+    opacity: 1;
   }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nexi-clock-in {
+  animation: nexi-clock-in 0.5s var(--ease-out-soft, ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 120ms);
 }
 @keyframes nexi-speak {
   0%,
   100% {
-    box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--rust);
+    box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--rust-fill);
   }
   50% {
-    box-shadow: 0 0 0 3px var(--paper), 0 0 0 10px var(--rust-tint);
+    box-shadow: 0 0 0 2px var(--paper), 0 0 0 7px var(--rust-tint);
   }
 }
 .nexi-speaking {
   animation: nexi-speak 1.4s ease-in-out infinite;
 }
+/* Kept as no-ops: pages used to animate in; now they simply appear. */
+.nexi-enter,
 .nexi-cloud {
-  animation: nexi-drift 40s ease-in-out infinite alternate;
-}
-.nexi-enter {
-  animation: nexi-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: none;
 }
 .nexi-pop {
-  animation: nexi-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: nexi-pop 0.2s var(--ease-out-soft, ease-out) both;
 }
-/* "Working right now": a small dot with a soft ring that breathes. */
+/* "Working right now": a dot in the agent's colour (set --dot) with a ring that breathes. */
 .nexi-live-dot {
   position: relative;
   display: inline-block;
@@ -253,16 +285,16 @@ a.rounded-md.inline-flex {
   height: 6px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--ok);
+  background: var(--dot, var(--ok));
 }
 .nexi-live-dot::after {
   content: "";
   position: absolute;
   inset: -3px;
   border-radius: 999px;
-  background: var(--ok);
+  background: var(--dot, var(--ok));
   opacity: 0.35;
-  animation: nexi-breathe 1.6s ease-in-out infinite;
+  animation: nexi-breathe 1.8s ease-in-out infinite;
 }
 @keyframes nexi-breathe {
   0%,
@@ -271,42 +303,30 @@ a.rounded-md.inline-flex {
     opacity: 0.45;
   }
   50% {
-    transform: scale(1.4);
+    transform: scale(1.5);
     opacity: 0;
   }
 }
 .nexi-skeleton {
-  border-radius: 8px;
+  border-radius: 6px;
   background: linear-gradient(100deg, var(--sand) 30%, var(--paper) 50%, var(--sand) 70%);
   background-size: 200% 100%;
   animation: nexi-shimmer 1.6s ease-in-out infinite;
 }
-/* Clickable cards: a small lift and a deeper shadow on hover, pressed on click. */
+/* Clickable cards: the hairline darkens on hover. No lift. */
 .nexi-lift {
-  transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.15s ease;
+  transition: box-shadow 0.12s ease, background-color 0.12s ease;
 }
 .nexi-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-pop);
-  border-color: var(--rust-tint);
+  box-shadow: 0 0 0 1px var(--line-strong);
 }
-.nexi-lift:active {
-  transform: translateY(0) scale(0.995);
-}
-/* Buttons press in slightly. */
 button:not(:disabled),
-a[role="button"] {
+a {
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.12s ease;
-}
-button:not(:disabled):active {
-  transform: scale(0.97);
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    color 0.12s ease;
 }
 
 /* ---------- Cursor ---------- */
@@ -324,13 +344,13 @@ button:disabled,
   cursor: not-allowed;
 }
 
-/* Themed scrollbars everywhere: thin, line-coloured thumb, no browser-default chrome. */
+/* Scrollbars: thin, hairline thumb. */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
 *:hover {
-  scrollbar-color: var(--ink-soft) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 ::-webkit-scrollbar {
   width: 10px;
@@ -346,10 +366,18 @@ button:disabled,
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ink-soft);
+  background-color: var(--line-strong);
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* Areas that scroll without showing a bar (Home's conversation and decisions). */
+.nexi-noscroll {
+  scrollbar-width: none;
+}
+.nexi-noscroll::-webkit-scrollbar {
+  display: none;
 }
 
 ::selection {
@@ -357,7 +385,7 @@ button:disabled,
 }
 
 :focus-visible {
-  outline: 2px solid var(--rust);
+  outline: 2px solid var(--rust-fill);
   outline-offset: 2px;
 }
 /* Text fields that draw their own focus state (chat box, command box) opt out with outline-none. */
@@ -370,6 +398,31 @@ button:disabled,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Settings: every section is a row; its title and hint on the left, its controls on the right. */
+.nexi-settings > section {
+  scroll-margin-top: 24px;
+}
+.nexi-settings > section + section {
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 1280px) {
+  .nexi-settings > section {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+  .nexi-settings > section > :first-child {
+    grid-row: 1 / span 20;
+  }
+  .nexi-settings > section > :not(:first-child) {
+    grid-column: 2;
   }
 }

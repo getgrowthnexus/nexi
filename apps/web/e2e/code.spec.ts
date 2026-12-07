@@ -45,7 +45,7 @@ test("finished tasks show their PR and live links", async ({ page }) => {
   await seed();
   await page.goto("/code");
   await ready(page);
-  const recent = page.getByRole("region", { name: "Recent" });
+  const recent = page.getByRole("region", { name: "Done" });
   await expect(recent.getByRole("link", { name: "Pull request" })).toHaveAttribute("href", "https://github.com/x/juc/pull/9");
   await expect(recent.getByText("Hero text updated. Deploy is yours.")).toBeVisible();
 });
@@ -79,7 +79,7 @@ test("Home shows a failed task in the Coding tab of the inbox", async ({ page })
 
 test("the projects list edits a live URL", async ({ page }) => {
   const { pid } = await seed();
-  await page.goto("/code");
+  await page.goto("/code?tab=projects");
   await ready(page);
   const projects = page.getByRole("region", { name: "Projects" });
   await projects.getByRole("button", { name: "Edit juc site" }).click();
@@ -134,5 +134,5 @@ test("a finished task with a pull request links to its changed files", async ({ 
   await seed();
   await page.goto("/code");
   await ready(page);
-  await expect(page.getByRole("region", { name: "Recent" }).getByRole("link", { name: "Files changed" })).toHaveAttribute("href", "https://github.com/x/juc/pull/9/files");
+  await expect(page.getByRole("region", { name: "Done" }).getByRole("link", { name: "Files changed" })).toHaveAttribute("href", "https://github.com/x/juc/pull/9/files");
 });

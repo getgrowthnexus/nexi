@@ -5,7 +5,7 @@ import { offUntil, type AgentId, type AgentSwitches, type SwitchId, type SwitchT
 import type { LiveStatus } from "@/lib/home-data";
 import type { UsageView } from "@/lib/usage-data";
 import { UsageMeter } from "./usage-meter";
-import { AgentAvatar } from "./agent-avatar";
+import { AgentAvatar, agentColor } from "./agent-avatar";
 import { stamp, useTimezone } from "./timezone";
 
 /** How long a pause lasts; null = until the owner turns it on. */
@@ -50,7 +50,7 @@ function DurationChips({ onPick, busy }: { onPick: (minutes: number | null) => v
           type="button"
           disabled={busy}
           onClick={() => onPick(d.minutes)}
-          className="rounded-full border border-line bg-cream px-3 py-1 text-[11px] font-semibold hover:border-ink-soft disabled:opacity-50"
+          className="rounded-sm border border-line bg-cream px-2 py-1 text-[11px] font-medium hover:border-line-strong hover:bg-sand disabled:opacity-50"
         >
           {d.label}
         </button>
@@ -63,7 +63,7 @@ function DurationChips({ onPick, busy }: { onPick: (minutes: number | null) => v
  * The team with on/off switches. Turning an agent off asks for how long; it turns itself back on when
  * the time passes. "Pause all" stops Zen, Dona, Alice and the daily brief at once (Nexi's chat keeps working).
  */
-export function TeamControls(props: { status: LiveStatus; switches: AgentSwitches; now: Date; onChange: (s: AgentSwitches) => void }) {
+export function TeamControls(props: { status: LiveStatus; switches: AgentSwitches; now: Date; onChange: (s: AgentSwitches) => void; flat?: boolean }) {
   const tz = useTimezone();
   const { status, switches, now } = props;
   const [asking, setAsking] = useState<SwitchTarget | null>(null);
@@ -100,17 +100,18 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
   }
 
   return (
-    <section aria-labelledby="team-heading" className={`nexi-raised rounded-[24px] p-4 ${allUntil ? "ring-1 ring-rust-tint" : ""}`}>
+    <section aria-labelledby="team-heading" className={props.flat ? "p-2" : `nexi-raised rounded-lg p-4 ${allUntil ? "ring-1 ring-rust-deep/40" : ""}`}>
       <div className="mb-3 flex items-center gap-2 px-1">
-        <h2 id="team-heading" className="flex flex-1 items-center gap-2 text-[12px] font-medium text-ink-soft"><Users size={14} aria-hidden="true" />
+        <h2 id="team-heading" className={`flex flex-1 items-center gap-2 text-[12px] font-medium text-ink-soft ${props.flat ? "sr-only" : ""}`}><Users size={14} aria-hidden="true" />
           Your team
         </h2>
+        {props.flat && <span className="flex-1 text-[12px] text-ink-soft">Switch anyone off for a while.</span>}
         {allUntil ? (
           <button
             type="button"
             disabled={busy !== null}
             onClick={() => flip("all", { off: false })}
-            className="inline-flex items-center gap-1 rounded-md bg-rust px-3 py-1 text-[12px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1 rounded-md bg-rust px-3 text-[12px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
           >
             {busy === "all" ? <LoaderCircle size={13} aria-hidden="true" className="animate-spin" /> : <Play size={13} aria-hidden="true" />}
             Resume all
@@ -120,7 +121,7 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
             type="button"
             aria-expanded={asking === "all"}
             onClick={() => setAsking(asking === "all" ? null : "all")}
-            className="inline-flex items-center gap-1 rounded-md bg-sand px-3 py-1 text-[12px] font-medium hover:bg-line"
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-line px-3 text-[12px] font-medium hover:border-line-strong hover:bg-sand"
           >
             <Pause size={13} aria-hidden="true" />
             Pause all
@@ -128,37 +129,37 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
         )}
       </div>
       {allUntil && (
-        <p data-testid="paused-banner" className="mb-2 px-1 text-[12px] font-semibold text-rust-deep">
+        <p data-testid="paused-banner" className="mb-2 rounded-md bg-rust-deep/10 px-3 py-2 text-[12px] font-medium text-rust-deep">
           {allUntil === "forever" ? "Everything is paused until you resume." : `Everything is paused until ${stamp(allUntil, tz)}.`} Nexi still answers you.
         </p>
       )}
       {asking === "all" && <DurationChips busy={busy !== null} onPick={(minutes) => flip("all", { off: true, minutes })} />}
 
-      <ul className="space-y-2">
+      <ul className="space-y-1">
         {ROWS.map((r) => {
           const st = stateOf(r);
           const isOffNow = st.tone === "off";
           const ownOff = r.switchId ? !!switches[r.switchId] : false;
           return (
             <li key={r.key}>
-              <div className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1">
+              <div className="flex min-w-0 items-center gap-3 rounded-md px-1 py-2">
                 {r.avatar ? (
                   <span className={isOffNow ? "opacity-50 grayscale" : ""}>
-                    <AgentAvatar id={r.avatar} size={28} ring={st.tone === "ok" || st.tone === "busy" ? "online" : "idle"} />
+                    <AgentAvatar id={r.avatar} size={30} />
                   </span>
                 ) : (
-                  <span className={`grid h-7 w-7 place-items-center rounded-full bg-sand text-ink-soft ${isOffNow ? "opacity-50" : ""}`}>
+                  <span className={`grid h-[30px] w-[30px] place-items-center rounded-full bg-sand text-ink-soft ${isOffNow ? "opacity-50" : ""}`}>
                     <Newspaper size={14} aria-hidden="true" />
                   </span>
                 )}
                 <div className="min-w-0 flex-1" title={r.role}>
-                  <p className="truncate text-[13px] font-semibold leading-tight">{r.name}</p>
+                  <p className="truncate text-[13px] font-medium leading-tight">{r.name} <span className="font-normal text-ink-soft">{r.role}</span></p>
                   <p
                     data-testid={`team-state-${r.key}`}
                     title={st.text}
-                    className={`flex items-center gap-1 truncate text-[11px] font-semibold ${st.tone === "ok" ? "text-ink-soft" : st.tone === "busy" ? "text-ink" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}
+                    className={`mt-1 flex items-center gap-2 truncate text-[12px] ${st.tone === "ok" ? "text-ink-soft" : st.tone === "busy" ? "text-ink" : st.tone === "warn" ? "text-warn" : "text-rust-deep"}`}
                   >
-                    {st.tone === "busy" && <span aria-hidden="true" className="nexi-live-dot" />}
+                    {st.tone === "busy" && <span aria-hidden="true" className="nexi-live-dot" style={r.avatar ? ({ "--dot": agentColor(r.avatar) } as React.CSSProperties) : undefined} />}
                     <span className="truncate">{st.text}</span>
                   </p>
                 </div>
@@ -175,9 +176,9 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
                       if (isOffNow) void flip(id, { off: false });
                       else setAsking(asking === id ? null : id);
                     }}
-                    className={`relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-50 ${isOffNow ? "bg-line" : "bg-rust"}`}
+                    className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${isOffNow ? "bg-line-strong" : "bg-ok"}`}
                   >
-                    <span className={`absolute top-1 h-4 w-4 rounded-full transition-all ${isOffNow ? "left-1 bg-ink-soft" : "left-5 bg-on-rust"}`} />
+                    <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-paper shadow-sm transition-all ${isOffNow ? "left-0.5" : "left-[18px]"}`} />
                   </button>
                 )}
               </div>
@@ -186,14 +187,14 @@ export function TeamControls(props: { status: LiveStatus; switches: AgentSwitche
           );
         })}
       </ul>
-      <p className="mt-2 flex items-center gap-2 px-1 text-[11px] text-ink-soft">
-        <span className="flex -space-x-2">
+      <p className="mt-2 flex items-center gap-2 px-1 text-[12px] text-ink-soft">
+        <span className="flex -space-x-1">
           <AgentAvatar id="manager" size={20} />
           <AgentAvatar id="guide" size={20} />
         </span>
         {status.working?.nexi ? (
-          <span className="flex items-center gap-1 font-semibold text-ink">
-            <span aria-hidden="true" className="nexi-live-dot" />
+          <span className="flex items-center gap-2 font-medium text-ink">
+            <span aria-hidden="true" className="nexi-live-dot" style={{ "--dot": agentColor("manager") } as React.CSSProperties} />
             Nexi is thinking…
           </span>
         ) : (

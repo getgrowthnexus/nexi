@@ -44,10 +44,10 @@ export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
           <MessageCircleWarning size={14} aria-hidden="true" />
           Needs your reply
         </p>
-        <h3 className="mt-2 truncate text-[22px] font-bold tracking-[-0.03em]">{message.clientName ?? "Client"}</h3>
+        <h3 className="mt-2 truncate nexi-display text-[30px] leading-tight">{message.clientName ?? "Client"}</h3>
         <p className="mt-1 text-[13px] leading-6 text-ink-soft">Nexi could not handle this one. Please answer it on WhatsApp.</p>
       </header>
-      <blockquote className="mt-4 whitespace-pre-wrap rounded-2xl bg-blush p-5 text-[14px] leading-7">
+      <blockquote className="mt-4 whitespace-pre-wrap rounded-md bg-cream p-4 text-[14px] leading-7 shadow-[inset_2px_0_0_var(--line-strong)]">
         {message.body}
       </blockquote>
       {error && (
@@ -61,7 +61,7 @@ export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
           disabled={busy || leaving}
           data-action="approve"
           onClick={answered}
-          className="inline-flex items-center gap-2 rounded-md bg-rust px-5 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover disabled:opacity-50"
         >
           {busy ? (
             <LoaderCircle

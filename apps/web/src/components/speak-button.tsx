@@ -31,7 +31,7 @@ export function SpeakButton(props: { id: string; agent: AgentId; text: string; s
         aria-label={playing ? "Stop" : props.ariaLabel}
         className={`inline-flex items-center gap-2 rounded-full border text-[12px] font-semibold transition-colors ${
           props.compact ? "h-7 w-7 justify-center" : "px-3 py-1"
-        } ${playing ? "border-rust bg-rust text-on-rust" : "border-line bg-paper text-ink-soft hover:border-ink-soft hover:text-ink"}`}
+        } ${playing ? "border-rust bg-rust text-on-rust" : "border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink"}`}
       >
         {loading ? (
           <LoaderCircle size={14} aria-hidden="true" className="animate-spin" />

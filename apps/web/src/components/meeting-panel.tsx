@@ -19,10 +19,10 @@ export function MeetingButton({ meeting }: { meeting: Meeting | null }) {
         type="button"
         disabled={!meeting}
         onClick={() => setOpen(true)}
-        className="nexi-raised inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12px] font-medium text-ink disabled:opacity-60"
+        className="nexi-raised inline-flex items-center gap-2 rounded-md px-3 py-2 text-[12px] font-medium text-ink disabled:opacity-60"
         title={meeting ? undefined : "Nexi prepares the meeting together with your next brief."}
       >
-        <Radio size={14} aria-hidden="true" className="text-rust" />
+        <Radio size={14} aria-hidden="true" className="text-rust-text" />
         Start meeting
       </button>
       {open && meeting && <MeetingDialog meeting={meeting} onClose={() => setOpen(false)} />}
@@ -137,7 +137,7 @@ function MeetingDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => 
                 <span className={`rounded-full transition-transform duration-300 ${speaking ? "nexi-speaking scale-110" : "opacity-70"}`}>
                   <AgentAvatar id={id} size={56} />
                 </span>
-                <span className={`text-[12px] font-semibold ${speaking ? "text-rust" : "text-ink-soft"}`}>{nameOf(id)}</span>
+                <span className={`text-[12px] font-semibold ${speaking ? "text-rust-text" : "text-ink-soft"}`}>{nameOf(id)}</span>
               </li>
             );
           })}
@@ -163,7 +163,7 @@ function MeetingDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => 
               <button
                 type="button"
                 onClick={togglePause}
-                className="inline-flex items-center gap-2 rounded-md border border-line bg-cream px-3 py-2 text-[13px] font-semibold hover:border-ink-soft"
+                className="inline-flex items-center gap-2 rounded-md border border-line bg-cream px-3 py-2 text-[13px] font-semibold hover:border-line-strong"
               >
                 {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
                 {paused ? "Resume" : "Pause"}
