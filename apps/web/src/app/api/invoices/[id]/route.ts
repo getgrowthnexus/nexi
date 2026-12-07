@@ -10,7 +10,7 @@ const Body = z.object({ status: z.enum(["sent", "paid"]) });
 /** Requests an invoice status change. It only takes effect after the owner approves the card. */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/invoices/[id]">) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const invoiceId = Number((await ctx.params).id);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!Number.isInteger(invoiceId) || !parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });

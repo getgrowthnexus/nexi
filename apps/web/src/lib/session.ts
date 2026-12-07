@@ -4,21 +4,15 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "./auth";
 
-export type NexiSession = { user: { id: string; email: string; name: string }; twoFactorVerified: boolean };
+export type NexiSession = { user: { id: string; email: string; name: string } };
 
-/**
- * Better Auth only issues a session after the TOTP step when 2FA is enabled,
- * so a session whose user has 2FA enabled is a fully verified session.
- */
+/** The signed-in owner (email and password; 2FA was removed at the owner's request, 2026-12-07). */
 export async function getSession(): Promise<NexiSession | null> {
   // Read request headers first: it marks the route dynamic before any DB access.
   const h = await headers();
   const s = await getAuth().api.getSession({ headers: h });
   if (!s) return null;
-  return {
-    user: { id: s.user.id, email: s.user.email, name: s.user.name },
-    twoFactorVerified: Boolean((s.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled),
-  };
+  return { user: { id: s.user.id, email: s.user.email, name: s.user.name } };
 }
 
 /**
@@ -28,6 +22,5 @@ export async function getSession(): Promise<NexiSession | null> {
 export const requireOwner = cache(async (): Promise<NexiSession> => {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (!session.twoFactorVerified) redirect("/setup");
   return session;
 });

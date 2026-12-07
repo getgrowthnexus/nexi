@@ -20,8 +20,7 @@ export default function LoginPage() {
     });
     setBusy(false);
     if (res.error) return setError(res.error.message ?? "Sign-in failed");
-    // With 2FA on, onTwoFactorRedirect sends the browser to /2fa.
-    if (!(res.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) router.push("/");
+    router.push("/");
   }
 
   return (

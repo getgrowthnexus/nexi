@@ -15,7 +15,7 @@ const Body = z.object({
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Body.strict().safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const { agentVoices, quality, cap, autoRead } = parsed.data;

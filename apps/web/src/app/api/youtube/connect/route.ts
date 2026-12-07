@@ -7,7 +7,7 @@ import { YT_STATE_COOKIE, youtubeRedirectUri } from "@/lib/youtube-link";
 /** "Connect YouTube": sends the owner to Google's own sign-in page. */
 export async function GET(req: Request) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.redirect(new URL("/login", req.url));
+  if (!session) return NextResponse.redirect(new URL("/login", req.url));
   const app = googleApp();
   if (!app) return NextResponse.redirect(new URL("/studio?yt=setup", process.env.BETTER_AUTH_URL ?? req.url));
   const state = randomBytes(16).toString("hex");

@@ -16,7 +16,7 @@ const Body = z.object({
 /** Speaks one line in the agent's voice. The ElevenLabs key never leaves the server. */
 export async function POST(req: NextRequest) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
 

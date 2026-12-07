@@ -6,7 +6,7 @@ import { getSession } from "@/lib/session";
 /** Rejects this client's pending approvals only. Nothing is deleted and nothing is sent to the client. */
 export async function POST(_req: NextRequest, ctx: RouteContext<"/api/clients/[id]/reject-approvals">) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const id = Number((await ctx.params).id);
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "bad id" }, { status: 400 });
   const db = getDb();

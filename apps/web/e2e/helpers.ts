@@ -1,7 +1,6 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
-import { TOTP } from "otpauth";
 import postgres from "postgres";
 import { E2E_DATABASE_URL, E2E_SETUP_TOKEN } from "../playwright.config";
 
@@ -36,7 +35,7 @@ export async function resetDb() {
   await db.end();
 }
 
-/** Creates the owner with TOTP through the auth API; the page's context keeps the signed-in cookies. */
+/** Creates the owner through the auth API; sign-up signs in, so the page's context keeps the cookies. */
 export async function createOwnerAndLogin(page: Page) {
   await createOwner(page.request);
 }
@@ -45,13 +44,6 @@ export async function createOwner(api: APIRequestContext) {
   const headers = { origin: ORIGIN };
   const up = await api.post("/api/auth/sign-up/email", { data: owner, headers: { ...headers, "x-nexi-setup-token": E2E_SETUP_TOKEN } });
   if (!up.ok()) throw new Error(`sign-up failed: ${up.status()} ${await up.text()}`);
-  const en = await api.post("/api/auth/two-factor/enable", { data: { password: owner.password }, headers });
-  if (!en.ok()) throw new Error(`2fa enable failed: ${en.status()} ${await en.text()}`);
-  const { totpURI } = (await en.json()) as { totpURI: string };
-  const secret = new URL(totpURI).searchParams.get("secret")!;
-  const code = new TOTP({ secret, digits: 6, period: 30 }).generate();
-  const ver = await api.post("/api/auth/two-factor/verify-totp", { data: { code }, headers });
-  if (!ver.ok()) throw new Error(`2fa verify failed: ${ver.status()} ${await ver.text()}`);
 }
 
 /** The team switches and usage live in the top bar's team sheet; opens it. */

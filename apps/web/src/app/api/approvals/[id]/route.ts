@@ -10,7 +10,7 @@ const Body = z.object({
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/approvals/[id]">) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { id } = await ctx.params;
   const approvalId = Number(id);

@@ -15,7 +15,7 @@ const Patch = z.object({
 /** The owner fixes a project Nexi learned from chat. */
 export async function PATCH(req: Request, ctx: RouteContext<"/api/projects/[id]">) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const id = Number((await ctx.params).id);
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "bad id" }, { status: 400 });
   const parsed = Patch.safeParse(await req.json().catch(() => null));
@@ -40,7 +40,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/projects/[id]"
 /** Removing a project the owner confirmed; refused while tasks point at it. */
 export async function DELETE(_req: Request, ctx: RouteContext<"/api/projects/[id]">) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const id = Number((await ctx.params).id);
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "bad id" }, { status: 400 });
   const db = getDb();

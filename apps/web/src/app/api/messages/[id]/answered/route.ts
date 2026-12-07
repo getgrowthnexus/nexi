@@ -9,7 +9,7 @@ export async function POST(
   ctx: RouteContext<"/api/messages/[id]/answered">,
 ) {
   const session = await getSession();
-  if (!session?.twoFactorVerified)
+  if (!session)
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { id } = await ctx.params;

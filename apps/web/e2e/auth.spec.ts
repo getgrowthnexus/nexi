@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { TOTP } from "otpauth";
 import { resetDb } from "./helpers";
 import { E2E_SETUP_TOKEN } from "../playwright.config";
 
@@ -34,7 +33,7 @@ test("mismatched confirm password is caught before an account is created", async
   await expect(page.getByRole("heading", { name: "Create the owner account" })).toBeVisible();
 });
 
-test("owner signs up and goes straight to the QR code without typing the password again", async ({ page }) => {
+test("owner signs up and lands on Home; sign out and back in with email and password only", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
 
@@ -45,28 +44,29 @@ test("owner signs up and goes straight to the QR code without typing the passwor
   await page.getByLabel("Confirm password").fill(owner.password);
   await page.getByLabel("Setup code").fill(E2E_SETUP_TOKEN);
   await page.getByRole("button", { name: "Create account" }).click();
-
-  await expect(page.getByRole("heading", { name: "Scan this code" })).toBeVisible();
-  const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-
-  // Signed in but 2FA not confirmed yet: the dashboard must still refuse. Production streams the
-  // redirect inside the response, so check where it points and that no dashboard data is sent.
-  const res = await page.request.get("/", { maxRedirects: 0 });
-  const body = await res.text();
-  if (res.status() === 307) expect(res.headers().location).toMatch(/\/setup$/);
-  else expect(body).toContain("/setup");
-  expect(body).not.toContain("Waiting for you");
-  expect(body).not.toContain("Ask Nexi");
-  const clients = await (await page.request.get("/clients", { maxRedirects: 0 })).text();
-  expect(clients).not.toContain("active project");
-  expect(clients).not.toContain("No clients yet");
-
-  const code = new TOTP({ secret, digits: 6, period: 30 }).generate();
-  await page.getByLabel("6-digit code").fill(code);
-  await page.getByRole("button", { name: "Finish setup" }).click();
-
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByLabel("Message to Nexi").filter({ visible: true })).toBeVisible();
+
+  // Signed in: /setup sends the owner home instead of a second form.
+  await page.goto("/setup");
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByLabel("Password").fill(owner.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByLabel("Message to Nexi").filter({ visible: true })).toBeVisible();
+});
+
+test("a wrong password is refused", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByLabel("Password").fill("not-the-password-1");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("a second sign-up is rejected with 403", async ({ request }) => {

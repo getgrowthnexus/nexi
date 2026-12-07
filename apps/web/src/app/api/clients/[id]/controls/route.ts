@@ -11,7 +11,7 @@ const Body = z.union([
 /** Per-client automation switches: monitor only, and a snooze that ends by itself. */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/clients/[id]/controls">) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const id = Number((await ctx.params).id);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!Number.isInteger(id) || id <= 0 || !parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });

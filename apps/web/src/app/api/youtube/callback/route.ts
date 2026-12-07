@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     return res;
   };
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.redirect(new URL("/login", base));
+  if (!session) return NextResponse.redirect(new URL("/login", base));
   const app = googleApp();
   if (!app) return back("setup");
   const q = req.nextUrl.searchParams;

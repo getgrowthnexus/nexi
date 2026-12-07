@@ -22,7 +22,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   await connection(); // sessions are checked against the clock on every request
   const session = await getSession();
   if (!session) redirect("/login");
-  if (!session.twoFactorVerified) redirect("/setup");
   const [status, tz, switches, usage, clients] = await Promise.all([liveStatus(), ownerTimezone(), agentSwitches(), usageView(), clientNames()]);
 
   return (

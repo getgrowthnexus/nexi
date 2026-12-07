@@ -5,7 +5,7 @@ import { apiKey, femaleVoices, voiceStatus } from "@/lib/voice/service";
 /** Voice setup for the UI: whether a key exists, this month's use, the cap, and the available voices. */
 export async function GET() {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const status = await voiceStatus();
   const key = apiKey();
   let voices: Awaited<ReturnType<typeof femaleVoices>> = [];

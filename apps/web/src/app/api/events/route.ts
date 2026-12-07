@@ -11,7 +11,7 @@ const POLL_MS = 2000;
  */
 export async function GET(req: NextRequest) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return new Response("unauthorized", { status: 401 });
+  if (!session) return new Response("unauthorized", { status: 401 });
 
   let lastChatId = Number(req.nextUrl.searchParams.get("after") ?? 0) || 0;
   let lastBriefAt = req.nextUrl.searchParams.get("briefAt") ?? "";

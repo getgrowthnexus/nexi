@@ -12,7 +12,7 @@ const Body = z.union([
 /** Asks Mahi for ideas or a script. The orchestrator picks up the pending row. One at a time per thing. */
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
   const db = getDb();

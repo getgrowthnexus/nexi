@@ -9,7 +9,7 @@ const Body = z.object({ text: z.string().trim().min(1).max(130_000) });
 /** Saves the owner's message; the orchestrator answers it and the reply arrives over /api/events. */
 export async function POST(req: NextRequest) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
   const [row] = await getDb().insert(chatMessages).values({ role: "owner", body: parsed.data.text }).returning();

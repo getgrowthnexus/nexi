@@ -14,7 +14,7 @@ const Body = z.union([
 /** Turns one agent (or all of them) off for a while, or back on. Returns the saved switches. */
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
 

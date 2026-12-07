@@ -12,14 +12,14 @@ const Add = z.object({
 
 export async function GET() {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   return NextResponse.json({ accounts: await listIntegrations() });
 }
 
 /** Adds a GitHub, Vercel or Netlify account. The token is checked with the provider, then stored encrypted. */
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Add.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const { kind, label, token } = parsed.data;

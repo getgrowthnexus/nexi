@@ -10,7 +10,7 @@ const Body = z.object({ minutes: z.number().int().min(1).max(7 * 24 * 60).nullab
 /** "Later" on Home: hides a pending card until a time, then it comes back by itself. Nothing is sent. */
 export async function POST(req: Request, ctx: RouteContext<"/api/approvals/[id]/snooze">) {
   const session = await getSession();
-  if (!session?.twoFactorVerified) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const id = Number((await ctx.params).id);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!Number.isInteger(id) || id <= 0 || !parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });

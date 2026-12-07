@@ -2,8 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { twoFactor } from "better-auth/plugins";
-import { account, getDb, session, twoFactor as twoFactorTable, user, verification, type Db } from "@nexi/db";
+import { account, getDb, session, user, verification, type Db } from "@nexi/db";
 
 /** Builds the auth instance. Nexi is single-user: sign-up works only while the user table is empty. */
 export function createAuth(db: Db) {
@@ -11,7 +10,7 @@ export function createAuth(db: Db) {
     appName: "Nexi",
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user, session, account, verification, twoFactor: twoFactorTable },
+      schema: { user, session, account, verification },
     }),
     emailAndPassword: { enabled: true, minPasswordLength: 12 },
     databaseHooks: {
@@ -25,7 +24,8 @@ export function createAuth(db: Db) {
         },
       },
     },
-    plugins: [twoFactor({ issuer: "Nexi" }), nextCookies()],
+    // Email and password only: the owner removed 2FA (2026-12-07). The two_factor table stays, unused.
+    plugins: [nextCookies()],
   });
 }
 
