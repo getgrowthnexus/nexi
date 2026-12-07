@@ -125,7 +125,7 @@ Owner's second live test worked (approval card + WhatsApp alert, 2026-11-28). Me
 6. Phase 3c: uploads (video file from the PC through the bridge, title/description from Studio).
 
 ## Session log
-- 2026-12-07: Round 3: Code, Calendar, Studio, Activity, Settings, Clients and client pages rebuilt on PageFrame/Pane with tabs, columns and side panes; FrameSkeleton loaders.
+- 2026-12-07: Round 3: Code, Calendar, Studio, Activity, Settings, Clients and client pages rebuilt on PageFrame/Pane with tabs, columns and side panes; FrameSkeleton loaders. Committed (b08c003) and deployed, live login page checked.
 - 2026-12-07: Round 2: framed sheet on a chrome frame, iris accent, calm Home without grid tiles or visible scrollbars, docked composer, aligned column; 355 unit + 82 E2E green.
 - 2026-12-07: Full "Night Desk" redesign (tokens, fonts, rail + presence top bar, Home, inbox, team sheet, auth, appearance themes); design preview runs on its own DB nexi_design (launch config nexi-design, port 3002) so the owner's local nexi DB is untouched.
 - 2026-12-06: Home redesigned as a full-page Nexi chat (composer with attach, agent starters, team switches, tone; decisions rail that closes); 355 unit + 82 E2E green.
