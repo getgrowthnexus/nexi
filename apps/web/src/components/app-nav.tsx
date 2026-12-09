@@ -1,15 +1,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Clapperboard, History, House, Settings, Users, type LucideIcon, Code2 } from "lucide-react";
+import { CalendarDays, Clapperboard, Globe, History, House, Settings, Users, type LucideIcon, Code2 } from "lucide-react";
 
 /** Pages in the portal's sidebar order: grouped under small section labels (shown when the sidebar is wide). */
-export const NAV: { href: string; label: string; icon: LucideIcon; section: string }[] = [
+export const NAV: { href: string; label: string; icon: LucideIcon; section: string; phone?: false }[] = [
   { href: "/", label: "Home", icon: House, section: "Desk" },
   { href: "/clients", label: "Clients", icon: Users, section: "Work" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, section: "Work" },
   { href: "/code", label: "Code", icon: Code2, section: "Work" },
   { href: "/studio", label: "Studio", icon: Clapperboard, section: "Work" },
+  // Phones keep seven tabs; the portal is one tap away through search.
+  { href: "/portal", label: "Portal", icon: Globe, section: "Work", phone: false },
   { href: "/activity", label: "Activity", icon: History, section: "Workspace" },
   { href: "/settings", label: "Settings", icon: Settings, section: "Workspace" },
 ];
@@ -97,7 +99,7 @@ export function TabBar({ pending }: { pending: number }) {
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-chrome md:hidden">
       <ul className="grid grid-cols-7 pb-[env(safe-area-inset-bottom)]">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {NAV.filter((n) => n.phone !== false).map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (
             <li key={href}>
