@@ -4,151 +4,93 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nexi "Night Desk" (redesign 2026-12-07).
- * The team works while the owner sleeps; this is the desk they walk up to. Rules:
- * - Neutral graphite (dark, default) or bone (light) surfaces. Panels are told apart by a tone step and a
- *   hairline, never by a floating shadow. Only popovers and dialogs cast a shadow.
- * - Colour means "who": every agent has her own colour (--agent-*), used for her monogram, her live dot
- *   and the stripe on work she brought in. Nexi's colour is the accent and also means "this is for you".
- * - Radii by size: 6 small controls, 10 buttons and fields, 14 panels, 20 the composer.
+ * Nexi on the Growth Nexus "Warm Editorial" system (2026-12-09; replaces "Night Desk").
+ * Nexi is a room of the Growth Nexus portal, so it wears the portal's brand (growth-nexus src/lib/brand.ts):
+ * - Light is the portal's app palette, value for value. Dark ("Warm Night") is the same warm family in the
+ *   dark: brown surfaces and cream text, never graphite or black.
+ * - Terracotta is for ACTION only: buttons, the active nav item, focus, links, and "this is for you". If more
+ *   than ~10% of a screen is terracotta, something is wrong. On dark, terracotta as TEXT is the portal's
+ *   on-dark blush (#e8a891), because terracotta itself measures under 3:1 on brown.
+ * - Colour also means "who": every agent has her own warm colour (--agent-*) for her monogram, live dot and
+ *   the stripe on work she brought in. Nexi's is terracotta.
+ * - Surfaces separate by a fill step and a 1px hairline. Only popovers and dialogs cast a (warm brown) shadow.
+ *   No gradients. Radii 4 chips, 8 buttons and fields, 12 cards and panels; round only for dots and avatars.
  * - Motion answers actions. The one ambient moment is the team clocking in on page load.
- * Token names are older than the palette and are kept so every page follows: "rust" = accent (Nexi's
- * colour), "rust-deep" = danger text, "blush" = selected row, "cream" = page, "paper" = panel,
- * "sand" = raised/hover fill, "line" = hairline.
- * A theme (data-theme on <html>, Settings > Appearance) only swaps Nexi's colour, per mode.
- */
-/* Default accent: Iris, a blue-violet that reads as Nexi's voice and never as a warning colour. */
-:root,
-:root[data-theme="iris"] {
-  --accent-l: #4f3fe0;
-  --accent-fill-l: #5a4af0;
-  --accent-2-l: #b04be8;
-  --on-accent-l: #ffffff;
-  --accent-d: #a397ff;
-  --accent-2-d: #e08cff;
-  --on-accent-d: #130f33;
-}
-:root[data-theme="saffron"] {
-  --accent-l: #a86c00;
-  --accent-fill-l: #e29a14;
-  --accent-2-l: #e0602a;
-  --on-accent-l: #1d1405;
-  --accent-d: #f2b33d;
-  --accent-2-d: #ff8a5c;
-  --on-accent-d: #1d1405;
-}
-:root[data-theme="sky"] {
-  --accent-l: #1f6fd1;
-  --accent-fill-l: #2f80e4;
-  --accent-2-l: #12a7c4;
-  --on-accent-l: #ffffff;
-  --accent-d: #6ab4ff;
-  --accent-2-d: #5fe0f0;
-  --on-accent-d: #07182b;
-}
-:root[data-theme="rose"] {
-  --accent-l: #c43d6c;
-  --accent-fill-l: #d9467a;
-  --accent-2-l: #e8743c;
-  --on-accent-l: #ffffff;
-  --accent-d: #ff8fb5;
-  --accent-2-d: #ffb07a;
-  --on-accent-d: #2b0a17;
-}
-:root[data-theme="jade"] {
-  --accent-l: #13805f;
-  --accent-fill-l: #15916b;
-  --accent-2-l: #2a8fc0;
-  --on-accent-l: #ffffff;
-  --accent-d: #4fd6a6;
-  --accent-2-d: #6ac8ff;
-  --on-accent-d: #04211a;
-}
-:root[data-theme="chalk"] {
-  --accent-l: #1b1b1f;
-  --accent-fill-l: #1b1b1f;
-  --accent-2-l: #55555c;
-  --on-accent-l: #ffffff;
-  --accent-d: #ededef;
-  --accent-2-d: #a8a8b0;
-  --on-accent-d: #18191d;
-}
-
-/*
- * Depth, three levels: chrome (the frame around everything: rail and top bar), the sheet (one framed
- * surface the page lives on), and panels on the sheet. "cream" is the sheet, so every page that was
- * built on cream now sits inside the frame.
+ * Token names are older than the palette and are kept so every page follows: "rust" = terracotta (accent),
+ * "rust-deep" = danger, "blush" = selected, "chrome" = rail and top bar, "cream" = the sheet, "paper" =
+ * panels, "sand" = hover and wells, "line" = hairline. src/lib/brand-tokens.test.ts pins the values and checks
+ * contrast in both modes.
  */
 :root {
-  --chrome: #e8e8ec;
-  --cream: #f8f8fa;
-  --paper: #ffffff;
-  --sand: #efeff3;
-  --blush: color-mix(in oklab, var(--accent-fill-l) 9%, #ffffff);
-  --line: #e2e2e8;
-  --line-strong: #cdcdd5;
-  --ink: #16161b;
-  --ink-soft: #6b6b76;
-  --rust: var(--accent-l);
-  --rust-fill: var(--accent-fill-l);
-  --rust-2: var(--accent-2-l);
-  --rust-hover: color-mix(in oklab, var(--accent-fill-l) 88%, #000000);
-  --on-rust: var(--on-accent-l);
-  --rust-tint: color-mix(in oklab, var(--accent-fill-l) 22%, #ffffff);
-  --rust-deep: #d22f45;
-  --ok: #138a5e;
-  --ok-tint: #dcf3e8;
-  --warn: #b85b10;
-  --warn-tint: #fcebd9;
-  --shadow-soft: 0 0 0 1px var(--line), 0 1px 2px #16161b0d;
-  --shadow-pop: 0 0 0 1px var(--line), 0 18px 40px -12px #16161b38;
-  --sheet-shadow: 0 0 0 1px #16161b12, 0 1px 3px #16161b0f, 0 12px 32px -18px #16161b2e;
+  --chrome: #f1e3d3;
+  --cream: #f8f4de;
+  --paper: #fffdf8;
+  --sand: #f5e9de;
+  --blush: #fdf2ee;
+  --line: #ead8c6;
+  --line-strong: #e0cab5;
+  --ink: #33241f;
+  --ink-soft: #6e5a52;
+  --rust: #ba4c33;
+  --rust-fill: #ba4c33;
+  --rust-2: #a6422d;
+  --rust-hover: #863a2a;
+  --on-rust: #fffdf8;
+  --rust-tint: #f8e6de;
+  --rust-deep: #b3261e;
+  --ok: #4a6b4f;
+  --ok-tint: #eaf0ea;
+  --warn: #8a5f1a;
+  --warn-tint: #f7eedd;
+  --shadow-soft: 0 0 0 1px var(--line), 0 1px 2px rgba(51, 36, 31, 0.05);
+  --shadow-pop: 0 0 0 1px var(--line), 0 10px 28px -12px rgba(51, 36, 31, 0.16);
+  --sheet-shadow: 0 0 0 1px var(--line), 0 1px 3px rgba(51, 36, 31, 0.04);
 
-  --agent-nexi: var(--accent-fill-l);
-  --agent-zen: #1f9e6a;
-  --agent-dona: #d64f8a;
-  --agent-betsy: #c98a0e;
-  --agent-alice: #2a86d8;
-  --agent-iqra: #0f9b98;
-  --agent-mahi: #e0533f;
-  --agent-laila: #73808f;
-  --agent-noor: #a7804c;
+  --agent-nexi: var(--rust-fill);
+  --agent-zen: #4a6b4f;
+  --agent-dona: #a3456f;
+  --agent-betsy: #a2711c;
+  --agent-alice: #4f6a8a;
+  --agent-iqra: #3f7f78;
+  --agent-mahi: #6e5694;
+  --agent-laila: #6d6862;
+  --agent-noor: #8a6a4f;
 }
 
 .dark {
-  --chrome: #0c0d10;
-  --cream: #131418;
-  --paper: #1a1b20;
-  --sand: #22232a;
-  --blush: color-mix(in oklab, var(--accent-d) 11%, #1a1b20);
-  --line: #26272e;
-  --line-strong: #363741;
-  --ink: #eeeef2;
-  --ink-soft: #8b8c98;
-  --rust: var(--accent-d);
-  --rust-fill: var(--accent-d);
-  --rust-2: var(--accent-2-d);
-  --rust-hover: color-mix(in oklab, var(--accent-d) 86%, #ffffff);
-  --on-rust: var(--on-accent-d);
-  --rust-tint: color-mix(in oklab, var(--accent-d) 26%, #1a1b20);
-  --rust-deep: #ff6b7d;
-  --ok: #4ed69a;
-  --ok-tint: #13281e;
-  --warn: #ffa057;
-  --warn-tint: #33220f;
+  --chrome: #1c1411;
+  --cream: #241a16;
+  --paper: #2c211c;
+  --sand: #352821;
+  --blush: #412920;
+  --line: #3d2e27;
+  --line-strong: #544038;
+  --ink: #f6eee4;
+  --ink-soft: #bfaea3;
+  --rust: #e8a891;
+  --rust-fill: #ad4a33;
+  --rust-2: #e8a891;
+  --rust-hover: #bd5539;
+  --on-rust: #fff8ef;
+  --rust-tint: #4a2c22;
+  --rust-deep: #f08a7c;
+  --ok: #9cbf9f;
+  --ok-tint: #23301f;
+  --warn: #e0b25e;
+  --warn-tint: #3a2b14;
   --shadow-soft: 0 0 0 1px var(--line);
-  --shadow-pop: 0 0 0 1px var(--line-strong), 0 24px 48px -16px #000000c0;
-  --sheet-shadow: 0 0 0 1px #ffffff0d, 0 20px 50px -20px #000000;
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 24px 48px -16px rgba(12, 8, 6, 0.75);
+  --sheet-shadow: 0 0 0 1px var(--line), 0 20px 50px -24px rgba(12, 8, 6, 0.8);
 
-  --agent-nexi: var(--accent-d);
-  --agent-zen: #4ed69a;
-  --agent-dona: #ff8ab8;
-  --agent-betsy: #f2c45a;
-  --agent-alice: #62b4ff;
-  --agent-iqra: #3fd6cf;
-  --agent-mahi: #ff7f6b;
-  --agent-laila: #a3adbb;
-  --agent-noor: #d9b483;
+  --agent-nexi: var(--rust-fill);
+  --agent-zen: #9cbf9f;
+  --agent-dona: #e391b4;
+  --agent-betsy: #e0b25e;
+  --agent-alice: #8fb0d6;
+  --agent-iqra: #6cc4cc;
+  --agent-mahi: #b7a2dc;
+  --agent-laila: #b4aca4;
+  --agent-noor: #d1b08c;
 }
 
 @theme inline {
@@ -174,15 +116,15 @@
   --color-on-rust: var(--on-rust);
   --color-background: var(--cream);
   --color-foreground: var(--ink);
-  --font-sans: var(--font-geist), system-ui, sans-serif;
-  --font-display: var(--font-serif), Georgia, serif;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 14px;
-  --radius-2xl: 14px;
-  --radius-3xl: 20px;
-  --radius-band: 14px;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-display: var(--font-manrope), system-ui, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --radius-band: 12px;
   --shadow-soft: var(--shadow-soft);
   --shadow-pop: var(--shadow-pop);
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -191,17 +133,16 @@
 body {
   background: var(--chrome);
   color: var(--ink);
-  font-family: var(--font-geist), system-ui, sans-serif;
-  font-feature-settings: "ss01", "tnum" 0;
-  letter-spacing: -0.003em;
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  letter-spacing: -0.005em;
 }
 
-/* Display type: page titles and the greeting. A serif, as if Nexi wrote it by hand on the desk. */
+/* Display type: page titles and the greeting. Manrope, heavy and tight, as the portal's headings. */
 .nexi-display {
-  font-family: var(--font-serif), Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 1.05;
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 /* The sheet: the one framed surface a page lives on, inside the chrome. */
@@ -209,9 +150,9 @@ body {
   background: var(--cream);
   box-shadow: var(--sheet-shadow);
 }
-/* Nexi's own gradient (her monogram, the send button when there is something to send). */
+/* Nexi's mark and the send button when there is something to send: solid terracotta, no gradient. */
 .nexi-orb {
-  background: linear-gradient(135deg, var(--rust-fill), var(--rust-2));
+  background: var(--rust-fill);
 }
 
 /* A panel: one tone step up from the page and a hairline. (Old name kept; 28 places use it.) */
