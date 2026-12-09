@@ -91,7 +91,7 @@ export function Select(props: {
             setOpen(true);
           }
         }}
-        className={`flex w-full items-center gap-3 rounded-md border bg-cream px-3 py-3 text-left text-[14px] ${open ? "border-rust" : "border-line hover:border-line-strong"}`}
+        className={`flex w-full items-center gap-3 rounded-md border bg-paper px-[14px] py-[10px] text-left text-[14px] ${open ? "border-rust" : "border-line hover:border-line-strong"}`}
       >
         <span id={`${id}-value`} className="min-w-0 flex-1 truncate">
           {selected ? (

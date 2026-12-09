@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { ChevronLeft, ChevronRight, ListTodo, Receipt } from "lucide-react";
 import { requireOwner } from "@/lib/session";
 import { Sprout } from "@/components/illustrations";
-import { PageFrame, Pane, PaneLabel } from "@/components/page-header";
+import { PageFrame, Pane, PaneLabel, SEGMENTED, segment } from "@/components/page-header";
 import { ClientBadge } from "@/components/page-header";
 import { day, upcomingDeadlines, type CalendarItem } from "@/lib/crm-data";
 import { ownerTimezone } from "@/lib/owner-timezone";
@@ -137,13 +137,13 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         { href: href("month", show, month), label: "Month", active: view === "month" },
       ]}
       actions={
-        <div role="group" aria-label="Show" className="flex rounded-md bg-sand p-1">
+        <div role="group" aria-label="Show" className={SEGMENTED}>
           {SHOWS.map((s) => (
             <Link
               key={s.id}
               href={href(view, s.id, view === "month" ? month : undefined)}
               aria-current={show === s.id ? "true" : undefined}
-              className={`rounded-sm px-3 py-1 text-[12px] font-medium ${show === s.id ? "bg-paper text-ink shadow-[0_0_0_1px_var(--line)]" : "text-ink-soft hover:text-ink"}`}
+              className={segment(show === s.id)}
             >
               {s.label}
             </Link>

@@ -23,7 +23,7 @@ export function useRefreshWhile(active: boolean) {
   }, [active, router]);
 }
 
-const input = "w-full rounded-md border border-line bg-cream px-3 py-2 text-[14px] outline-none focus:border-rust";
+const input = "w-full rounded-md border border-line bg-paper px-[14px] py-[10px] text-[14px] outline-none focus:border-rust";
 
 export function AddChannel({ first = false }: { first?: boolean }) {
   const router = useRouter();
@@ -44,7 +44,7 @@ export function AddChannel({ first = false }: { first?: boolean }) {
   const form = (
     <form
       aria-label="New channel"
-      className={`nexi-pop w-full space-y-4 rounded-lg bg-paper p-6 ${first ? "shadow-[0_0_0_1px_var(--line)]" : "shadow-pop"}`}
+      className={`nexi-pop w-full space-y-4 rounded-lg bg-paper p-6 ${first ? "border border-line" : "shadow-pop"}`}
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -101,7 +101,7 @@ export function AddChannel({ first = false }: { first?: boolean }) {
       </button>
     </form>
   );
-  if (first) return <div className="mx-auto w-full max-w-2xl p-6">{form}</div>;
+  if (first) return <div className="mx-auto w-full max-w-2xl">{form}</div>;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
       <div className="w-full max-w-xl">{form}</div>

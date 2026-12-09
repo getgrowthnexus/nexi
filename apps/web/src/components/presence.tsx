@@ -80,7 +80,7 @@ export function PresenceBar(props: { status: LiveStatus; switches: AgentSwitches
         aria-haspopup="dialog"
         aria-label="Team"
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-10 items-center gap-3 rounded-md pl-2 pr-3 ${open ? "bg-sand" : "hover:bg-sand"}`}
+        className={`flex h-9 items-center gap-3 rounded-md pl-2 pr-3 ${open ? "bg-sand" : "hover:bg-sand"}`}
       >
         <span className="flex items-center gap-1">
           {working.map((w, i) => (

@@ -121,14 +121,14 @@ function Links({ task }: { task: TaskItem }) {
 function TaskCard({ task, tz, children }: { task: TaskItem; tz: string; children?: React.ReactNode }) {
   const st = STATUS[task.status];
   return (
-    <article className="rounded-lg bg-paper p-4 shadow-[0_0_0_1px_var(--line)]">
+    <article className="rounded-lg border border-line bg-paper p-4">
       <p className="flex items-center gap-2 text-[12px] text-ink-soft">
         <span className="truncate">{task.project}</span>
         {task.size === "big" && <span className="rounded-sm bg-sand px-1 text-[11px]">big</span>}
         <span className="flex-1" />
         {task.endedAt && <time className="shrink-0 tabular-nums">{stamp(task.endedAt, tz)}</time>}
       </p>
-      <p className="mt-1 text-[14px] font-medium leading-snug">{task.summary}</p>
+      <p className="mt-1 text-[14px] font-semibold leading-snug">{task.summary}</p>
       {st && task.status !== "done" && task.status !== "running" && <p className={`mt-2 text-[12px] font-medium ${st.tone}`}>{st.label}</p>}
       {task.lastError && task.status === "failed" && <p className="mt-2 rounded-md bg-rust-deep/10 px-3 py-2 text-[12px] text-rust-deep">{task.lastError}</p>}
       {task.result && <p className="mt-2 line-clamp-4 whitespace-pre-line text-[12px] leading-5 text-ink-soft">{task.result}</p>}
@@ -141,13 +141,13 @@ function TaskCard({ task, tz, children }: { task: TaskItem; tz: string; children
 
 function Column({ id, title, count, dot, children, empty }: { id: string; title: string; count: number; dot: string; children: React.ReactNode; empty: string }) {
   return (
-    <section aria-labelledby={id} className="nexi-noscroll flex min-h-0 min-w-[260px] flex-1 flex-col rounded-lg bg-sand/40 md:overflow-y-auto">
-      <h2 id={id} className="sticky top-0 z-10 flex items-center gap-2 rounded-t-lg bg-cream/90 px-3 py-3 text-[13px] font-semibold backdrop-blur">
+    <section aria-labelledby={id} className="nexi-noscroll flex min-h-0 min-w-[260px] flex-1 flex-col border-b border-line last:border-0 md:overflow-y-auto md:border-b-0 md:border-r">
+      <h2 id={id} className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-cream px-4 text-[15px] font-bold tracking-[-0.01em]">
         <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: dot }} />
         {title}
-        <span className="font-normal tabular-nums text-ink-soft">{count}</span>
+        <span className="text-[13px] font-medium tabular-nums text-ink-soft">{count}</span>
       </h2>
-      <div className="flex flex-col gap-2 p-2 pt-0">
+      <div className="flex flex-col gap-3 p-3">
         {count === 0 ? <p className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-[12px] text-ink-soft">{empty}</p> : children}
       </div>
     </section>
@@ -185,7 +185,7 @@ export function CodeLive({ running, steps: initialSteps, queue, recent }: { runn
   const done = recent.filter((t) => !NEEDS.includes(t.status));
 
   return (
-    <div className="nexi-noscroll flex min-h-0 flex-1 flex-col gap-3 overflow-x-auto p-3 md:flex-row">
+    <div className="nexi-noscroll flex min-h-0 flex-1 flex-col overflow-x-auto md:flex-row">
       <Column id="queue-heading" title="Queue" count={queue.length} dot="var(--line-strong)" empty="Nothing waiting. New tasks from Home land here.">
         {queue.map((t) => (
           <TaskCard key={t.id} task={t} tz={tz}>

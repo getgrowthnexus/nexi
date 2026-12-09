@@ -32,11 +32,11 @@ export function SettingsNav({ sections }: { sections: SettingsSection[] }) {
               document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
               setActive(s.id);
             }}
-            className={`relative block rounded-md px-3 py-2 ${on ? "bg-sand text-ink" : "text-ink-soft hover:bg-sand/60 hover:text-ink"}`}
+            className={`relative block rounded-md px-3 py-2 ${on ? "bg-paper text-ink shadow-[inset_0_0_0_1px_var(--line)]" : "text-ink-soft hover:bg-rust/10 hover:text-ink"}`}
           >
-            {on && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-rust" />}
-            <span className="block text-[13px] font-medium">{s.label}</span>
-            <span className="block truncate text-[11px] text-ink-soft">{s.hint}</span>
+            {on && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-r-sm bg-rust" />}
+            <span className={`block text-[13.5px] ${on ? "font-semibold" : "font-medium"}`}>{s.label}</span>
+            <span className="block truncate text-[12px] text-ink-soft">{s.hint}</span>
           </a>
         );
       })}

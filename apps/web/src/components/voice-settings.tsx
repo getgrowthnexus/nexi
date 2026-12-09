@@ -40,7 +40,7 @@ function PreviewButton({ voice }: { voice?: Voice }) {
         void a.play();
         setAudio(a);
       }}
-      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border ${playing ? "border-rust bg-rust text-on-rust" : "border-line bg-cream text-ink-soft hover:text-ink"}`}
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border ${playing ? "border-rust bg-rust text-on-rust" : "border-line bg-paper text-ink-soft hover:text-ink"}`}
     >
       {playing ? <Square size={13} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
     </button>
@@ -137,7 +137,7 @@ export function VoiceSettings({ initialVoices }: { initialVoices: Partial<Record
                     ["premium", "Premium", "Most natural, $0.08 per 1,000"],
                   ] as const
                 ).map(([value, label, hint]) => (
-                  <label key={value} className={`rounded-md border px-3 py-3 ${quality === value ? "border-rust bg-blush" : "border-line bg-cream"}`}>
+                  <label key={value} className={`rounded-md border px-3 py-3 ${quality === value ? "border-rust bg-blush" : "border-line bg-paper"}`}>
                     <input type="radio" name="voiceQuality" value={value} checked={quality === value} onChange={() => setQuality(value)} className="sr-only" />
                     <span className="block font-semibold">{label}</span>
                     <span className="block text-[12px] text-ink-soft">{hint}</span>
@@ -156,7 +156,7 @@ export function VoiceSettings({ initialVoices }: { initialVoices: Partial<Record
                   step={5000}
                   value={cap}
                   onChange={(e) => setCap(e.target.value)}
-                  className="block w-40 rounded-md border border-line bg-cream px-3 py-3 text-[14px]"
+                  className="block w-40 rounded-md border border-line bg-paper px-[14px] py-[10px] text-[14px]"
                 />
               </label>
               <div className="h-2 overflow-hidden rounded-full bg-sand" aria-hidden="true">

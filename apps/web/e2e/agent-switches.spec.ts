@@ -59,7 +59,7 @@ test("the switch API needs the owner and refuses bad durations", async ({ page, 
 test("quiet hours are saved from Settings", async ({ page }) => {
   await page.goto("/settings");
   await ready(page);
-  await page.getByText("No WhatsApp or ordinary alerts at night").click();
+  await page.getByText("No WhatsApp or ordinary alerts at night").filter({ visible: true }).click();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
   const db = sql();

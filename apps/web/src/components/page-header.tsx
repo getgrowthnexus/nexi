@@ -1,18 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, Sparkles, type LucideIcon } from "lucide-react";
-
-/** Page title in the display type, a plain sentence under it, actions on the right. */
-export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; icon?: LucideIcon; children?: React.ReactNode }) {
-  return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-      <div className="min-w-0">
-        <h1 className="nexi-display text-[32px] sm:text-[40px]">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-[60ch] text-[14px] text-ink-soft">{subtitle}</p>}
-      </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-    </header>
-  );
-}
+import { ChevronLeft, Sparkles } from "lucide-react";
 
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={`nexi-raised rounded-lg p-6 ${className}`}>{children}</div>;
@@ -48,48 +35,54 @@ export function ClientBadge({ name, size = 40 }: { name: string; size?: number }
 
 export type FrameTab = { href: string; label: string; active: boolean; count?: number };
 
+/** Portal page padding (AdminShell main): 16/24/32 sides, 24/32 top and bottom. */
+export const CANVAS = "px-4 py-6 sm:px-6 sm:py-8 lg:px-8";
+
+/** A segmented control (page views, filters): a paper strip with a hairline; the chosen item on blush in terracotta. */
+export const SEGMENTED = "nexi-noscroll flex max-w-full overflow-x-auto rounded-lg border border-line bg-paper p-1";
+export const segment = (active: boolean) =>
+  `flex h-8 shrink-0 items-center gap-2 rounded-md px-3 text-[13.5px] ${
+    active ? "bg-blush font-semibold text-rust-text shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--rust-fill)_22%,transparent)]" : "font-medium text-ink-soft hover:bg-sand hover:text-ink"
+  }`;
+
 /**
- * The frame every work page uses (Home's structure): a 56px toolbar with the page name, its views as
- * tabs, and actions on the right; below it, columns that each scroll on their own (desktop) or stack
- * (phones). The sheet itself never scrolls on desktop.
+ * The frame every work page uses, on the portal's layout (admin Support/Messages): the page sits on the
+ * canvas with the portal's padding; a toolbar row carries its views (a segmented control with counts) and
+ * actions; below it one paper card (hairline, 12px radius) holds the page's columns, divided by hairlines.
+ * On desktop the card fills the screen (`fill`; a plain list keeps its own height) and each column scrolls on
+ * its own; on phones they stack. `bare` drops the card for pages whose content is its own cards (a first-run form).
+ * The page's name is in the top bar's breadcrumb; detail pages (with `back`) also name the item here.
  */
-export function PageFrame({ title, tabs, actions, back, lead, children }: { title: string; tabs?: FrameTab[]; actions?: React.ReactNode; back?: { href: string; label: string }; lead?: React.ReactNode; children: React.ReactNode }) {
+export function PageFrame({ title, tabs, actions, back, lead, note, fill = true, bare = false, children }: { title: string; note?: React.ReactNode; fill?: boolean; bare?: boolean; tabs?: FrameTab[]; actions?: React.ReactNode; back?: { href: string; label: string }; lead?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <main className="flex flex-col rounded-t-xl md:h-[calc(100dvh-4rem)] md:overflow-hidden md:rounded-xl">
-      <div className="flex h-14 shrink-0 items-center gap-4 border-b border-line px-4 sm:gap-6 sm:px-6">
-        {back && (
-          <Link href={back.href} aria-label={back.label} className="-mr-2 grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-sand hover:text-ink sm:-mr-4">
-            <ChevronLeft size={18} aria-hidden="true" />
-          </Link>
-        )}
-        {lead}
-        {/* Section / page, read as a breadcrumb, as the portal's top bar. */}
-        <div className="flex min-w-0 shrink-0 items-baseline gap-2">
-          <span aria-hidden="true" className="hidden whitespace-nowrap text-[13px] font-medium text-ink-soft sm:inline">
-            Nexi <span className="text-line-strong">/</span>
-          </span>
-          <h1 className="min-w-0 truncate text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">{title}</h1>
-        </div>
-        {tabs && (
-          <nav aria-label="Views" className="nexi-noscroll -mb-px flex h-full min-w-0 items-stretch gap-1 overflow-x-auto">
-            {tabs.map((t) => (
-              <Link
-                key={t.href}
-                href={t.href}
-                aria-current={t.active ? "page" : undefined}
-                className={`relative flex shrink-0 items-center gap-2 px-2 text-[13px] font-medium ${t.active ? "text-ink" : "text-ink-soft hover:text-ink"}`}
-              >
-                {t.label}
-                {t.count !== undefined && <span className="rounded-sm bg-sand px-1 text-[11px] tabular-nums text-ink-soft">{t.count}</span>}
-                {t.active && <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-rust" />}
+    <main className={`flex flex-col gap-6 ${CANVAS} md:h-[calc(100dvh-60px)]`}>
+      {(back || tabs || actions || note) && (
+        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-3">
+          {back && (
+            <>
+              <Link href={back.href} aria-label={back.label} className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line bg-paper text-ink-soft hover:border-rust-fill hover:text-rust-text">
+                <ChevronLeft size={17} aria-hidden="true" />
               </Link>
-            ))}
-          </nav>
-        )}
-        <span className="flex-1" />
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">{children}</div>
+              {lead}
+              <h2 className="min-w-0 truncate text-[20px] font-bold leading-tight tracking-[-0.02em] text-ink">{title}</h2>
+            </>
+          )}
+          {tabs && (
+            <nav aria-label="Views" className={SEGMENTED}>
+              {tabs.map((t) => (
+                <Link key={t.href} href={t.href} aria-current={t.active ? "page" : undefined} className={segment(t.active)}>
+                  {t.label}
+                  {t.count !== undefined && <span className={`text-[12px] tabular-nums ${t.active ? "" : "text-ink-soft"}`}>{t.count}</span>}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {note && <p className="flex min-w-0 items-center gap-2 text-[14px] leading-[1.6] text-ink-soft">{note}</p>}
+          <span className="flex-1" />
+          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+      )}
+      <div className={`flex min-h-0 flex-col md:flex-row ${fill ? "flex-1" : ""} ${bare ? "" : "overflow-hidden rounded-lg border border-line bg-paper"}`}>{children}</div>
     </main>
   );
 }
@@ -97,7 +90,12 @@ export function PageFrame({ title, tabs, actions, back, lead, children }: { titl
 /** One column of a PageFrame. `side` columns are fixed-width panels; the main one takes the rest. */
 export function Pane({ children, side, label, className = "" }: { children: React.ReactNode; side?: "left" | "right"; label?: string; className?: string }) {
   const w = className.includes("md:w-") ? "" : side === "left" ? "md:w-[280px]" : "md:w-[340px]";
-  const edge = side === "left" ? `${w} md:shrink-0 md:border-r border-line` : side === "right" ? `${w} md:shrink-0 md:border-l border-line bg-paper/40` : "min-w-0 flex-1";
+  const edge =
+    side === "left"
+      ? `${w} md:shrink-0 border-b md:border-b-0 md:border-r border-line`
+      : side === "right"
+        ? `${w} md:shrink-0 border-t md:border-t-0 md:border-l border-line`
+        : "min-w-0 flex-1";
   return (
     <section aria-label={label} className={`nexi-noscroll min-h-0 md:overflow-y-auto ${edge} ${className}`}>
       {children}
@@ -109,7 +107,7 @@ export function Pane({ children, side, label, className = "" }: { children: Reac
 export function PaneLabel({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2 px-1">
-      <p className="text-[12px] font-medium text-ink-soft">{children}</p>
+      <p className="text-[12px] font-semibold text-ink-soft">{children}</p>
       {aside}
     </div>
   );

@@ -367,7 +367,7 @@ button.border-line:not(:disabled):hover {
 
 /* Settings: every section is a row; its title and hint on the left, its controls on the right. */
 .nexi-settings > section {
-  scroll-margin-top: 24px;
+  scroll-margin-top: 92px; /* clears the 60px top bar */
 }
 .nexi-settings > section + section {
   margin-top: 32px;

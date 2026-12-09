@@ -69,8 +69,8 @@ test("Nexi's decision list is shown as its own card", async ({ page }) => {
   await db.end();
   await page.goto("/");
   await ready(page);
-  await expect(page.getByText("Aap ka decision chahiye")).toBeVisible();
-  await expect(page.getByText("Deploy kahan karna hai?")).toBeVisible();
+  await expect(page.getByText("Aap ka decision chahiye").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Deploy kahan karna hai?").filter({ visible: true })).toBeVisible();
 });
 
 test("Later hides a card into Snoozed and Show now brings it back", async ({ page }) => {

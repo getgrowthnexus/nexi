@@ -16,8 +16,8 @@ export function NexiMark({ size = 28, className }: { size?: number; className?: 
 export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2">
-      <NexiMark size={compact ? 24 : 26} />
-      {!compact && <span className="whitespace-nowrap text-[17px] font-bold leading-none tracking-[-0.03em] text-ink">growth nexus</span>}
+      <NexiMark size={compact ? 24 : 28} />
+      {!compact && <span className="whitespace-nowrap text-[19px] font-bold leading-none tracking-[-0.03em] text-ink">growth nexus</span>}
       <AreaPill>Nexi</AreaPill>
     </span>
   );
@@ -25,7 +25,7 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
 
 /** The terracotta area pill beside the wordmark (portal: .gn-app-area). */
 export function AreaPill({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-rust px-2 py-[3px] text-[11px] font-semibold leading-[1.3] text-on-rust">{children}</span>;
+  return <span className="rounded-full bg-rust px-[9px] py-[3px] text-[11.5px] font-semibold leading-[1.3] text-on-rust">{children}</span>;
 }
 
 /** Section label: small and muted, above its card. In Settings it becomes the left column of a row. */

@@ -3,16 +3,12 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { connection } from "next/server";
 import { ClientBadge, Empty, PageFrame } from "@/components/page-header";
+import { StatusPill } from "@/components/status-pill";
 import { Sprout } from "@/components/illustrations";
 import { listClients } from "@/lib/crm-data";
 import { AgentAvatar } from "@/components/agent-avatar";
 
-const TONE = {
-  bad: "bg-rust-deep/10 text-rust-deep",
-  warn: "bg-warn-tint text-warn",
-  calm: "bg-ok-tint text-ok",
-  quiet: "bg-sand text-ink-soft",
-} as const;
+const PILL = { bad: "bad", warn: "warn", calm: "ok", quiet: "quiet" } as const;
 const DOT = { bad: "bg-rust-deep", warn: "bg-warn", calm: "bg-ok", quiet: "bg-line-strong" } as const;
 type Show = "all" | "bad" | "warn" | "calm" | "quiet";
 const TABS: { id: Show; label: string }[] = [
@@ -40,6 +36,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
   return (
     <PageFrame
       title="Clients"
+      fill={false}
       tabs={
         all.length
           ? TABS.map((t) => ({ href: t.id === "all" ? "/clients" : `/clients?show=${t.id}`, label: t.label, active: show === t.id, count: t.id === "all" ? all.length : count(t.id) }))
@@ -69,7 +66,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
           </div>
         ) : (
           <>
-            <div aria-hidden="true" className="sticky top-0 z-10 hidden grid-cols-[minmax(0,1.2fr)_160px_minmax(0,2fr)_120px_24px] items-center gap-4 border-b border-line bg-cream/95 px-6 py-2 text-[12px] font-medium text-ink-soft backdrop-blur md:grid">
+            <div aria-hidden="true" className="sticky top-0 z-10 hidden grid-cols-[minmax(0,1.2fr)_160px_minmax(0,2fr)_120px_24px] items-center gap-4 border-b border-line bg-sand px-6 py-3 text-[12px] font-medium text-ink-soft md:grid">
               <span>Client</span>
               <span>Status</span>
               <span>Last message</span>
@@ -84,7 +81,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
                   <li key={c.id} className="border-b border-line">
                     <Link
                       href={`/clients/${c.id}`}
-                      className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-sand/50 sm:px-6 md:grid-cols-[minmax(0,1.2fr)_160px_minmax(0,2fr)_120px_24px]"
+                      className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-4 hover:bg-blush sm:px-6 md:grid-cols-[minmax(0,1.2fr)_160px_minmax(0,2fr)_120px_24px]"
                     >
                       <span className="flex min-w-0 items-center gap-3">
                         <ClientBadge name={c.name} size={36} />
@@ -94,9 +91,9 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
                         </span>
                       </span>
                       <span>
-                        <span data-testid="client-pulse" className={`inline-flex items-center gap-2 rounded-sm px-2 py-0.5 text-[12px] font-semibold ${TONE[c.pulse.tone]}`}>
+                        <StatusPill testId="client-pulse" tone={PILL[c.pulse.tone]}>
                           {c.pulse.label}
-                        </span>
+                        </StatusPill>
                       </span>
                       <span className="col-span-2 min-w-0 truncate text-[13px] text-ink-soft md:col-span-1">{c.pulse.detail ?? c.notes ?? "No notes yet"}</span>
                       <span className="hidden text-right text-[13px] tabular-nums md:block">
@@ -108,7 +105,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/clients"
                 ))}
               </ul>
             )}
-            <p className="flex items-center gap-2 px-6 py-4 text-[12px] text-ink-soft">
+            <p className="flex items-center gap-2 px-6 py-4 text-[12.5px] text-ink-soft">
               <AgentAvatar id="whatsapp-client" size={18} />
               Zen adds new clients when they message you on WhatsApp.
             </p>

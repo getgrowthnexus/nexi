@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, FileText, Image as ImageIcon, Type } from "lucide-react";
-import { Panel } from "@/components/page-header";
+import { CANVAS, Panel } from "@/components/page-header";
 import { CopyButton, Rewrite } from "@/components/studio";
 import { studioIdea } from "@/lib/studio-data";
 import { requireOwner } from "@/lib/session";
@@ -17,13 +17,14 @@ export default async function ScriptPage({ params }: PageProps<"/studio/[ideaId]
   const minutes = Math.max(1, Math.round(words / 150)); // about 150 spoken words a minute
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
-      <Link href={`/studio?channel=${idea.channelId}`} className="mb-8 inline-flex items-center gap-2 text-[13px] text-ink-soft hover:text-ink">
-        <ArrowLeft size={15} aria-hidden="true" />
+    <main className={CANVAS}>
+     <div className="mx-auto w-full max-w-4xl">
+      <Link href={`/studio?channel=${idea.channelId}`} className="mb-[6px] inline-flex items-center gap-2 text-[12px] font-medium text-ink-soft hover:text-ink">
+        <ArrowLeft size={14} aria-hidden="true" />
         {idea.channel.name}
       </Link>
-      <h1 className="nexi-display text-[32px] leading-tight">{idea.title}</h1>
-      <p className="mt-2 text-[14px] text-ink-soft">“{idea.hook}”</p>
+      <h2 className="text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">{idea.title}</h2>
+      <p className="mt-[6px] max-w-[600px] text-[14px] leading-[1.6] text-ink-soft">“{idea.hook}”</p>
       {idea.script && <p className="mt-2 text-[12px] text-ink-soft">{`About ${words.toLocaleString("en")} spoken words, ~${minutes} min of narration`}</p>}
 
       <div className="mt-8">
@@ -31,23 +32,23 @@ export default async function ScriptPage({ params }: PageProps<"/studio/[ideaId]
       </div>
 
       {idea.script && (
-        <div className="mt-10 space-y-8">
+        <div className="mt-8 space-y-6">
           <Panel>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="flex items-center gap-2 text-[13px] font-semibold text-ink-soft">
+              <h2 className="flex items-center gap-2 text-[15px] font-bold tracking-[-0.01em] text-ink">
                 <FileText size={15} aria-hidden="true" />
                 Script
               </h2>
               <CopyButton text={idea.script} label="Copy script" />
             </div>
-            <div data-testid="script" className="space-y-3 text-[15px] leading-7">
+            <div data-testid="script" className="space-y-3 text-[14px] leading-[1.7]">
               {idea.script.split("\n").map((line, i) =>
                 /^\[.*\]/.test(line.trim()) ? (
                   <h3 key={i} className="pt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                     {line.trim()}
                   </h3>
                 ) : /^VISUAL:/i.test(line.trim()) ? (
-                  <p key={i} className="rounded-2xl bg-sand px-4 py-2 text-[13px] text-ink-soft">
+                  <p key={i} className="rounded-md bg-sand px-4 py-2 text-[13px] text-ink-soft">
                     {line.trim()}
                   </p>
                 ) : line.trim() ? (
@@ -94,6 +95,7 @@ export default async function ScriptPage({ params }: PageProps<"/studio/[ideaId]
           )}
         </div>
       )}
+     </div>
     </main>
   );
 }
