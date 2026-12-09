@@ -75,8 +75,8 @@ function MiniMonth({ month, today, busy, show }: { month: string; today: string;
               key={d}
               href={href("month", show, d.slice(0, 7))}
               aria-label={`${label(d, { day: "numeric", month: "long" })}${n ? `, ${n} due` : ""}`}
-              className={`relative mx-auto grid h-8 w-8 place-items-center rounded-md text-[12px] tabular-nums hover:bg-sand ${inMonth ? "text-ink" : "text-ink-soft/50"} ${
-                d === today ? "bg-ink font-semibold text-cream hover:bg-ink" : ""
+              className={`relative mx-auto grid h-8 w-8 place-items-center rounded-md text-[12px] tabular-nums ${
+                d === today ? "bg-ink font-semibold text-cream" : `hover:bg-sand ${inMonth ? "text-ink" : "text-ink-soft/50"}`
               }`}
             >
               {Number(d.slice(8))}

@@ -334,6 +334,27 @@ button:disabled,
   outline: none;
 }
 
+/*
+ * Controls on the portal's pattern (growth-nexus .gn-btn-ghost, .gn-surface-link, .gn-input). Unlayered, so
+ * they win over the utility classes the pages set:
+ * - an outline control or a linked card answers the pointer with its rule turning terracotta, never a lift;
+ *   an outline button's label turns terracotta with it;
+ * - a text field gets a deeper rule on hover and a terracotta rule with a soft terracotta ring on focus.
+ */
+:is(button, a).border-line:not(:disabled):hover {
+  border-color: var(--rust-fill);
+}
+button.border-line:not(:disabled):hover {
+  color: var(--rust);
+}
+:is(input, textarea, select).border-line:hover:not(:focus) {
+  border-color: var(--line-strong);
+}
+:is(input, textarea, select).border-line:focus {
+  border-color: var(--rust-fill);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--rust-fill) 14%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
