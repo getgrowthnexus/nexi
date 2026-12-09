@@ -92,7 +92,7 @@ export function ApprovalCard({ approval, snoozed = false }: { approval: Approval
           {kind.label}
           {kind.draftBy && !editing ? ` · ${kind.draftBy}` : ""}
         </p>
-        <h3 className="mt-2 truncate nexi-display text-[30px] leading-tight">{approval.clientName ?? kind.label}</h3>
+        <h3 className="mt-2 truncate nexi-display text-[22px] leading-tight">{approval.clientName ?? kind.label}</h3>
         <p className="mt-1 text-[13px] leading-6 text-ink-soft">{approval.reason}</p>
       </header>
 

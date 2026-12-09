@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ChevronLeft, Sparkles, type LucideIcon } from "lucide-react";
 
-/** Page title in the display serif, a plain sentence under it, actions on the right. */
+/** Page title in the display type, a plain sentence under it, actions on the right. */
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; icon?: LucideIcon; children?: React.ReactNode }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
       <div className="min-w-0">
-        <h1 className="nexi-display text-[40px] sm:text-[48px]">{title}</h1>
+        <h1 className="nexi-display text-[32px] sm:text-[40px]">{title}</h1>
         {subtitle && <p className="mt-2 max-w-[60ch] text-[14px] text-ink-soft">{subtitle}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -63,7 +63,13 @@ export function PageFrame({ title, tabs, actions, back, lead, children }: { titl
           </Link>
         )}
         {lead}
-        <h1 className="nexi-display min-w-0 shrink-0 truncate text-[26px] leading-none">{title}</h1>
+        {/* Section / page, read as a breadcrumb, as the portal's top bar. */}
+        <div className="flex min-w-0 shrink-0 items-baseline gap-2">
+          <span aria-hidden="true" className="hidden whitespace-nowrap text-[13px] font-medium text-ink-soft sm:inline">
+            Nexi <span className="text-line-strong">/</span>
+          </span>
+          <h1 className="min-w-0 truncate text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">{title}</h1>
+        </div>
         {tabs && (
           <nav aria-label="Views" className="nexi-noscroll -mb-px flex h-full min-w-0 items-stretch gap-1 overflow-x-auto">
             {tabs.map((t) => (
@@ -75,7 +81,7 @@ export function PageFrame({ title, tabs, actions, back, lead, children }: { titl
               >
                 {t.label}
                 {t.count !== undefined && <span className="rounded-sm bg-sand px-1 text-[11px] tabular-nums text-ink-soft">{t.count}</span>}
-                {t.active && <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-ink" />}
+                {t.active && <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-rust" />}
               </Link>
             ))}
           </nav>

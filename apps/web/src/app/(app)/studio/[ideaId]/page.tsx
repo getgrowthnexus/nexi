@@ -22,7 +22,7 @@ export default async function ScriptPage({ params }: PageProps<"/studio/[ideaId]
         <ArrowLeft size={15} aria-hidden="true" />
         {idea.channel.name}
       </Link>
-      <h1 className="nexi-display text-[40px] leading-tight tracking-[-0.045em]">{idea.title}</h1>
+      <h1 className="nexi-display text-[32px] leading-tight">{idea.title}</h1>
       <p className="mt-2 text-[14px] text-ink-soft">“{idea.hook}”</p>
       {idea.script && <p className="mt-2 text-[12px] text-ink-soft">{`About ${words.toLocaleString("en")} spoken words, ~${minutes} min of narration`}</p>}
 

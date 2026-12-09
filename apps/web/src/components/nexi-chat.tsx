@@ -359,7 +359,7 @@ export function NexiChat(props: {
         {/* One column. Avatars hang in a 48px gutter so every line of text shares one left edge. */}
         <div className={`mx-auto flex w-full max-w-[760px] flex-col pb-6 ${empty ? "min-h-full justify-center" : "pt-6"}`}>
           <header className="sm:pl-12">
-            <h1 className="nexi-display text-[40px] sm:text-[52px]">{props.hero.hello}</h1>
+            <h1 className="nexi-display text-[32px] sm:text-[40px]">{props.hero.hello}</h1>
             <p className="mt-3 max-w-[62ch] text-[15px] leading-7 text-ink-soft">
               <span className="text-ink">{props.hero.line}</span>{" "}
               <span aria-label="At a glance">{props.hero.stats.map((st) => `${st.value} ${st.label}`).join(", ")}.</span>

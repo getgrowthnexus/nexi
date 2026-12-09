@@ -26,30 +26,39 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <TimezoneProvider tz={tz}>
-    <div className="min-h-screen md:grid md:grid-cols-[72px_1fr]">
-      {/* The rail sits on the chrome: mark, pages, then the mode switch and the owner at the foot. */}
+    <div className="min-h-screen md:grid md:grid-cols-[72px_1fr] xl:grid-cols-[232px_1fr]">
+      {/* The sidebar sits on the chrome, as the portal's admin sidebar: brand, pages, then mode and owner. */}
       <div className="hidden md:block">
-        <aside className="sticky top-0 flex h-screen flex-col items-stretch px-2 pb-3 pt-2">
-          <Link href="/" aria-label="Nexi home" className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-md text-ink hover:bg-sand">
-            <NexiMark size={24} />
+        <aside className="sticky top-0 flex h-screen flex-col items-stretch px-2 pb-3 xl:px-3">
+          <Link href="/" aria-label="Nexi home" className="mx-auto flex h-14 shrink-0 items-center rounded-md text-ink xl:mx-0 xl:px-2">
+            <span className="xl:hidden">
+              <NexiMark size={26} />
+            </span>
+            <span className="hidden xl:block">
+              <Wordmark />
+            </span>
           </Link>
-          <nav aria-label="Main">
+          <nav aria-label="Main" className="nexi-noscroll -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pt-2 xl:-mx-3 xl:px-3">
             <SideNav pending={status.pending} />
           </nav>
-          <div className="mt-auto flex flex-col items-center gap-2">
-            <ThemeToggle />
-            <span title={session.user.name} className="grid h-8 w-8 place-items-center rounded-full bg-sand text-[12px] font-semibold text-ink-soft">
+          <div className="mt-2 flex flex-col items-center gap-2 border-line pt-3 xl:flex-row xl:border-t xl:px-1">
+            <span title={session.user.name} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rust text-[11px] font-semibold text-on-rust">
               {session.user.name.slice(0, 1).toUpperCase()}
             </span>
+            <span className="hidden min-w-0 flex-1 xl:block">
+              <span className="block truncate text-[13px] font-semibold leading-tight text-ink">{session.user.name}</span>
+              <span className="block text-[12px] leading-tight text-ink-soft">Owner</span>
+            </span>
+            <ThemeToggle />
           </div>
         </aside>
       </div>
 
       <div className="flex min-h-screen min-w-0 flex-col md:pb-2 md:pr-2">
         {/* Top bar, also on the chrome: search on the left, the team on duty on the right. */}
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 bg-chrome/90 px-3 backdrop-blur md:px-1">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 bg-chrome px-3 md:px-1">
           <Link href="/" aria-label="Nexi home" className="md:hidden">
-            <Wordmark />
+            <Wordmark compact />
           </Link>
           <div className="hidden flex-1 md:block">
             <SearchButton />

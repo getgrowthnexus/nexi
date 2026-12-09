@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               </li>
             ))}
           </ul>
-          <p className="nexi-display text-[52px]">Your team worked through the night.</p>
+          <p className="nexi-display text-[40px]">Your team worked through the night.</p>
           <p className="mt-4 text-[15px] leading-7 text-ink-soft">Sign in to see what each client asked for, what got built, and what is waiting for your decision.</p>
         </div>
       </section>

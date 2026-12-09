@@ -57,7 +57,7 @@ export default async function ClientPage({ params }: PageProps<"/clients/[id]">)
           {stats.map(([k, v], i) => (
             <div key={k} className={`px-6 py-4 ${i > 0 ? "sm:border-l sm:border-line" : ""} ${i % 2 ? "border-l border-line sm:border-l" : ""}`}>
               <dt className="text-[12px] text-ink-soft">{k}</dt>
-              <dd className="nexi-display mt-1 text-[28px] leading-none tabular-nums">{v}</dd>
+              <dd className="nexi-display mt-1 text-[24px] leading-none tabular-nums">{v}</dd>
             </div>
           ))}
         </dl>

@@ -126,7 +126,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
             {days.map((d) => (
               <section key={d.day} aria-label={dayLabel(d.day)}>
                 <h2 className="sticky top-0 z-10 flex items-baseline gap-3 bg-cream/95 py-4 backdrop-blur">
-                  <span className="nexi-display text-[22px] leading-none">{dayLabel(d.day)}</span>
+                  <span className="nexi-display text-[18px] leading-none">{dayLabel(d.day)}</span>
                   <span className="text-[12px] text-ink-soft">{d.items.length} {d.items.length === 1 ? "thing" : "things"}</span>
                 </h2>
                 <ol className="relative pb-4 before:absolute before:bottom-4 before:left-[67px] before:top-2 before:w-px before:bg-line">
