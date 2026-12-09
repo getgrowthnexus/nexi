@@ -26,7 +26,7 @@ export function SetupForm({ codeRequired }: { codeRequired: boolean }) {
 
   return (
     <form onSubmit={createAccount} className="space-y-4">
-      <h1 className="text-xl font-semibold">Create the owner account</h1>
+      <h1 className="text-[24px] font-bold tracking-[-0.02em]">Create the owner account</h1>
       <Field label="Name" name="name" required />
       <Field label="Email" name="email" type="email" autoComplete="email" required />
       <Field label="Password (12+ characters)" name="password" type="password" minLength={12} autoComplete="new-password" required />
