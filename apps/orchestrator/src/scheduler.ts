@@ -12,6 +12,8 @@ type Deps = {
   studioRequests?: () => Promise<number[]>;
   /** YouTube numbers and comments (only when the owner set up Google). */
   youtube?: { sync: () => Promise<unknown>; hasNewComments: () => Promise<boolean>; everyMs: number };
+  /** Client portal snapshot (only when PORTAL_MCP_URL and PORTAL_MCP_TOKEN are set). */
+  portal?: { sync: () => Promise<unknown>; everyMs: number };
   isBridgeOnline: () => boolean;
   tz: () => Promise<string>;
   now?: () => Date;
@@ -39,6 +41,7 @@ export function createScheduler(deps: Deps) {
   let timer: NodeJS.Timeout | undefined;
   let running = false;
   let lastYtSlot = -1;
+  let lastPortalSlot = -1;
 
   async function tick() {
     const { db, queue } = deps;
@@ -57,6 +60,14 @@ export function createScheduler(deps: Deps) {
         lastYtSlot = slot;
         await deps.youtube.sync().catch((e) => console.error("youtube sync failed", e));
         if (await deps.youtube.hasNewComments()) await queue.enqueue("youtube", { comments: true }, { singletonKey: `yt-comments:${slot}` });
+      }
+    }
+
+    if (deps.portal) {
+      const slot = Math.floor(now().getTime() / deps.portal.everyMs);
+      if (slot !== lastPortalSlot) {
+        lastPortalSlot = slot;
+        await deps.portal.sync().catch((e) => console.error("portal sync failed", e));
       }
     }
 

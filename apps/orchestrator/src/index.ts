@@ -14,7 +14,8 @@ import { answerOwnerMessages, DEFAULT_TZ, getSetting, runBrief, setSetting } fro
 import { runMeeting } from "./pipelines/meeting";
 import { draftCommentReplies, hasNewComments, pendingStudioRequests, runStudioRequest } from "./pipelines/youtube";
 import { createYouTubeSync, YT_SYNC_MS } from "./youtube-sync";
-import { googleApp } from "@nexi/shared";
+import { createPortalSync, PORTAL_SYNC_MS } from "./portal-sync";
+import { googleApp, portalConfig } from "@nexi/shared";
 import { createWhatsAppPipeline } from "./pipelines/whatsapp";
 import { createQueue } from "./queue";
 import { createUsageGate, UsageLimitError } from "./usage-gate";
@@ -75,6 +76,7 @@ async function main() {
   });
   coding = createCodingDispatch({ db, bridge, gate, notify: (e) => notifier.notify(e) });
   const youtube = createYouTubeSync({ db, app: googleApp() });
+  const portal = createPortalSync({ db, cfg: portalConfig() });
   const executor = createApprovalExecutor({
     db,
     bridge,
@@ -129,6 +131,7 @@ async function main() {
     tz,
     coding,
     studioRequests: () => pendingStudioRequests(db),
+    portal: portal.enabled() ? { sync: () => portal.sync(), everyMs: PORTAL_SYNC_MS } : undefined,
     youtube: youtube.enabled() ? { sync: () => youtube.syncAll(), hasNewComments: () => hasNewComments(db), everyMs: YT_SYNC_MS } : undefined,
     hasUnansweredChat: async () =>
       (await db.select({ id: chatMessages.id }).from(chatMessages).where(and(eq(chatMessages.role, "owner"), isNull(chatMessages.answeredAt)))).map(

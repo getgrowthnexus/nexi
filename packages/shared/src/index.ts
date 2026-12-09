@@ -11,3 +11,4 @@ export * from "./quiet-hours";
 export * from "./undo";
 export * from "./attachments";
 export * from "./youtube-api";
+export * from "./portal-api";

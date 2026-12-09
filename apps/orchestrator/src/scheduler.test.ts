@@ -3,7 +3,7 @@ import { createTestDb } from "@nexi/db/testing";
 import { getSetting, setSetting } from "./pipelines/brief";
 import { createScheduler } from "./scheduler";
 
-async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]; online?: boolean; codingTicks?: { n: number } }) {
+async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]; online?: boolean; codingTicks?: { n: number }; portalSyncs?: { n: number } }) {
   const db = await createTestDb();
   const jobs: { type: string; data: Record<string, unknown> }[] = [];
   const keys = new Set<string>();
@@ -25,6 +25,7 @@ async function setup(opts: { now: () => Date; ready?: number[]; chats?: number[]
     tz: async () => "Asia/Karachi",
     now: opts.now,
     coding: opts.codingTicks ? { tick: async () => void opts.codingTicks!.n++ } : undefined,
+    portal: opts.portalSyncs ? { sync: async () => void opts.portalSyncs!.n++, everyMs: 10 * 60 * 1000 } : undefined,
   });
   return { db, jobs, scheduler };
 }
@@ -39,6 +40,18 @@ describe("scheduler tick", () => {
     await scheduler.tick();
     await scheduler.tick();
     expect(codingTicks.n).toBe(2);
+  });
+
+  it("reads the portal once per sync window", async () => {
+    const portalSyncs = { n: 0 };
+    let t = new Date("2026-12-09T10:00:00Z");
+    const { scheduler } = await setup({ now: () => t, portalSyncs });
+    await scheduler.tick();
+    await scheduler.tick();
+    expect(portalSyncs.n).toBe(1);
+    t = new Date("2026-12-09T10:10:00Z");
+    await scheduler.tick();
+    expect(portalSyncs.n).toBe(2);
   });
 
   it("queues each approved approval once across ticks", async () => {
