@@ -20,7 +20,7 @@ export default async function SettingsPage() {
   const [values, status, voice, accounts] = await Promise.all([getSettingsView(), liveStatus(), voicePrefs(), listIntegrations()]);
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: values.timezone, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const sections = [
-    { id: "appearance", label: "Appearance", hint: "Theme and accent" },
+    { id: "appearance", label: "Appearance", hint: "Light or dark" },
     { id: "general", label: "General", hint: "Time zone, replies, quiet hours" },
     { id: "voices-heading", label: "Voices", hint: "ElevenLabs voices" },
     { id: "push-heading", label: "Phone alerts", hint: "Notifications" },
@@ -44,7 +44,7 @@ export default async function SettingsPage() {
       <Pane label="Settings">
         <div className="nexi-settings mx-auto max-w-5xl px-4 py-8 sm:px-8">
           <section aria-labelledby="appearance">
-            <SectionTitle id="appearance" hint="Light or dark, and the accent colour.">Appearance</SectionTitle>
+            <SectionTitle id="appearance" hint="Light, dark, or follow your device.">Appearance</SectionTitle>
             <Panel>
               <AppearanceSettings />
             </Panel>
