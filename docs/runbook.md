@@ -90,6 +90,7 @@ Start-ScheduledTask -TaskName "Nexi Bridge"
 - **Your own WhatsApp chat id** for urgent alerts (it must be a chat allowed in the connector).
 - **Phone alerts**: open the dashboard on your phone, add it to the Home Screen (iPhone needs this), tap **Turn on phone alerts**.
 - **Voices**: pick each agent's voice; the monthly limit is 7,000 characters.
+- **Client portal (optional)**: on Hostinger, give the portal `MCP_SERVICE_TOKEN` (a random string of 48+ characters, e.g. `openssl rand -base64 48`) and `MCP_SERVICE_USER_ID` (your admin user id), then redeploy the portal. Put the same token in `/opt/nexi/.env.production` as `PORTAL_MCP_TOKEN`, with `PORTAL_MCP_URL=https://getgrowthnexus.com/api/mcp`, and run `docker compose up -d`. The orchestrator reads the portal every 10 minutes (read-only); the Portal page shows the last read or why it failed.
 
 ## 10. Check it works
 - `https://nexi.yourdomain.com` loads with a valid lock icon.

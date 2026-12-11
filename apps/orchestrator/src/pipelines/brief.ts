@@ -1,6 +1,6 @@
 import { approvals, auditLog, chatMessages, clients, codeProjects, codingTasks, messages, settings, type Db } from "@nexi/db";
 import { and, asc, desc, eq, gte, isNull, or } from "drizzle-orm";
-import { withoutAttachments } from "@nexi/shared";
+import { portalBriefLines, withoutAttachments, type PortalSnapshot } from "@nexi/shared";
 import type { runAgent as RunAgent } from "../agents/run-agent";
 import { intakeCoding, knownProjectsText, ManagerTurn } from "./coding-intake";
 import { intakeStudio, knownStudioText, studioBriefLines } from "./youtube";
@@ -51,6 +51,7 @@ export async function buildBriefInput(db: Db, since: Date, tz: string) {
     for (const c of coding) lines.push(`- ${c.name}: ${c.summary} - ${c.status}${c.prUrl ? ` - ${c.prUrl}` : ""}${c.liveUrl ? ` - live ${c.liveUrl}` : ""}`);
   }
   lines.push(...(await studioBriefLines(db, since)));
+  lines.push(...portalBriefLines((await getSetting<PortalSnapshot>(db, "portalSnapshot")) ?? null));
   if (msgs.length === 0 && events.length === 0) {
     lines.push("No new activity since the last visit.");
   } else {

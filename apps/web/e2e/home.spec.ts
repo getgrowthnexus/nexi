@@ -24,7 +24,7 @@ test("owner message is saved and the Manager's reply arrives live", async ({ pag
   await page.goto("/");
   await page.getByLabel("Message to Nexi").filter({ visible: true }).fill("Kya update hai?");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.locator("li", { hasText: "Kya update hai?" })).toBeVisible();
+  await expect(page.locator("li", { hasText: "Kya update hai?" }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Nexi is thinking…")).toBeVisible();
 
   const db = sql();

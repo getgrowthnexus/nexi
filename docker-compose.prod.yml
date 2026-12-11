@@ -11,6 +11,8 @@ x-app-env: &app-env
   # YouTube (optional): the owner's Google app, for Studio's Connect YouTube.
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  PORTAL_MCP_URL: ${PORTAL_MCP_URL:-}
+  PORTAL_MCP_TOKEN: ${PORTAL_MCP_TOKEN:-}
 
 services:
   postgres:
