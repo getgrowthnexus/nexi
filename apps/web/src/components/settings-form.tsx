@@ -4,7 +4,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import { Select, type SelectOption } from "./select";
 
 const HOURS: SelectOption[] = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, "0")}:00` }));
-const input = "block w-full rounded-md border border-line bg-cream px-3 py-3 text-[14px]";
+const input = "block w-full rounded-md border border-line bg-paper px-[14px] py-[10px] text-[14px]";
 
 export function SettingsForm({
   initial,
@@ -50,7 +50,7 @@ export function SettingsForm({
           ).map(([value, label, hint]) => (
             <label
               key={value}
-              className={`cursor-pointer rounded-md border px-3 py-3 ${tone === value ? "border-rust bg-blush" : "border-line bg-cream"}`}
+              className={`cursor-pointer rounded-md border px-3 py-3 ${tone === value ? "border-rust bg-blush" : "border-line bg-paper"}`}
             >
               <input type="radio" name="nexiTone" value={value} checked={tone === value} onChange={() => setTone(value)} className="sr-only" />
               <span className="block font-semibold">{label}</span>
@@ -71,7 +71,7 @@ export function SettingsForm({
           ).map(([value, label, hint]) => (
             <label
               key={String(value)}
-              className={`cursor-pointer rounded-md border px-3 py-3 ${autoReplies === value ? "border-rust bg-blush" : "border-line bg-cream"}`}
+              className={`cursor-pointer rounded-md border px-3 py-3 ${autoReplies === value ? "border-rust bg-blush" : "border-line bg-paper"}`}
             >
               <input
                 type="radio"
@@ -99,7 +99,7 @@ export function SettingsForm({
           ).map(([value, label, hint]) => (
             <label
               key={String(value)}
-              className={`cursor-pointer rounded-md border px-3 py-3 ${quiet.on === value ? "border-rust bg-blush" : "border-line bg-cream"}`}
+              className={`cursor-pointer rounded-md border px-3 py-3 ${quiet.on === value ? "border-rust bg-blush" : "border-line bg-paper"}`}
             >
               <input type="radio" name="quietHours" value={String(value)} checked={quiet.on === value} onChange={() => setQuiet((q) => ({ ...q, on: value }))} className="sr-only" />
               <span className="block font-semibold">{label}</span>

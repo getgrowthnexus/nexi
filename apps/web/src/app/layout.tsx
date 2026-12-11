@@ -1,17 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/theme";
 import { THEME_BOOT } from "@/components/appearance";
 
-const geist = Geist({
-  variable: "--font-geist",
-  subsets: ["latin"],
-});
-const serif = Instrument_Serif({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: "400",
+/**
+ * Manrope, the Growth Nexus brand font (one family for UI and headings). Self-hosted like the portal does
+ * (growth-nexus src/app/fonts): the build never depends on Google Fonts, and one variable file covers 400-800.
+ */
+const manrope = localFont({
+  src: "./fonts/Manrope-latin-variable.woff2",
+  weight: "400 800",
+  style: "normal",
+  variable: "--font-manrope",
+  display: "swap",
+  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -21,14 +24,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e8e8ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0d10" },
+    { media: "(prefers-color-scheme: light)", color: "#f1e3d3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1411" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="iris" suppressHydrationWarning className={`${geist.variable} ${serif.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${manrope.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>

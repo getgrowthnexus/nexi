@@ -163,7 +163,7 @@ function MeetingDialog({ meeting, onClose }: { meeting: Meeting; onClose: () => 
               <button
                 type="button"
                 onClick={togglePause}
-                className="inline-flex items-center gap-2 rounded-md border border-line bg-cream px-3 py-2 text-[13px] font-semibold hover:border-line-strong"
+                className="inline-flex items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-[13px] font-semibold hover:border-line-strong"
               >
                 {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
                 {paused ? "Resume" : "Pause"}

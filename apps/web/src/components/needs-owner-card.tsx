@@ -44,7 +44,7 @@ export function NeedsOwnerCard({ message }: { message: NeedsOwnerView }) {
           <MessageCircleWarning size={14} aria-hidden="true" />
           Needs your reply
         </p>
-        <h3 className="mt-2 truncate nexi-display text-[30px] leading-tight">{message.clientName ?? "Client"}</h3>
+        <h3 className="mt-2 truncate nexi-display text-[22px] leading-tight">{message.clientName ?? "Client"}</h3>
         <p className="mt-1 text-[13px] leading-6 text-ink-soft">Nexi could not handle this one. Please answer it on WhatsApp.</p>
       </header>
       <blockquote className="mt-4 whitespace-pre-wrap rounded-md bg-cream p-4 text-[14px] leading-7 shadow-[inset_2px_0_0_var(--line-strong)]">

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { ChevronLeft, ChevronRight, ListTodo, Receipt } from "lucide-react";
 import { requireOwner } from "@/lib/session";
 import { Sprout } from "@/components/illustrations";
-import { PageFrame, Pane, PaneLabel } from "@/components/page-header";
+import { PageFrame, Pane, PaneLabel, SEGMENTED, segment } from "@/components/page-header";
 import { ClientBadge } from "@/components/page-header";
 import { day, upcomingDeadlines, type CalendarItem } from "@/lib/crm-data";
 import { ownerTimezone } from "@/lib/owner-timezone";
@@ -75,8 +75,8 @@ function MiniMonth({ month, today, busy, show }: { month: string; today: string;
               key={d}
               href={href("month", show, d.slice(0, 7))}
               aria-label={`${label(d, { day: "numeric", month: "long" })}${n ? `, ${n} due` : ""}`}
-              className={`relative mx-auto grid h-8 w-8 place-items-center rounded-md text-[12px] tabular-nums hover:bg-sand ${inMonth ? "text-ink" : "text-ink-soft/50"} ${
-                d === today ? "bg-ink font-semibold text-cream hover:bg-ink" : ""
+              className={`relative mx-auto grid h-8 w-8 place-items-center rounded-md text-[12px] tabular-nums ${
+                d === today ? "bg-ink font-semibold text-cream" : `hover:bg-sand ${inMonth ? "text-ink" : "text-ink-soft/50"}`
               }`}
             >
               {Number(d.slice(8))}
@@ -137,13 +137,13 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         { href: href("month", show, month), label: "Month", active: view === "month" },
       ]}
       actions={
-        <div role="group" aria-label="Show" className="flex rounded-md bg-sand p-1">
+        <div role="group" aria-label="Show" className={SEGMENTED}>
           {SHOWS.map((s) => (
             <Link
               key={s.id}
               href={href(view, s.id, view === "month" ? month : undefined)}
               aria-current={show === s.id ? "true" : undefined}
-              className={`rounded-sm px-3 py-1 text-[12px] font-medium ${show === s.id ? "bg-paper text-ink shadow-[0_0_0_1px_var(--line)]" : "text-ink-soft hover:text-ink"}`}
+              className={segment(show === s.id)}
             >
               {s.label}
             </Link>
@@ -191,7 +191,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
                         <li key={k} className="grid grid-cols-[56px_1fr] gap-4">
                           <div className="pt-1 text-center">
                             <p className={`text-[11px] font-medium ${k === today ? "text-rust-text" : "text-ink-soft"}`}>{label(k, { weekday: "short" })}</p>
-                            <p className="nexi-display text-[32px] leading-none">{Number(k.slice(8))}</p>
+                            <p className="nexi-display text-[28px] leading-none">{Number(k.slice(8))}</p>
                           </div>
                           <div className="min-w-0">
                             <p className="mb-2 text-[12px] text-ink-soft">
@@ -226,7 +226,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
       ) : (
         <Pane label="Month" className="flex flex-col p-4">
           <div className="mb-3 flex items-center gap-2">
-            <h2 className="nexi-display flex-1 text-[24px]">{label(first, { month: "long", year: "numeric" })}</h2>
+            <h2 className="nexi-display flex-1 text-[20px]">{label(first, { month: "long", year: "numeric" })}</h2>
             <Link href={href("month", show, prevMonth)} aria-label="Previous month" className="grid h-8 w-8 place-items-center rounded-md border border-line hover:bg-sand">
               <ChevronLeft size={15} aria-hidden="true" />
             </Link>

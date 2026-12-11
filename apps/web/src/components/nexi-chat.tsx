@@ -113,18 +113,15 @@ function Popover({ open, onClose, children, label, wide = false }: { open: boole
   );
 }
 
-export type ChatHero = { date: string; hello: string; line: string; impact?: string; stats: { label: string; value: string }[] };
-
 /**
- * Home is a conversation with Nexi, like a chat app: the brief opens it, messages fill the page, and a
- * big box at the bottom holds the tools (attach a text file, hand work to an agent, team switches,
- * tone, voice). With no messages yet, the greeting and the box sit in the middle of the page.
+ * Home's conversation with Nexi, one column of the Home card (the portal's Messages pattern): a header bar
+ * naming her, the brief as her first message, the conversation, and the box at the bottom with the tools
+ * (attach a text file, hand work to an agent, team switches, tone, voice).
  */
 export function NexiChat(props: {
   chat: ChatLine[];
   onSent: (line: ChatLine) => void;
   newAfter: number;
-  hero: ChatHero;
   brief?: React.ReactNode;
   team?: React.ReactNode;
   tone: "playful" | "professional";
@@ -146,7 +143,7 @@ export function NexiChat(props: {
   const waitingForReply = chat.at(-1)?.role === "owner";
   const empty = chat.length === 0;
 
-  // Follow the conversation to its end; the empty page stays at its top so the greeting shows.
+  // Follow the conversation to its end; with no messages the column stays at its top so the brief shows.
   useEffect(() => {
     const el = listRef.current;
     if (el && chat.length) el.scrollTop = el.scrollHeight;
@@ -229,7 +226,7 @@ export function NexiChat(props: {
           e.preventDefault();
           void sendText(text);
         }}
-        className="relative rounded-2xl bg-paper p-2 shadow-[0_0_0_1px_var(--line),0_8px_24px_-16px_#00000059] transition-shadow focus-within:shadow-[0_0_0_1px_var(--rust-fill),0_0_0_4px_var(--rust-tint)]"
+        className="relative rounded-lg border border-line bg-paper p-2 transition-shadow focus-within:border-rust-fill focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--rust-fill)_14%,transparent)]"
       >
         {files.length > 0 && (
           <ul aria-label="Attached files" className="mb-2 flex flex-wrap gap-2 px-1">
@@ -259,7 +256,7 @@ export function NexiChat(props: {
             }
           }}
           placeholder="Nexi se kuch bhi poochein, ya kaam dein…"
-          className="block max-h-[216px] w-full resize-none bg-transparent px-3 py-2 text-[15px] leading-7 outline-none placeholder:text-ink-soft"
+          className="block max-h-[216px] w-full resize-none bg-transparent px-2 py-1 text-[14px] leading-6 outline-none placeholder:text-ink-soft"
         />
         <div className="mt-1 flex items-center gap-1">
           <div className="relative">
@@ -333,7 +330,7 @@ export function NexiChat(props: {
             type="submit"
             disabled={sending || (!text.trim() && !files.length)}
             aria-label="Send"
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${sending || text.trim() || files.length ? "nexi-orb text-on-rust shadow-[0_6px_16px_-6px_var(--rust-fill)] hover:brightness-110" : "bg-sand text-ink-soft"}`}
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-md ${sending || text.trim() || files.length ? "bg-rust text-on-rust hover:bg-rust-hover" : "bg-sand text-ink-soft"}`}
           >
             {sending ? <LoaderCircle size={17} aria-hidden="true" className="animate-spin" /> : <ArrowUp size={18} aria-hidden="true" />}
           </button>
@@ -349,36 +346,23 @@ export function NexiChat(props: {
 
   return (
     <section aria-label="Ask Nexi" className="flex min-h-0 flex-1 flex-col">
-      {/* Toolbar: the day on the left, page actions on the right. No rule under it; space does the work. */}
-      <div className="flex h-14 shrink-0 items-center gap-2 px-4 sm:px-6">
-        <p className="flex-1 truncate text-[13px] text-ink-soft">{props.hero.date}</p>
+      {/* Header bar, as the portal's conversation header: who you are talking to, her tools on the right. */}
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-cream px-4 sm:px-5">
+        <AgentAvatar id="manager" size={32} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-bold leading-tight tracking-[-0.01em] text-ink">Nexi</p>
+          <p className="truncate text-[12px] leading-tight text-ink-soft">Team lead. Ask anything or hand her work.</p>
+        </div>
         {props.topRight}
       </div>
 
-      <div ref={listRef} className="nexi-noscroll min-h-0 flex-1 overflow-y-auto px-4 sm:px-8">
-        {/* One column. Avatars hang in a 48px gutter so every line of text shares one left edge. */}
-        <div className={`mx-auto flex w-full max-w-[760px] flex-col pb-6 ${empty ? "min-h-full justify-center" : "pt-6"}`}>
-          <header className="sm:pl-12">
-            <h1 className="nexi-display text-[40px] sm:text-[52px]">{props.hero.hello}</h1>
-            <p className="mt-3 max-w-[62ch] text-[15px] leading-7 text-ink-soft">
-              <span className="text-ink">{props.hero.line}</span>{" "}
-              <span aria-label="At a glance">{props.hero.stats.map((st) => `${st.value} ${st.label}`).join(", ")}.</span>
-              {props.hero.impact && (
-                <>
-                  {" "}
-                  <a href="/activity" data-testid="impact-line" className="underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink">
-                    {props.hero.impact}
-                  </a>
-                </>
-              )}
-            </p>
-          </header>
-
-          <div className="mt-8 space-y-8">
+      <div ref={listRef} className="nexi-noscroll min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[760px] flex-col py-6">
+          <div className="space-y-6">
             {props.brief}
 
             {!empty && (
-              <ol className="space-y-8" aria-live="polite">
+              <ol className="space-y-6" aria-live="polite">
                 {chat.map((l) => {
                   if (l.role === "owner") {
                     const { text: said, files: att } = splitAttachments(l.body);
@@ -390,7 +374,7 @@ export function NexiChat(props: {
                             {f}
                           </span>
                         ))}
-                        {said && <span className="whitespace-pre-wrap rounded-2xl rounded-br-sm bg-sand px-4 py-3 text-[15px] leading-7 text-ink">{said}</span>}
+                        {said && <span className="whitespace-pre-wrap rounded-lg rounded-br-sm bg-sand px-4 py-3 text-[14px] leading-6 text-ink">{said}</span>}
                         <time className="text-[11px] tabular-nums text-ink-soft" dateTime={l.createdAt}>
                           {stamp(l.createdAt, tz)}
                         </time>
@@ -408,7 +392,7 @@ export function NexiChat(props: {
                           </time>
                           <SpeakButton id={`chat-${l.id}`} agent="manager" text={toPlainText(l.body)} compact ariaLabel="Listen to Nexi's reply" />
                         </p>
-                        <div className="mt-1 text-[15px] leading-7">
+                        <div className="mt-1 text-[14px] leading-6">
                           <NexiReply body={l.body} />
                         </div>
                       </div>
@@ -435,8 +419,8 @@ export function NexiChat(props: {
       </div>
 
       {/* The composer is docked to the bottom of the sheet, aligned to the same text column. */}
-      <div className="relative shrink-0 bg-cream px-4 pb-4 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-gradient-to-t before:from-cream before:to-transparent sm:px-8">
-        <div className="mx-auto w-full max-w-[760px] sm:pl-12">
+      <div className="shrink-0 border-t border-line px-4 py-4 sm:px-6">
+        <div className="mx-auto w-full max-w-[760px]">
           {empty && (
             <ul aria-label="Suggestions" className="mb-3 flex flex-wrap gap-2">
               {QUICK.map((q) => (
@@ -446,7 +430,7 @@ export function NexiChat(props: {
                     disabled={sending}
                     title={q.hint}
                     onClick={() => void sendText(q.text)}
-                    className="rounded-md border border-line bg-paper px-3 py-1 text-[13px] text-ink-soft hover:border-line-strong hover:text-ink disabled:opacity-50"
+                    className="rounded-md border border-line bg-paper px-3 py-[6px] text-[13px] font-medium text-ink-soft hover:text-ink disabled:opacity-50"
                   >
                     {q.text}
                   </button>

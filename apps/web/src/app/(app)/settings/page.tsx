@@ -2,7 +2,8 @@ import { requireOwner } from "@/lib/session";
 import { Monitor } from "lucide-react";
 import { AgentAvatar } from "@/components/agent-avatar";
 import { SectionTitle } from "@/components/brand";
-import { PageFrame, Pane, Panel } from "@/components/page-header";
+import { CANVAS, Panel } from "@/components/page-header";
+import { StatusPill } from "@/components/status-pill";
 import { SettingsNav } from "@/components/settings-nav";
 import { SettingsForm } from "@/components/settings-form";
 import { AppearanceSettings } from "@/components/appearance";
@@ -20,7 +21,7 @@ export default async function SettingsPage() {
   const [values, status, voice, accounts] = await Promise.all([getSettingsView(), liveStatus(), voicePrefs(), listIntegrations()]);
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: values.timezone, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const sections = [
-    { id: "appearance", label: "Appearance", hint: "Theme and accent" },
+    { id: "appearance", label: "Appearance", hint: "Light or dark" },
     { id: "general", label: "General", hint: "Time zone, replies, quiet hours" },
     { id: "voices-heading", label: "Voices", hint: "ElevenLabs voices" },
     { id: "push-heading", label: "Phone alerts", hint: "Notifications" },
@@ -29,22 +30,22 @@ export default async function SettingsPage() {
   ];
   const running = (["general", "coding"] as const).filter((a) => !status.pausedUntil[a]).length;
   return (
-    <PageFrame
-      title="Settings"
-      actions={
-        <span className="hidden items-center gap-2 text-[12px] text-ink-soft sm:flex">
-          <span className={`h-2 w-2 rounded-full ${running === 2 && status.bridgeOnline ? "bg-ok" : "bg-warn"}`} aria-hidden="true" />
-          {running}/2 Claude logins running, PC {status.bridgeOnline ? "online" : "offline"}
-        </span>
-      }
-    >
-      <Pane side="left" label="Sections" className="hidden p-4 md:block">
-        <SettingsNav sections={sections} />
-      </Pane>
-      <Pane label="Settings">
-        <div className="nexi-settings mx-auto max-w-5xl px-4 py-8 sm:px-8">
+    // Settings on the portal's settings layout: section cards straight on the canvas, the page scrolls; a
+    // sticky list of sections on the left (wide screens) marks the one in view.
+    <main className={CANVAS}>
+      <div className="mx-auto grid w-full max-w-7xl gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside aria-label="Sections" className="hidden lg:block">
+          <div className="sticky top-[92px] space-y-6">
+            <SettingsNav sections={sections} />
+            <p className="flex items-start gap-2 px-3 text-[12px] leading-5 text-ink-soft">
+              <span className={`mt-[6px] h-2 w-2 shrink-0 rounded-full ${running === 2 && status.bridgeOnline ? "bg-ok" : "bg-warn"}`} aria-hidden="true" />
+              {running}/2 Claude logins running, PC {status.bridgeOnline ? "online" : "offline"}
+            </p>
+          </div>
+        </aside>
+        <div className="nexi-settings min-w-0">
           <section aria-labelledby="appearance">
-            <SectionTitle id="appearance" hint="Light or dark, and the accent colour.">Appearance</SectionTitle>
+            <SectionTitle id="appearance" hint="Light, dark, or follow your device.">Appearance</SectionTitle>
             <Panel>
               <AppearanceSettings />
             </Panel>
@@ -67,18 +68,16 @@ export default async function SettingsPage() {
                   ["coding", "coding", "Coding Claude account", "Mahi on the server"],
                 ] as const
               ).map(([acct, agent, label, who]) => (
-                <li key={acct} className="flex items-center gap-3 px-4 py-3">
+                <li key={acct} className="flex items-center gap-3 px-5 py-4">
                   <AgentAvatar id={agent} size={32} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{label}</p>
                     <p className="text-[12px] text-ink-soft">{who}</p>
                   </div>
-                  <span className={`inline-flex items-center gap-2 rounded-sm px-2 py-0.5 text-[12px] font-semibold ${status.pausedUntil[acct] ? "bg-warn-tint text-warn" : "bg-ok-tint text-ok"}`}>
-                    {status.pausedUntil[acct] ? `Paused until ${when(status.pausedUntil[acct]!)}` : "Running"}
-                  </span>
+                  <StatusPill tone={status.pausedUntil[acct] ? "warn" : "ok"}>{status.pausedUntil[acct] ? `Paused until ${when(status.pausedUntil[acct]!)}` : "Running"}</StatusPill>
                 </li>
               ))}
-              <li className="flex items-center gap-3 px-4 py-3">
+              <li className="flex items-center gap-3 px-5 py-4">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-sand text-ink-soft">
                   <Monitor size={16} aria-hidden="true" />
                 </span>
@@ -86,12 +85,12 @@ export default async function SettingsPage() {
                   <p className="font-semibold">PC bridge</p>
                   <p className="text-[12px] text-ink-soft">Coding and local folders on your Windows PC</p>
                 </div>
-                <span className={`rounded-sm px-2 py-0.5 text-[12px] font-semibold ${status.bridgeOnline ? "bg-ok-tint text-ok" : "bg-warn-tint text-warn"}`}>{status.bridgeOnline ? "Online" : "Offline"}</span>
+                <StatusPill tone={status.bridgeOnline ? "ok" : "warn"}>{status.bridgeOnline ? "Online" : "Offline"}</StatusPill>
               </li>
             </ul>
           </section>
         </div>
-      </Pane>
-    </PageFrame>
+      </div>
+    </main>
   );
 }

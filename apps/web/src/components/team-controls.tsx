@@ -50,7 +50,7 @@ function DurationChips({ onPick, busy }: { onPick: (minutes: number | null) => v
           type="button"
           disabled={busy}
           onClick={() => onPick(d.minutes)}
-          className="rounded-sm border border-line bg-cream px-2 py-1 text-[11px] font-medium hover:border-line-strong hover:bg-sand disabled:opacity-50"
+          className="rounded-sm border border-line bg-paper px-2 py-1 text-[11px] font-medium hover:border-line-strong hover:bg-sand disabled:opacity-50"
         >
           {d.label}
         </button>

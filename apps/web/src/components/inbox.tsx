@@ -147,7 +147,7 @@ function CodingCard({ task }: { task: CodingTaskView }) {
   return (
     <article data-testid="coding-card">
       <p className="text-[12px] text-ink-soft">Coding · {CODING_STATUS[task.status] ?? task.status}</p>
-      <h3 className="nexi-display mt-2 text-[30px] leading-tight">{task.project}</h3>
+      <h3 className="nexi-display mt-2 text-[22px] leading-tight">{task.project}</h3>
       <p className="mt-4 rounded-md bg-cream p-4 text-[14px] leading-7">{task.summary}</p>
       <div className="mt-4">
         <Link href="/code" data-action="open" className="inline-flex items-center gap-2 rounded-md bg-rust px-4 py-2 text-[13px] font-semibold text-on-rust hover:bg-rust-hover">

@@ -14,7 +14,7 @@ const DURATIONS = [
   { value: "10080", label: "7 days" },
 ];
 
-const btn = "rounded-md border border-line bg-cream px-3 py-2 text-[13px] font-semibold hover:border-line-strong disabled:opacity-50";
+const btn = "rounded-md border border-line bg-paper px-3 py-2 text-[13px] font-semibold hover:border-line-strong disabled:opacity-50";
 
 /** Per-client switches. They only change how Nexi handles this one client's WhatsApp messages. */
 export function ClientControls(props: { clientId: number; monitorOnly: boolean; snoozedUntil: string | null; pendingApprovals: number }) {

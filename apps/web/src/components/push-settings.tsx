@@ -73,7 +73,7 @@ export function PushSettings({ publicKey }: { publicKey: string | null }) {
             disabled={state === "checking" || state === "busy"}
             onClick={state === "on" ? turnOff : turnOn}
             className={`inline-flex items-center gap-2 rounded-md px-4 py-3 text-[13px] font-semibold disabled:opacity-50 ${
-              state === "on" ? "border border-line bg-cream text-ink hover:border-line-strong" : "bg-rust text-on-rust hover:bg-rust-hover"
+              state === "on" ? "border border-line bg-paper text-ink hover:border-line-strong" : "bg-rust text-on-rust hover:bg-rust-hover"
             }`}
           >
             {state === "busy" || state === "checking" ? (

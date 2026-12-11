@@ -22,7 +22,7 @@ const TARGETS = [
   { value: "vercel", label: "Vercel" },
   { value: "netlify", label: "Netlify" },
 ];
-const input = "w-full rounded-md border border-line bg-cream px-3 py-2 text-[14px] outline-none focus:border-rust";
+const input = "w-full rounded-md border border-line bg-paper px-[14px] py-[10px] text-[14px] outline-none focus:border-rust";
 
 function EditForm({ p, onDone }: { p: ProjectItem; onDone: () => void }) {
   const router = useRouter();

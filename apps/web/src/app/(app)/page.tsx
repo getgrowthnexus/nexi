@@ -1,5 +1,8 @@
 import { connection } from "next/server";
+import { Inbox, ListChecks, Users, Wallet } from "lucide-react";
 import { HomeLive } from "@/components/home-live";
+import { KpiTile } from "@/components/kpi-tile";
+import { CANVAS } from "@/components/page-header";
 import { MeetingButton, type Meeting } from "@/components/meeting-panel";
 import { homeStats } from "@/lib/crm-data";
 import { ownerTimezone } from "@/lib/owner-timezone";
@@ -67,20 +70,23 @@ export default async function Home() {
     impact: impact.total > 0 ? `This week the team did ${impact.total} things, ~${savedText(impact.minutesSaved)} saved.` : undefined,
     line: toDo > 0 ? `${toDo} ${toDo === 1 ? "thing needs" : "things need"} you.` : "Everything is under control.",
   };
-  const glance = [
-    { label: "clients", value: String(stats.clients) },
-    { label: "open tasks", value: String(stats.openTasks) },
-    { label: "due this week", value: String(stats.dueThisWeek) },
-    { label: "unpaid", value: stats.unpaid },
-  ];
+  const tiles = (
+    <div role="group" aria-label="At a glance" className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+      <KpiTile label="Waiting for you" value={String(toDo)} note={toDo ? "Decisions and replies, on the right" : "Nothing waits on you"} icon={Inbox} tone="rust" />
+      <KpiTile label="Clients" value={String(stats.clients)} note="Zen adds new ones from WhatsApp" icon={Users} tone="ochre" />
+      <KpiTile label="Open tasks" value={String(stats.openTasks)} note={`${stats.dueThisWeek} due this week`} icon={ListChecks} tone="ink" />
+      <KpiTile label="Unpaid" value={stats.unpaid} note="Across open invoices" icon={Wallet} tone="sage" />
+    </div>
+  );
 
   return (
-    // No page scroll: Home is one full-height conversation (phones: minus the top bar and the tab bar).
-    <main className="flex h-[calc(100dvh-3.5rem-4.5rem)] flex-col overflow-hidden rounded-t-xl md:rounded-xl md:h-[calc(100dvh-4rem)]">
+    // The portal's canvas padding; on desktop the page fills the screen and the card's columns scroll on
+    // their own (phones: minus the top bar and the tab bar). Very short screens scroll the page instead.
+    <main className={`flex h-[calc(100dvh-60px-72px)] min-h-[560px] flex-col ${CANVAS} md:h-[calc(100dvh-60px)] md:min-h-[640px]`}>
       <HomeLive
         greeting={greetingText}
         meeting={<MeetingButton meeting={(meeting as Meeting | undefined) ?? null} />}
-        stats={glance}
+        tiles={tiles}
         brief={brief ?? null}
         chat={chat.slice(-50)}
         status={status}

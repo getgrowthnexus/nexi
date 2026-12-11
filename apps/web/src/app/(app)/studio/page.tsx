@@ -22,21 +22,20 @@ export default async function StudioPage({ searchParams }: PageProps<"/studio">)
   return (
     <PageFrame
       title="Studio"
-      actions={
+      bare={!ch}
+      note={
         <>
-          <span className="hidden items-center gap-2 text-[12px] text-ink-soft lg:flex">
-            <AgentAvatar id="youtube" size={20} />
-            Mahi finds ideas, writes scripts and drafts comment replies.
-          </span>
-          {v.youtube.ready && <YouTubeConnect yt={v.youtube} result={result} />}
+          <AgentAvatar id="youtube" size={22} />
+          Mahi finds ideas, writes scripts and drafts comment replies.
         </>
       }
+      actions={v.youtube.ready ? <YouTubeConnect yt={v.youtube} result={result} /> : undefined}
     >
       {!ch ? (
         <Pane>
           <AddChannel first />
           {!v.youtube.ready && (
-            <div className="mx-auto max-w-2xl px-6 pb-6">
+            <div className="mx-auto mt-6 max-w-2xl">
               <YouTubeSetup redirectUri={youtubeRedirectUri()} />
             </div>
           )}
@@ -78,7 +77,7 @@ export default async function StudioPage({ searchParams }: PageProps<"/studio">)
           <Pane side="right" label="Channel" className="space-y-6 p-4">
             <div>
               <PaneLabel>About this channel</PaneLabel>
-              <h2 className="nexi-display px-1 text-[24px] leading-tight">{ch.name}</h2>
+              <h2 className="nexi-display px-1 text-[20px] leading-tight">{ch.name}</h2>
               <dl className="mt-3 space-y-2 px-1 text-[13px]">
                 {(
                   [

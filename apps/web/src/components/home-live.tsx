@@ -49,7 +49,7 @@ function BriefCard({ brief }: { brief: Brief | null }) {
             <div
               ref={textRef}
               data-testid="brief-text"
-              className={`relative mt-1 overflow-hidden text-[15px] leading-7 ${long && !open ? "[mask-image:linear-gradient(to_bottom,black_60%,transparent)]" : ""}`}
+              className={`relative mt-1 overflow-hidden text-[14px] leading-6 ${long && !open ? "[mask-image:linear-gradient(to_bottom,black_60%,transparent)]" : ""}`}
               style={long && !open ? { maxHeight: BRIEF_FOLD } : undefined}
             >
               <NexiReply body={brief.text} />
@@ -69,14 +69,14 @@ function BriefCard({ brief }: { brief: Brief | null }) {
 }
 
 /**
- * Home is one big conversation with Nexi (like a chat app): the greeting and her brief open it, the box
- * at the bottom holds the tools. Everything waiting for a decision sits in a rail on the right that can be
- * closed (a drawer on smaller screens). Phones switch between Nexi, Decide and Team.
+ * Home on the portal's dashboard layout: the greeting (date, hello, one line on what needs you), a row of KPI
+ * tiles, then one card with the conversation with Nexi and, on its right, everything waiting for a decision
+ * (a column that can be closed; a drawer below xl). Phones switch between Nexi, Decide and Team.
  */
 export function HomeLive(props: {
   greeting: { date: string; hello: string; line: string; impact?: string };
   meeting: React.ReactNode;
-  stats: { label: string; value: string }[];
+  tiles: React.ReactNode;
   brief: Brief | null;
   chat: ChatLine[];
   status: LiveStatus;
@@ -174,7 +174,7 @@ export function HomeLive(props: {
       aria-selected={phone === id}
       onClick={() => setPhone(id)}
       className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
-        phone === id ? "bg-paper text-ink shadow-[0_0_0_1px_var(--line)]" : "text-ink-soft hover:text-ink"
+        phone === id ? "bg-blush font-semibold text-rust-text" : "text-ink-soft hover:text-ink"
       }`}
     >
       <Icon size={15} aria-hidden="true" /> {label}
@@ -193,8 +193,8 @@ export function HomeLive(props: {
         if (window.matchMedia("(min-width: 1280px)").matches) setRailOpen((o) => !o);
         else setDrawer((o) => !o);
       }}
-      className={`hidden h-9 items-center gap-2 rounded-md px-3 text-[13px] font-medium lg:inline-flex ${
-        all.length ? "bg-rust text-on-rust hover:bg-rust-hover" : "border border-line text-ink-soft hover:bg-sand hover:text-ink"
+      className={`hidden h-10 items-center gap-2 rounded-md px-4 text-[13.5px] font-semibold lg:inline-flex ${
+        all.length ? "bg-rust text-on-rust hover:bg-rust-hover" : "border border-line bg-paper text-ink-soft hover:text-ink"
       }`}
     >
       <InboxIcon size={15} aria-hidden="true" />
@@ -204,10 +204,10 @@ export function HomeLive(props: {
 
   const rail = (
     <div className="nexi-noscroll flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 bg-paper px-5">
-        <h2 id="approvals-heading" className="flex flex-1 items-baseline gap-2 text-[14px] font-semibold">
+      <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-cream px-5">
+        <h2 id="approvals-heading" className="flex flex-1 items-baseline gap-2 text-[15px] font-bold tracking-[-0.01em]">
           Waiting for you
-          <span className="text-[13px] font-normal tabular-nums text-ink-soft">{all.length}</span>
+          <span className="text-[13px] font-medium tabular-nums text-ink-soft">{all.length}</span>
         </h2>
         <button
           type="button"
@@ -222,11 +222,11 @@ export function HomeLive(props: {
         </button>
       </div>
       {items.length > 0 && (
-        <div className="mx-3 rounded-lg bg-cream p-4 shadow-[0_0_0_1px_var(--line)]">
+        <div className="mx-4 mt-4 rounded-lg border border-line bg-cream p-4">
           <InboxDetail item={current} position={pos} total={items.length} onMove={move} />
         </div>
       )}
-      <div className="px-3 pb-4 pt-6">
+      <div className="px-4 pb-4 pt-6">
       <InboxList
         items={items}
         counts={counts}
@@ -244,29 +244,46 @@ export function HomeLive(props: {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div role="tablist" aria-label="Home panels" className="mx-4 mt-3 flex gap-1 rounded-lg bg-sand p-1 lg:hidden">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      {/* The portal's page heading: the day as an eyebrow, the greeting, one line on what needs you. */}
+      <header className="flex shrink-0 flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="mb-[6px] text-[12px] font-medium text-ink-soft">{props.greeting.date}</p>
+          <h2 className="text-[24px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">{props.greeting.hello}</h2>
+          <p className="mt-[6px] max-w-[600px] text-[14px] leading-[1.6] text-ink-soft">
+            <span className="font-medium text-ink">{props.greeting.line}</span>
+            {props.greeting.impact && (
+              <>
+                {" "}
+                <a href="/activity" data-testid="impact-line" className="underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink">
+                  {props.greeting.impact}
+                </a>
+              </>
+            )}
+          </p>
+        </div>
+        {toggle}
+      </header>
+
+      {/* Numbers at a glance, as the portal's KPI row. */}
+      <div className="hidden shrink-0 sm:block">{props.tiles}</div>
+
+      <div role="tablist" aria-label="Home panels" className="flex shrink-0 gap-1 rounded-lg border border-line bg-paper p-1 lg:hidden">
         {phoneTab("chat", "Nexi", MessagesSquare)}
         {phoneTab("inbox", "Decide", InboxIcon, all.length)}
         {phoneTab("team", "Team", Users)}
       </div>
 
-      <div className="flex min-h-0 flex-1">
-        {/* The conversation with Nexi fills the page. */}
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border border-line bg-paper">
+        {/* The conversation with Nexi. */}
         <div className={`${phone === "chat" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col lg:flex`}>
           <NexiChat
             chat={chat}
             newAfter={firstId}
             onSent={(line) => setChat((prev) => (prev.some((l) => l.id === line.id) ? prev : [...prev, line]))}
-            hero={{ ...props.greeting, stats: props.stats }}
             brief={<BriefCard brief={brief} />}
             tone={props.tone}
-            topRight={
-              <>
-                {props.meeting}
-                {toggle}
-              </>
-            }
+            topRight={props.meeting}
           />
         </div>
 
@@ -274,7 +291,7 @@ export function HomeLive(props: {
         {drawer && <div className="fixed inset-0 z-30 bg-black/40 xl:hidden" aria-hidden="true" onClick={() => setDrawer(false)} />}
         <aside
           aria-labelledby="approvals-heading"
-          className={`min-h-0 flex-col bg-paper ${phone === "inbox" ? "flex flex-1" : "hidden"} lg:w-[440px] lg:flex-none lg:border-l lg:border-line xl:rounded-r-xl ${
+          className={`min-h-0 flex-col bg-paper ${phone === "inbox" ? "flex flex-1" : "hidden"} lg:w-[440px] lg:flex-none lg:border-l lg:border-line ${
             drawer ? "lg:fixed lg:inset-y-0 lg:right-0 lg:z-40 lg:flex lg:shadow-pop" : "lg:hidden"
           } ${railOpen ? "xl:static xl:flex xl:shadow-none" : "xl:hidden"}`}
         >

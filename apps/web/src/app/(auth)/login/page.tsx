@@ -25,7 +25,7 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h1 className="text-xl font-semibold">Sign in to Nexi</h1>
+      <h1 className="text-[24px] font-bold tracking-[-0.02em]">Sign in to Nexi</h1>
       <Field label="Email" name="email" type="email" autoComplete="email" required />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required />
       <ErrorText>{error}</ErrorText>

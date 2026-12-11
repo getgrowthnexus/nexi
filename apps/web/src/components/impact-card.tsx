@@ -9,7 +9,7 @@ export function ImpactCard({ impact }: { impact: Impact }) {
         <Clock3 size={14} aria-hidden="true" />
         Last 7 days
       </h2>
-      <p className="nexi-display mt-3 text-[44px] leading-none tabular-nums">~{savedText(impact.minutesSaved)}</p>
+      <p className="nexi-display mt-3 text-[36px] leading-none tabular-nums">~{savedText(impact.minutesSaved)}</p>
       <p className="mt-2 text-[12px] leading-5 text-ink-soft">of your time saved (an estimate from what the team did)</p>
       {impact.items.length > 0 ? (
         <ul className="mt-4 space-y-1 border-t border-line pt-3">

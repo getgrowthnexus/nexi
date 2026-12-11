@@ -72,7 +72,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
     .slice(0, 5);
 
   return (
-    <PageFrame title="Activity" actions={<span className="hidden text-[12px] text-ink-soft sm:block">Everything the team and you did, newest first.</span>}>
+    <PageFrame title="Activity" note="Everything the team and you did, newest first.">
       <Pane side="left" label="Filters" className="space-y-6 p-4">
         <div>
           <PaneLabel>Show</PaneLabel>
@@ -125,8 +125,8 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
           <div className="mx-auto max-w-3xl px-4 pb-8 sm:px-6">
             {days.map((d) => (
               <section key={d.day} aria-label={dayLabel(d.day)}>
-                <h2 className="sticky top-0 z-10 flex items-baseline gap-3 bg-cream/95 py-4 backdrop-blur">
-                  <span className="nexi-display text-[22px] leading-none">{dayLabel(d.day)}</span>
+                <h2 className="sticky top-0 z-10 flex items-baseline gap-3 bg-paper py-4">
+                  <span className="nexi-display text-[18px] leading-none">{dayLabel(d.day)}</span>
                   <span className="text-[12px] text-ink-soft">{d.items.length} {d.items.length === 1 ? "thing" : "things"}</span>
                 </h2>
                 <ol className="relative pb-4 before:absolute before:bottom-4 before:left-[67px] before:top-2 before:w-px before:bg-line">
