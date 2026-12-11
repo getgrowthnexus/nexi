@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 import { allowedRequest } from "./lib/same-origin";
 
-const PUBLIC = ["/login", "/setup", "/api/auth"];
+const PUBLIC = ["/login", "/setup", "/api/auth", "/api/intake"];
 
 /** Optimistic check only. The real check is getSession() in app/(app)/layout.tsx. */
 export function proxy(request: NextRequest) {

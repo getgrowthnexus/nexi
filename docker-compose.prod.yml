@@ -11,6 +11,8 @@ x-app-env: &app-env
   # YouTube (optional): the owner's Google app, for Studio's Connect YouTube.
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  # Website orders (optional): getgrowthnexus.com's server posts forms to /api/intake/order with this secret.
+  NEXI_INTAKE_SECRET: ${NEXI_INTAKE_SECRET:-}
 
 services:
   postgres:
