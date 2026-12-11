@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Clapperboard, History, House, Settings, Users, type LucideIcon, Code2 } from "lucide-react";
+import { CalendarDays, Clapperboard, History, House, Settings, Users, type LucideIcon, Code2, SquareKanban } from "lucide-react";
 
 /** Pages in the portal's sidebar order: grouped under small section labels (shown when the sidebar is wide). */
 export const NAV: { href: string; label: string; icon: LucideIcon; section: string }[] = [
   { href: "/", label: "Home", icon: House, section: "Desk" },
   { href: "/clients", label: "Clients", icon: Users, section: "Work" },
+  { href: "/orders", label: "Orders", icon: SquareKanban, section: "Work" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, section: "Work" },
   { href: "/code", label: "Code", icon: Code2, section: "Work" },
   { href: "/studio", label: "Studio", icon: Clapperboard, section: "Work" },

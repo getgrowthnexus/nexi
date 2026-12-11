@@ -24,4 +24,9 @@ describe("allowedRequest (M4: no cross-site POSTs to the API)", () => {
   it("leaves /api/auth to Better Auth's own origin check", () => {
     expect(allowedRequest("POST", "/api/auth/sign-in/email", h({ host: "nexi.example.com" }))).toBe(true);
   });
+
+  it("lets the website's server post to the intake endpoint (the route checks its secret)", () => {
+    expect(allowedRequest("POST", "/api/intake/order", h({ host: "nexi.example.com" }))).toBe(true);
+    expect(allowedRequest("POST", "/api/intakes", h({ host: "nexi.example.com" }))).toBe(false);
+  });
 });
