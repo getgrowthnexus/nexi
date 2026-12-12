@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTestDb } from "./testing";
-import { auditLog, clients, orders } from "./schema";
-import { IntakeSchema, createOrderFromIntake, linkOrderClient, listOrders, setOrderStage } from "./orders";
+import { approvals, auditLog, clients, orders } from "./schema";
+import { IntakeSchema, createOrderFromIntake, leadWhatsAppChat, leadWelcomeText, linkOrderClient, listOrders, setOrderStage } from "./orders";
 
 describe("website intake", () => {
   it("needs a name and an email or phone", () => {
@@ -59,5 +59,41 @@ describe("order board", () => {
     expect(row).toMatchObject({ id, clientId: c!.id, clientName: "Derion" });
     expect(await linkOrderClient(db, id, null)).toBe("ok");
     expect((await listOrders(db))[0]!.clientName).toBeNull();
+  });
+});
+
+describe("WhatsApp welcome for a new website lead", () => {
+  it("turns an international number into a chat id and refuses numbers without a country code", () => {
+    expect(leadWhatsAppChat("+92 300 1234567")).toBe("923001234567@s.whatsapp.net");
+    expect(leadWhatsAppChat("0044 7700 900123")).toBe("447700900123@s.whatsapp.net");
+    expect(leadWhatsAppChat("+44 (0)20 7946 0958")).toBe("442079460958@s.whatsapp.net");
+    expect(leadWhatsAppChat("923001234567")).toBe("923001234567@s.whatsapp.net");
+    expect(leadWhatsAppChat("0300 1234567")).toBeNull();
+    expect(leadWhatsAppChat("1234567")).toBeNull();
+    expect(leadWhatsAppChat(undefined)).toBeNull();
+  });
+
+  it("greets the lead by first name and names the service", () => {
+    expect(leadWelcomeText("Ali Khan", "Business website")).toMatch(/^Hi Ali, thank you for contacting Growth Nexus about Business website\./);
+    expect(leadWelcomeText("Sara")).toMatch(/^Hi Sara, thank you for contacting Growth Nexus\./);
+  });
+
+  it("a new lead with a WhatsApp number gets one welcome card waiting for approval", async () => {
+    const db = await createTestDb();
+    const input = IntakeSchema.parse({ name: "Ali Khan", phone: "+92 300 1234567", service: "Shopify store", ref: "w-1" });
+    const r = await createOrderFromIntake(db, input);
+    await createOrderFromIntake(db, input);
+    const cards = await db.select().from(approvals);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ kind: "lead_welcome", status: "pending" });
+    expect(cards[0]!.payload).toMatchObject({ orderId: r.id, chatId: "923001234567@s.whatsapp.net", author: "Ali Khan" });
+    expect(cards[0]!.preview).toBe((cards[0]!.payload as { text: string }).text);
+  });
+
+  it("no card for an email-only lead or a local number", async () => {
+    const db = await createTestDb();
+    await createOrderFromIntake(db, IntakeSchema.parse({ name: "A", email: "a@example.com" }));
+    await createOrderFromIntake(db, IntakeSchema.parse({ name: "B", phone: "0300 1234567" }));
+    expect(await db.select().from(approvals)).toHaveLength(0);
   });
 });

@@ -234,4 +234,24 @@ describe("approval decisions and execution", () => {
     expect(await undoApproval(db, id, new Date("2026-12-05T10:00:00Z"))).toBe("too_late");
     expect(await undoApproval(db, 9999, new Date())).toBe("not_found");
   });
+  it("an approved website lead welcome is sent on WhatsApp once and logged on the order", async () => {
+    const { db, sent, executor } = await setup();
+    const [a] = await db
+      .insert(approvals)
+      .values({
+        kind: "lead_welcome",
+        payload: { orderId: 7, chatId: "923001234567@s.whatsapp.net", text: "Hi Ali, thank you.", author: "Ali" },
+        preview: "Hi Ali, thank you.",
+        reason: "New website enquiry",
+      })
+      .returning();
+    await decideApproval(db, a!.id, { decision: "approve", editedText: "Hi Ali, thanks a lot." });
+    await executor.execute(a!.id);
+    await executor.execute(a!.id);
+    expect(sent).toEqual([{ type: "wa.send", chatId: "923001234567@s.whatsapp.net", text: "Hi Ali, thanks a lot.", key: `approval:${a!.id}` }]);
+    const [row] = await db.select().from(approvals).where(eq(approvals.id, a!.id));
+    expect(row!.status).toBe("executed");
+    const log = await db.select().from(auditLog);
+    expect(log.some((l) => l.action === "order.welcome_sent" && l.target === "7")).toBe(true);
+  });
 });

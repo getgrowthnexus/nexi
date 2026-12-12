@@ -13,6 +13,7 @@ export type KeyedItem = InboxItem & { key: string; snoozed: boolean };
 const CODING_STATUS: Record<string, string> = { needs_ok: "Needs your OK", failed: "Not finished", done_with_problem: "Done, check it" };
 const KIND_LABEL: Record<string, string> = {
   client_reply: "Client reply",
+  lead_welcome: "Website lead welcome",
   coding_start: "Start coding",
   send_file: "Send file",
   payment: "Payment",
@@ -22,6 +23,7 @@ const KIND_LABEL: Record<string, string> = {
 
 const KIND_ICON: Record<string, LucideIcon> = {
   client_reply: MessageCircle,
+  lead_welcome: MessageCircle,
   coding_start: Code2,
   send_file: FileText,
   payment: Wallet,

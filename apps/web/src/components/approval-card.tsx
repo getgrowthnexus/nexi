@@ -22,6 +22,7 @@ export type ApprovalView = {
 
 const KIND: Record<string, { label: string; icon: LucideIcon; draftBy?: string; agent?: AgentId; noEdit?: boolean }> = {
   client_reply: { label: "Client reply", icon: MessageCircle, draftBy: "Dona's draft", agent: "reply-writer" },
+  lead_welcome: { label: "Website lead welcome", icon: MessageCircle, draftBy: "Nexi's draft", agent: "manager" },
   yt_comment_reply: { label: "YouTube comment", icon: MonitorPlay, draftBy: "Mahi's draft", agent: "youtube" },
   coding_start: { label: "Start coding", icon: Code2, agent: "coding", noEdit: true },
   send_file: { label: "Send file", icon: FileText },

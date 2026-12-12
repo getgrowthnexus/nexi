@@ -55,6 +55,12 @@ export function describeActivity(r: ActivityRow, names: ActivityNames): Activity
       return null; // one reply covers a burst; the newer message tells the story
     case "whatsapp.gave_up":
       return line(`Nexi handed ${client}'s message to you`, "clients", "alert", "bad");
+    case "order.received":
+      return line(`A new ${r.details?.kind === "order" ? "order" : "enquiry"} came in from the website`, "clients", "message");
+    case "order.welcome_drafted":
+      return line("Nexi drafted a WhatsApp welcome for a website lead", "clients", "pen");
+    case "order.welcome_sent":
+      return line("A WhatsApp welcome went to a website lead", "clients", "send", "good");
     case "whatsapp.owner_answered":
       return line(`You answered ${client} yourself`, "you", "check", "good");
     case "approval.created":

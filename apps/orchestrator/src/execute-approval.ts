@@ -25,7 +25,7 @@ export const STALE_CLAIM_MS = 10 * 60 * 1000;
 const unclaimedOrStale = () =>
   or(isNull(approvals.executedAt), lt(approvals.executedAt, new Date(Date.now() - STALE_CLAIM_MS)));
 
-/** Runs approved actions exactly once. Phase 1 kinds: client_reply (WhatsApp send), invoice and payment (invoice status). */
+/** Runs approved actions exactly once. Kinds: client_reply and lead_welcome (WhatsApp send), invoice and payment (invoice status), coding_start, yt_comment_reply. */
 export function createApprovalExecutor({ db, bridge, onFailed, youtube, undoMs = UNDO_MS, now = () => new Date() }: Deps) {
   /** Decided long enough ago that Undo is no longer possible. */
   const pastUndo = () => lte(approvals.decidedAt, new Date(now().getTime() - undoMs));
@@ -90,6 +90,14 @@ export function createApprovalExecutor({ db, bridge, onFailed, youtube, undoMs =
           await db.update(ytComments).set({ status: "replied" }).where(eq(ytComments.id, p.commentId));
           await db.update(approvals).set({ status: "executed", lastError: null }).where(eq(approvals.id, id));
           await db.insert(auditLog).values({ actor: "youtube", action: "youtube.comment_replied", target: String(p.commentId), details: { approval: id } });
+          return;
+        }
+        if (a.kind === "lead_welcome") {
+          const p = a.payload as { orderId: number; chatId: string; text: string };
+          const res = await bridge.request({ type: "wa.send", chatId: p.chatId, text: p.text, key: `approval:${a.id}` });
+          if (!res.ok) throw new Error(`WhatsApp send failed: ${res.error ?? "unknown error"}`);
+          await db.update(approvals).set({ status: "executed", lastError: null }).where(eq(approvals.id, id));
+          await db.insert(auditLog).values({ actor: "whatsapp-client", action: "order.welcome_sent", target: String(p.orderId), details: { approval: id } });
           return;
         }
         if (a.kind !== "client_reply") throw new Error(`No executor for approval kind ${a.kind}`);
