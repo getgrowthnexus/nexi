@@ -2,6 +2,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "./client";
 import { auditLog } from "./schema/agents";
+import { approvals } from "./schema/approvals";
 import { clients } from "./schema/crm";
 import { ORDER_STAGES, orders } from "./schema/orders";
 
@@ -60,7 +61,47 @@ export async function createOrderFromIntake(db: Db, input: Intake): Promise<{ id
   }
   const id = inserted[0]!.id;
   await db.insert(auditLog).values({ actor: "website", action: "order.received", target: String(id), details: { kind: input.kind } });
+  await draftLeadWelcome(db, id, input);
   return { id, created: true };
+}
+
+/**
+ * The WhatsApp chat id for a phone number typed on the website, or null when the number does not
+ * carry its country code (a local "0300..." number could be any country, so nothing is guessed).
+ */
+export function leadWhatsAppChat(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  // "+44 (0)20 ..." style: the "(0)" is only dialled inside the country.
+  const v = phone.trim().replace(/\(0\)/g, "");
+  let digits = v.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  else if (!v.startsWith("+") && (digits.startsWith("0") || digits.length < 11)) return null;
+  if (digits.length < 8 || digits.length > 15 || digits.startsWith("0")) return null;
+  return `${digits}@s.whatsapp.net`;
+}
+
+/** The first WhatsApp message to a new website lead, in the owner's voice. The owner can edit it on the card. */
+export function leadWelcomeText(name: string, service?: string | null): string {
+  const first = name.trim().split(/\s+/)[0] || name.trim();
+  const about = service ? ` about ${service}` : "";
+  return `Hi ${first}, thank you for contacting Growth Nexus${about}. I have your request and will get back to you shortly with the next steps. If you have any details or examples to share, you can send them here.`;
+}
+
+/**
+ * A new website lead with a WhatsApp-ready number gets a welcome draft as an approval card
+ * (kind lead_welcome). Nothing is sent until the owner approves it on Home.
+ */
+async function draftLeadWelcome(db: Db, orderId: number, input: Intake) {
+  const chatId = leadWhatsAppChat(input.phone);
+  if (!chatId) return;
+  const text = leadWelcomeText(input.name, input.service);
+  await db.insert(approvals).values({
+    kind: "lead_welcome",
+    payload: { orderId, chatId, text, author: input.name },
+    preview: text,
+    reason: input.service ? `New website enquiry for ${input.service}. Approve to send this welcome on WhatsApp.` : "New website enquiry. Approve to send this welcome on WhatsApp.",
+  });
+  await db.insert(auditLog).values({ actor: "website", action: "order.welcome_drafted", target: String(orderId), details: {} });
 }
 
 /** Moves an order to another stage on the board. */
